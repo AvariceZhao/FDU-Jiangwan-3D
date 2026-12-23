@@ -130,7 +130,7 @@ function walkFromII17(){
 // Interior studies. Local coordinates are in metres, facing the rear wall along -Z.
 let room=null
 const rooms=[
- [1,'天窗中庭与咖啡区 · 侧廊书架区按空间推定',...polar(35,-19.372),'library'],
+ [1,'天窗中庭与咖啡区 · 侧廊书架区按空间推定',...polar(35,-18.176),'library'],
  [13,'挑高中庭、三楼休息区、四楼 E4006 实验室',1143.9246,370.4198,'tech'],
  [2,'模拟法庭与旁听席',...polar(34,-147.892),'court'],
  [6,'中庭、自习长廊与教室 · 推定布局',844.3578,682.1902,'class'],
