@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="漫游复旦大学江湾校区，在日湖旁、教学楼和校园小路间自由探索。非官方三维校园导览。">
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
-<link rel="preload" href="./initial-5dbe5bd270c2.pack" as="fetch" crossorigin>
+<link rel="preload" href="./initial-72722eb4efea.pack" as="fetch" crossorigin>
 <title>江湾漫游 · 复旦大学江湾校区 3D 导览</title>
-<link rel="stylesheet" href="./style.css?v=9"></head>
+<link rel="stylesheet" href="./style.css?v=10"></head>
 <body>
 <canvas id="map" aria-label="江湾校区三维模型"></canvas>
 <img id="poster" hidden alt="江湾校区鸟瞰">
@@ -63,7 +63,7 @@
   } else if (surface.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})) {
     function start(attempt) {
       const bundle = document.createElement('script')
-      bundle.src = './campus.js?v=9' + (attempt ? '&retry=' + attempt : '')
+      bundle.src = './campus.js?v=10' + (attempt ? '&retry=' + attempt : '')
       bundle.onerror = () => {
         bundle.remove()
         if (attempt < 3) {

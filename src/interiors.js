@@ -86,7 +86,7 @@ function seeQuad17(pane){
  let oldFog=[scene.fog.near,scene.fog.far]
  t.surface.visible=false
  const temp=cam.position.clone()
- cam.position.copy(c.position);scene.fog.near=88;scene.fog.far=357
+ cam.position.copy(c.position);scene.fog.near=108;scene.fog.far=482
  skyDome.position.copy(c.position);skyDome.scale.setScalar(1)
  cullScenery()
  cam.position.copy(temp)
@@ -130,9 +130,9 @@ function walkFromII17(){
 // Interior studies. Local coordinates are in metres, facing the rear wall along -Z.
 let room=null
 const rooms=[
- [1,'天窗中庭与咖啡区 · 侧廊书架区按空间推定',...polar(35,-17),'library'],
+ [1,'天窗中庭与咖啡区 · 侧廊书架区按空间推定',...polar(35,-19.372),'library'],
  [13,'挑高中庭、三楼休息区、四楼 E4006 实验室',1143.9246,370.4198,'tech'],
- [2,'模拟法庭与旁听席',...polar(34,-150),'court'],
+ [2,'模拟法庭与旁听席',...polar(34,-147.892),'court'],
  [6,'中庭、自习长廊与教室 · 推定布局',844.3578,682.1902,'class'],
  [21,'餐台与就餐区',747.0916,716.0655,'food'],
  [5,'篮球场与看台',725,907.1,'sport'],

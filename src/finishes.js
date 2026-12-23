@@ -190,25 +190,6 @@ function exteriorExtras(){
    }
   })
  }
- for(let [x,z,a] of [[1105,737,31]]){
-  frame(x,z,a,()=>{
-   for(let s of [-1,1])bench(6*s,0,-s*90)
-   for(let j=0;j<6;j++)frame(10+j*.89,1,62+j%2*6,()=>{
-    const frameColor=['#efa931','#498eb7','#3f6572'][j%3]
-    for(let s of [-1,1]){
-     part(tyre,s*.55,.36,0,1,1,1,'#242f36')
-     box(s*.55,.36,0,.07,.07,.09,metal)
-     for(let i=0;i<6;i++)box(s*.55,.36,0,.62,.009,.009,'#9b9e99',0,i*30)
-    }
-    box(.02,.72,0,.71,.054,.055,frameColor)
-    box(.04,.55,0,.68,.05,.05,frameColor,0,32)
-    box(-.27,.55,0,.39,.049,.05,frameColor,0,107)
-    box(-.38,.53,0,.53,.049,.05,frameColor,0,45)
-    box(.418,.664,0,.675,.047,.053,frameColor,0,111)
-    box(.29,1.001,0,.06,.049,.46,metal);box(-.34,.82,0,.26,.064,.15,metal)
-   })
-  })
- }
  for(let [i,x,z,a] of [[1,-6.65,-8.2,-90],[1,6.16,-16.63,-90],[2,-5.879,-7,-90],[3,6.66,-5.2,-90],[5,6.6,-3.3,-90],[6,4.86,-7,-90],[7,-5.13,-4.9,-90]]){
    frame(...at16(i,x,z),entry16[i][2]+a,()=>finishDetail(()=>{for(let j=0;j<5;j++)frame(.68*j,.097*(j%2),64+j%2*7,()=>{
     const frameColor=['#efa931','#498eb7','#3f6572'][j%3]
@@ -225,16 +206,7 @@ function exteriorExtras(){
     box(.29,1.001,0,.06,.049,.46,metal);box(-.34,.82,0,.26,.064,.15,metal)
    })}))
   }
-  // Compact planted borders and flowering shrubs along the avenue.
- for(let s of [-1,1])for(let j=0;j<6;j++)frame(...center,31,()=>{
-  let x=51+27*j,z=13*s
-  box(x,.17,z-s*2.88,23.6,.34,.38,'#dfd9c6')
-  for(let k=0;k<118;k++){
-   let u=x+(randomFinish()-.5)*22.9,v=z-s*(1.5+randomFinish()*1.04),y=.78+randomFinish()*.37
-   part(cluster,u,y,v,.48,.46,.55,['#669548','#86a740','#507d39'][k%3])
-   if(k%2===0)part(leafGeo,u,y+.38,v,.128,.139,.128,['#de7e79','#ffe4b0','#fffbe7'][k%3])
-  }
- })
+
 }
 
 // Set dressing never changes the navigation raster. All solid trim shares
@@ -518,4 +490,3 @@ function gymFinish(a,b,h,i){
   frame(x,zz+1.157,0,()=>{frontDoors(6.42,0,.11);box(0,2.81,.12,6.64,.17,.18,iron)})
  }
 }
-
