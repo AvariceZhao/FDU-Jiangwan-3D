@@ -132,7 +132,7 @@ let room=null
 const rooms=[
  [1,'天窗中庭与咖啡区 · 侧廊书架区按空间推定',...polar(35,-18.176),'library'],
  [13,'挑高中庭、三楼休息区、四楼 E4006 实验室',1143.9246,370.4198,'tech'],
- [2,'模拟法庭与旁听席',...polar(34,-147.892),'court'],
+ [2,'模拟法庭与旁听席',...polar(41.53,-147.892),'court'],
  [6,'中庭、自习长廊与教室 · 推定布局',844.3578,682.1902,'class'],
  [21,'餐台与就餐区',747.0916,716.0655,'food'],
  [5,'篮球场与看台',725,907.1,'sport'],
@@ -2893,7 +2893,7 @@ function nearDoor(){
  for(let info of rooms){
   if(info[0]===22)continue
   let d=hypot(info[2]-player.x,info[3]-player.z)
-  if(info[0]===15&&d>4.338)continue; if(info[0]===14&&d>4.267)continue; if(info[0]===13&&d>6.323)continue; if(info[0]===11&&d>5.244)continue; if((info[0]===21&&d>6.372)||(info[0]===20&&d>4.684)||(info[0]===6&&d>4.494))continue
+  if(info[0]===2&&d>3.97)continue; if(info[0]===15&&d>4.338)continue; if(info[0]===14&&d>4.267)continue; if(info[0]===13&&d>6.323)continue; if(info[0]===11&&d>5.244)continue; if((info[0]===21&&d>6.372)||(info[0]===20&&d>4.684)||(info[0]===6&&d>4.494))continue
   if(d<r){nearest=info;r=d}
  }
  return nearest

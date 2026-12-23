@@ -8,6 +8,7 @@
 
 ## 值得走一走的路线
 
+- 站在 [中心广场喷泉边](https://avaricezhao.github.io/FDU-Jiangwan-3D/#32-3) 看图书馆的倒影。回到广场，沿环阶走向 [廖凯原法学楼](https://avaricezhao.github.io/FDU-Jiangwan-3D/#2)，可以经侧面坡道上台阶，也可以绕到 [楼后庭院](https://avaricezhao.github.io/FDU-Jiangwan-3D/#2-1)。
 - 从 [智华楼中庭](https://avaricezhao.github.io/FDU-Jiangwan-3D/#20-hall) 上楼，穿过 [三楼连廊](https://avaricezhao.github.io/FDU-Jiangwan-3D/#45-hall)，走到 [A 教学楼](https://avaricezhao.github.io/FDU-Jiangwan-3D/#6-hall)。拱门上方的环形天井能看见下方的道路。
 - 在 [图书馆中庭](https://avaricezhao.github.io/FDU-Jiangwan-3D/#1-hall) 沿弧形台阶登上阅读平台，抬头看玻璃天窗和校徽圆窗。
 - 从 [二号交叉学科楼](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13) 走近中间的玻璃门，直接进入 [一层大厅](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-hall)。出门过草坪，到 [餐车木平台](https://avaricezhao.github.io/FDU-Jiangwan-3D/#41) 找斜对角的 [全家](https://avaricezhao.github.io/FDU-Jiangwan-3D/#43)。

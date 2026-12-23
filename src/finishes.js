@@ -163,33 +163,10 @@ function frontDoors(w,depth,y){
 }
 function exteriorExtras(){
  const metal='#384344',wood='#a9683a'
- function bench(x,z,a){
-  frame(x,z,a,()=>{
-   for(let k=0;k<6;k++)box(0,.47,.095*k-.24,2.55,.06,.081,wood)
-   for(let k=0;k<4;k++)box(0,.61+k*.103,-.263,2.55,.084,.058,wood)
-   for(let s of [-1,1]){
-    for(let u of [-1,1])box(s*.97,.214,.195*u,.074,.428,.083,metal)
-    box(.97*s,.65,-.272,.068,.67,.081,metal)
-    box(.97*s,.44,0,.085,.079,.58,metal)
-   }
-  })
- }
+ // Preserve the placement stream of the unedited districts.
+ for(let j=0;j<12*2*12*2;j++)randomFinish()
  const tyre=new T.TorusGeometry(.324,.023,6,24)
- for(let a of [14,46,62,78,94,110,126,161,177,225,245,262]){
-  let [x,z]=polar(30.3,a)
-  bench(x,z,a+90)
-  frame(x,z,a+90,()=>{
-   for(let s of [-1,1]){
-    cyl(1.95*s,.27,0,.35,.53,'#beaa8f')
-    cyl(1.95*s,.52,0,.42,.11,trim)
-    for(let k=0;k<12;k++){
-     let sub=2.4*k
-     part(cluster,1.95*s+.28*cos(sub),.67+.13*randomFinish(),.28*sin(sub),.19,.22,.19,'#4f7638')
-     part(leafGeo,1.95*s+.31*cos(sub),.91+.12*randomFinish(),.25*sin(sub),.079,.074,.084,k%2?'#fff1d8':'#d97865')
-    }
-   }
-  })
- }
+
  for(let [i,x,z,a] of [[1,-6.65,-8.2,-90],[1,6.16,-16.63,-90],[2,-5.879,-7,-90],[3,6.66,-5.2,-90],[5,6.6,-3.3,-90],[6,4.86,-7,-90],[7,-5.13,-4.9,-90]]){
    frame(...at16(i,x,z),entry16[i][2]+a,()=>finishDetail(()=>{for(let j=0;j<5;j++)frame(.68*j,.097*(j%2),64+j%2*7,()=>{
     const frameColor=['#efa931','#498eb7','#3f6572'][j%3]
