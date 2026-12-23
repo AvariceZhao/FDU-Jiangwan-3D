@@ -55,6 +55,7 @@ const paceSteps16=[.25,.5,.75,1,1.25,1.5,2,3,4]
   e.preventDefault();if(!e.repeat)pace16(delta);return true
  }
  function updateInstructions(){
+ if(wingSpot17()){wingStatus17();return}
  if(room?.atrium){
   el('status').querySelector('strong').textContent=touch()?'拖动环顾 · 点击楼层切换':'WASD 行走　1–4 选层　E 返回室外'
   el('lookHint').textContent=touch()?'楼梯在大屏右侧':'楼梯在大屏右侧　V 照片机位　R 本层入口'
@@ -342,6 +343,7 @@ function enterNorth17(level=0){
  selectHall17(true);updateInstructions();dirty=true
 }
 function moveCampus17(dx,dz){
+ if(moveInWing17(dx,dz))return
  if(escalator17.ride)return
  if(abs(player.x-891)>37||abs(player.z-347)>37){
   if(!blocked(player.x+dx,player.z))player.x+=dx
@@ -527,17 +529,149 @@ for(let [name,alias,desc,anchor,v,detail,p,look] of snackSites17){
  fronts15[11]=sites[11][3]=[1282.104,388.586,10.766,30.19,115.527,-11.426,61.251]
  details15[11]=[1282.435,388.057,1.33,22.504,118.869,1.077,54.493]
 
+ sites[9][2]=[632.228,825.462,1.34]
+ sites[9][4]='校区西侧的红色跑道围着足球场。草坪上叠画了两块横向小场，北侧是六块篮球场，南侧靠近月湖。'
+ aliases[9]+=' 田径场 运动场 足球场 操场 跑道 篮球场'
+ fronts15[9]=sites[9][3]=[632.129,825.15,1.852,162.85,213.49,49.715]
+ details15[9]=[633.478,824.811,2.985,52.465,306.297,-.866]
+ starts[9]=[661.249,835.43];faces[9]=[632.228,825.462]
  sites[20][4]='隔着纬七路望向江湾食堂，门前有一列圆形花钵。拾级而上，左侧是方塔，右侧是圆形楼梯间。石阶级数与门洞尺寸按画面估算。'
- starts[20]=[760.3041,676.4754];faces[20]=[764.1536,666.5958]
+ starts[20]=archProject17(-25.619,24.17);faces[20]=[764.1536,666.5958]
  fronts15[20]=sites[20][3]=[758.955,660.042,8.149,62.183,111.099,8.752]
  details15[20]=[764.154,666.596,5.914,19.364,111.099,-9.131]
 
  sites.push(['碳硅之舞','tower',[1121.796,376.4616,3.16],[1121.796,376.4616,1.62,7.71,68.323,1.45],'二号交叉学科楼门前的金属雕塑。镜面曲线和下部的方块依照校方正面、背面与侧面照片重建。'])
  aliases[44]='碳硅之舞 碳硅 雕塑 二叉 草地';starts[44]=[1123.44,381.072];faces[44]=[1121.796,376.4616]
  sites.push(['教学楼拱门','tower',[793.194,662.4,17.226],[793.194,662.402,8.773,51.97,111.099,.118],'经六路从拱下穿过。面向拱门，右手是 A 教学楼，左手是智华楼。切到俯瞰，可以顺着玻璃采光顶看两楼的连接。'])
- aliases[45]='经六路 A楼 B楼 连廊 教学楼 拱门 智华楼';starts[45]=[782.84,689.256];faces[45]=[793.194,662.402]
+ sites[45][4]='沿经六路穿过大拱门，拾级进入左侧智华楼或右侧 A 教学楼。两边的分叉楼梯通往二层，沿侧廊继续上楼，可从三层天井走到对面。连廊内部与 A 楼中庭按建筑外观及智华楼实拍推定。';aliases[45]='经六路 A楼 B楼 连廊 教学楼 拱门 天井';starts[45]=[782.84,689.256];faces[45]=[793.194,662.402]
  fronts15[45]=sites[45][3];details15[45]=[792.745,663.565,5.759,25.627,111.099,-6.86]
  sites.push(['二叉草坪 · 经三路口','tower',[1213.704,471.078,.53],[1169.747,437.661,1.5,406,90,77.54],'从二叉正门过草坪，到经三路和纬二路的交叉口。A 是蜜雪和夸父共用的木平台，B 是斜对面环境楼旁的全家。店位依照实拍和标注推定。'])
  aliases[46]='全家 夸父 蜜雪 二叉 交叉 二号 草坪 露台 商户 餐车 经三路 纬二路';starts[46]=courtAt17(patio17,-5.342,6.811);faces[46]=courtAt17(family17,-2.636,3)
  fronts15[46]=sites[46][3];details15[46]=[1226.81,486.133,2.35,39.54,-135.076,-1.02]
  fronts15[44]=sites[44][3];details15[44]=[1121.796,376.4616,1.051,4.663,46.71,.881]
+
+let wingOn17=false
+function wingSpot17(){
+ if(!walking||room||player.abY17==null)return null
+ const [u,v]=archLocal17(player.x,player.z),t=abs(u),h=player.abY17
+ if(h<1.68||h<2.1&&(t<6.664||abs(v)>7.13&&!(u<0&&abs(t-25.619)<2.481&&v<14.16)))return null
+ let s=u<0?-1:1,{F,Y,T,start,end}=wingLayout17(s)
+ const id=s<0?20:6,level=clamp(Math.round((h-F)/(Y-F)),0,2),land=abs(h-(F+level*(Y-F)))<.094
+ let bridge=t<9.868&&level===2,inside=t>=start-.4
+ const suite=land&&!bridge&&inside&&abs(v)>5.499&&t<end-.71&&t>start+.95&&!(s<0&&!level&&abs(t-25.619)<2&&v>5)
+ return {u,v,t,s,id,h,level,land,bridge,inside,suite}
+}
+function wingStatus17(){
+ el('status').querySelector('strong').textContent=touch()?'拖动环顾 · 轻触楼层':'WASD 行走　1–3 选层'
+ el('lookHint').textContent=touch()?'沿楼梯可走到另一栋楼':'V 看中庭　E 进出　F 返回鸟瞰'
+}
+function wingStand17(i,l=0,automatic=false){
+ const restore=autoVisit17,fromMap=!walking
+ autoVisit17=automatic
+ if(room)leaveRoom()
+ if(!walking)setWalk(true)
+ const s=i===6?1:-1,{start,end,F,Y,T}=wingLayout17(s)
+ let [u,v,y,a,p]=i===45?[4.814,4.812,T,-148,-8]:
+  l===1?[(end-.916)*s,-.98,Y,s>0?175:5,-9]:
+  l===2?[(start+1.364)*s,1.193,T,s>0?-13:193,-18]:
+  [(start+.939)*s,s<0?.661:-.52,F,s>0?6:173,17]
+ let [x,z]=archProject17(u,v)
+ clearKeys();walkIndex=i;player={x,z,abY17:y,yaw:a+21.099,pitch:p}
+ dirty=true;if(fromMap)lock();autoVisit17=restore
+}
+function wingExit17(){
+ if(!wingSpot17())return
+ const [x,z]=archProject17(0,3.962)
+ player={x,z,yaw:111.099,pitch:1};walkIndex=45
+ clearKeys();dirty=true
+}
+function plotWing17(q){
+ const {u,v,level}=q,ctx=mini,S=8.7
+ ctx.save();ctx.fillStyle='#d9e4d3';ctx.fillRect(0,0,330,330)
+ ctx.translate(165,165);ctx.scale(S,S);ctx.translate(-u,-v)
+ function block(x,z,w,d,c){ctx.fillStyle=c;ctx.fillRect(x-w/2,z-d/2,w,d)}
+ function disk(x,z,r,c){ctx.beginPath();ctx.arc(x,z,r,0,2*pi);ctx.fillStyle=c;ctx.fill()}
+ function tread(x,z,w,d,vertical=false){
+  block(x,z,w,d,'#bd9763')
+  for(let j=0;j<8;j++)block(x+(vertical?0:w*(j-3.5)/8),z+(vertical?d*(j-3.5)/8:0),vertical?w:.072,vertical?.072:d,'#ffebbe')
+ }
+ const pale='#fffaf1',wall='#ae9d87'
+ block(0,0,7.41,70,'#abb2b9')
+ for(let s of [-1,1]){
+  let {start,end,foot,landing,top,stair}=wingLayout17(s)
+  block(s*.5*(start+end),0,end-start+.56,16.52,wall)
+  block(s*.5*(start+end),0,end-start,15.514,pale)
+  if(!level){
+   block(s*8.014,0,5.97,14.211,wall);block(s*7.911,0,2.83,14.48,pale)
+   block(s*8.533,0,5.281,3.138,pale);tread(s*4.87,0,3.182,5.481)
+   for(let k of [-1,1])tread(s*7.896,k*9.721,2.68,3.543,true)
+   if(s<0){
+    block(-25.619,10.24,3.269,9.085,pale)
+    tread(-25.619,17.623,5.353,4.612,true)
+    for(let x of [-14.18,-18.89])for(let z of [-3,3])block(x,z,3.335,1.504,'#6f9258')
+   }else for(let x of [14,19.7,25.5])for(let z of [-3,3])block(x,z,2.78,.715,'#ad8054')
+   tread(s*(foot+1.643),0,4.313,2.36)
+  }else{
+   const a=start+(level===1?2.07:2.692),b=landing+(level===1?1.15:-1.17)
+   block((a+b)*s*.5,0,b-a,9.313,'#c2d4dc')
+   for(let k of [-1,1])tread(s*(stair+top)/2,k*6.715,top-stair,1.441)
+  }
+  if(level<2)tread(s*landing,0,2.308,10.32,true)
+ }
+ if(level===2){
+  block(0,0,21.774,12.124,wall);block(0,0,21.89,9.083,pale);block(0,0,12.312,11.569,pale)
+  disk(0,0,3.514,'#978875');disk(0,0,3.219,'#a3b8c3')
+ }
+ ctx.restore()
+ ctx.save();ctx.translate(165,165);ctx.rotate((player.yaw-21.099)*D)
+ ctx.fillStyle='#066ada44';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,77,-.55,.55);ctx.fill()
+ ctx.fillStyle='#1462be';ctx.strokeStyle='white';ctx.lineWidth=3
+ ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(-11,12);ctx.lineTo(-6,0);ctx.lineTo(-11,-12);ctx.closePath();ctx.fill();ctx.stroke()
+ ctx.restore()
+}
+function wingPrompt17(btn){
+ let q=wingSpot17()
+ if(!!q!==wingOn17){
+  wingOn17=!!q
+  document.body.classList.toggle('wing17',wingOn17)
+  if(!room)el('interior').innerHTML=q?icon('exit')+'返回拱门':icon('door')+'室内导览'
+  updateInstructions()
+ }
+ if(!q)return false
+ const {s,id,level,land,bridge,suite}=q
+ walkIndex=id
+ el('floor').textContent=bridge?'教学楼连廊 · 3F　环形天井':(s<0?'智华楼':'A 教学楼')+' · '+(land?['1F 中庭','2F 回廊','3F 回廊'][level]:'楼梯')
+ for(let [i,b] of [...el('wingBar17').children].entries()){
+  b.setAttribute('aria-pressed',i<3?!bridge&&land&&i===level:i===3&&bridge)
+  if(i===4)b.textContent=s<0?'报告厅':'教室'
+ }
+ btn.hidden=!suite
+ if(suite)btn.textContent='E　'+(s<0?'参观报告厅':'参观教室')
+ plotWing17(q)
+ for(let pin of pins)pin.b.hidden=true
+ return true
+}
+function wingClass17(){
+ const q=wingSpot17();if(!q)return
+ const info=rooms.find(t=>t[0]===q.id),where={...player}
+ enterRoom(info,true)
+ if(room)room.wingReturn17=where
+}
+function wingKey17(){
+ if(room)return false
+ const q=wingSpot17()
+ if(q){q.suite?wingClass17():wingExit17();return true}
+ if(!walking&&current===45){wingStand17(45);return true}
+ return false
+}
+function initWing17(){
+ for(let [i,b] of [...el('wingBar17').children].entries()){
+  b.onclick=()=>{
+   const q=wingSpot17();if(!q)return
+   if(i===4)wingClass17()
+   else wingStand17(i===3?45:q.id,i)
+  }
+ }
+ const bridge=button(el('halls').querySelector('section'),'教学楼连廊','tower',()=>{el('halls').close();wingStand17(45)})
+ bridge.querySelector('span').insertAdjacentHTML('beforeend','<small>三楼圆形天井 · 连接智华楼与 A 教学楼</small>')
+}

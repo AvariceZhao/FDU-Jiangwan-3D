@@ -380,6 +380,11 @@ addEventListener('keydown',e=>{
  if(walking){
   if(handleStep16(e))return
   if(room?.atrium&&(e.code==='Digit5'||e.code==='Numpad5')){if(!e.repeat)room.showLab();e.preventDefault();return}
+  if(wingSpot17()&&/^(Digit[123]|Numpad[123]|KeyR|KeyV)$/.test(e.code)){
+   const q=wingSpot17()
+   if(!e.repeat)wingStand17(e.code==='KeyR'&&q.bridge?45:q.id,e.code==='KeyV'?0:e.code==='KeyR'?q.level:Number(e.code.slice(-1))-1)
+   e.preventDefault();return
+  }
   if(room?.atrium&&e.code==='KeyV'){if(!e.repeat)room.framePhoto();e.preventDefault();return}
   if(room?.atrium&&/^(Digit|Numpad)[1234]$/.test(e.code)){
    if(!e.repeat)room.stand(Number(e.code.slice(-1))-1)
@@ -420,6 +425,8 @@ let [first15,focus16]=location.hash.slice(1).split("-").map(Number);if(first15>0
 if(/^#(E4006|13-lab)$/i.test(location.hash)||(!location.hash&&false)){
   flight=null;setMinute17(20*60+21);visitLab17(true)
  }
+ if(/^#(20|6|45)-hall$/i.test(location.hash)){
+  flight=null;wingStand17(Number(location.hash.slice(1).split('-')[0]),0,true)
+ }
  draw();project();el('load').hidden=true;requestAnimationFrame(tick)
 setTimeout(()=>el('hint').style.opacity='0',6300)
-

@@ -7,7 +7,7 @@
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
 <link rel="preload" href="./initial-104ab39d3c23.pack" as="fetch" crossorigin>
 <title>江湾漫游 · 复旦大学江湾校区 3D 导览</title>
-<link rel="stylesheet" href="./style.css?v=4"></head>
+<link rel="stylesheet" href="./style.css?v=5"></head>
 <body>
 <canvas id="map" aria-label="江湾校区三维模型"></canvas>
 <img id="poster" hidden alt="江湾校区鸟瞰">
@@ -27,7 +27,7 @@
 <div id="pad" class="fp"><button data-key="KeyW" aria-label="向前">↑</button><button data-key="KeyA" aria-label="向左">←</button><button data-key="KeyS" aria-label="后退">↓</button><button data-key="KeyD" aria-label="向右">→</button></div>
 <dialog id="directory"><button class="close" title="关闭"></button><h2>校园地点 <button type="button" id="gateFilter16" aria-pressed="false">校门</button></h2><input type="search" id="search" aria-label="搜索地点" placeholder="搜索楼宇、校门或景点" autocomplete="off"><section></section><p hidden id="empty">没有匹配的地点，请换个关键词。</p><small></small></dialog>
 <nav id="level17" class="float" aria-label="二叉中庭楼层"><button title="大厅">1F</button><button title="回廊">2F</button><button title="休息区">3F</button><button title="四楼东侧回廊">4F</button><button id="labBtn17" title="按 5 前往四楼实验室">E4006</button><button id="field17" title="按 V 切换三处实拍角度">照片机位</button></nav>
-<div id="tools"><div id="heliograph17" class="float">
+<nav id="wingBar17" class="float" aria-label="教学楼楼层"><button>1F</button><button>2F</button><button>3F</button><button>连廊</button><button>报告厅</button></nav><div id="tools"><div id="heliograph17" class="float">
  <div id="times" role="group" aria-label="光照预设"></div>
  <div id="timeRow17">
    <output id="sunText17" for="sunTime17">14:10</output>
@@ -63,7 +63,7 @@
   } else if (surface.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})) {
     function start(attempt) {
       const bundle = document.createElement('script')
-      bundle.src = './campus.js?v=4' + (attempt ? '&retry=' + attempt : '')
+      bundle.src = './campus.js?v=5' + (attempt ? '&retry=' + attempt : '')
       bundle.onerror = () => {
         bundle.remove()
         if (attempt < 3) {

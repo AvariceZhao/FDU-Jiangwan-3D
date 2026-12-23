@@ -233,7 +233,7 @@ body.atrium17 #level17{display:flex}
  #level17 #labBtn17:hover,#level17 #labBtn17[aria-pressed=true]{background:#126856;color:white}
  @media(max-width:440px){body.atrium17 #level17{gap:1px;padding:3px}#level17 button{width:29px}#level17 #labBtn17{width:53px}#level17 #field17{width:60px}}
  @media(max-width:359px){body.atrium17 #level17{top:211px}#level17 button{width:26px;font-size:11px}#level17 #labBtn17{width:47px}#level17 #field17{width:53px}}
- 
+
 #card #related17:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 1px 0}
 #card #detail15 #related17 button{height:27px;font-size:12px;font-weight:500;color:#1a5479;padding:0 3px;line-height:1}
 #card #detail15 #related17 button:hover{background:#deebf1;text-decoration:underline}
@@ -254,5 +254,14 @@ body.atrium17 #level17{display:flex}
  #pins :is(.grassLabel17,.wayLabel17){position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;font-size:12px;font-weight:600;padding:3px 8px;color:white;text-shadow:0 1px 3px #152e23;background:#17324bd6;border:1px solid #ffffff6b;border-radius:7px}
  #pins .grassLabel17{background:none;font-size:16px;text-shadow:0 1px 5px #113914,0 0 12px #275320;border:none}
  #card #angles15 button{white-space:nowrap}
- 
+ #wingBar17{display:none;position:fixed;left:var(--gap);top:calc(var(--gap) + 188px);padding:4px;gap:2px}
+ body.wing17 #wingBar17{display:flex}
+ body.wing17 #floor{display:block}
+ body.wing17 #label,body.wing17 #compass{display:none}
+ #wingBar17 button{border-radius:10px;font-size:13px;min-width:36px;height:34px;padding:0 9px}
+ #wingBar17 button[aria-pressed=true]{background:#165697;color:white}
+ @media(max-width:760px){body.wing17 #floor{top:174px;font-size:11px;padding:7px}#wingBar17{top:211px;gap:0}#wingBar17 button{min-width:29px;font-size:11px;padding:0 6px}}
+ @media(max-width:359px){#wingBar17{top:215px}}
+ @media(max-height:510px){#wingBar17{top:128px}body.wing17 #floor{display:none}}
+
 #retryMaps{position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:50;padding:10px 16px;background:#153a63;color:#fff;border-radius:14px;max-width:94vw;font-size:14px}

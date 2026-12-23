@@ -4,11 +4,11 @@ const rooms=[
  [1,'书架、阅览中庭与二层回廊',...polar(35,-17),'library'],
  [13,'挑高中庭、三楼休息区、四楼 E4006 实验室',1143.9246,370.4198,'tech'],
  [2,'模拟法庭与旁听席',...polar(34,-150),'court'],
- [6,'教室与自习区',844.3578,682.1902,'class'],
+ [6,'中庭、自习长廊与教室 · 推定布局',844.3578,682.1902,'class'],
  [21,'餐台与就餐区',747.0916,716.0655,'food'],
  [5,'篮球场与看台',725,907.1,'sport'],
  [14,'科研展厅与研讨区',1166,543,'science'],
- [20,'学术报告厅与讲台',763.6389,667.8324,'lecture'],
+ [20,'玻璃天顶、分叉楼梯与三层连廊',763.6389,667.8324,'lecture'],
  [22,'外侧扶梯与三层就餐区',...canteenXY17(0,16.811),'food'],
  [15,'物理展厅与讨论区',1055,487,'science'],
  [11,'分子模型展厅',1282.346,388.512,'chem']
@@ -1703,7 +1703,7 @@ const stairX=7.6,up=4.32
    ambient.intensity=2.23-.42*n17
    sunroom.position.copy(sun.position).sub(sun.target.position).setLength(38)
    sunroom.color.copy(sun.color);ambient.color.set(0xf7faff).lerp(new T.Color(0xffebc6),n17)
-   
+
 renderer.shadowMap.needsUpdate=true
   }
   let a=player.yaw*D,b=player.pitch*D
@@ -1746,7 +1746,8 @@ renderer.shadowMap.needsUpdate=true
  }
  return {info,drawHall,plot,floorAt,dispose,mezz}
 }
-function enterRoom(info){
+function enterRoom(info,lecture=false){
+ if(!lecture&&(info?.[0]===20||info?.[0]===6)){wingStand17(info[0]);return}
  if(info?.[0]===22){enterNorth17();lock();return}
  if(!info)return
  if(room)leaveRoom()
@@ -1763,11 +1764,13 @@ function enterRoom(info){
 }
 function leaveRoom(){
  if(!room)return
+ const savedWing17=room.wingReturn17
  let i=room.info[0],x=room.info[2],z=room.info[3]
  room.dispose();room=null;document.body.classList.remove('atrium17')
  shadowX=undefined;renderer.shadowMap.needsUpdate=true
  document.body.classList.remove('inside')
  el('interior').innerHTML=icon('door')+'室内导览'
+ if(savedWing17){player=savedWing17;walkIndex=i;clearKeys();updateInstructions();dirty=true;return}
  relocate(i);updateInstructions()
  if(blocked(x,z)){
   findFree:for(let r=.5;r<12;r+=.5)for(let a=0;a<360;a+=15){
@@ -1799,6 +1802,7 @@ function nearDoor(){
  return nearest
 }
 function doorKey(){
+ if(wingKey17())return
  if(room?.atrium&&room.inLab()){room.leaveLab();return}
  if(northKeys17())return
  if(room)leaveRoom()
@@ -1822,7 +1826,7 @@ let autoVisit17=false
  paths.door='M4 21V4h14v17M4 4l10-2v20L4 20m7-8h.1M2 21h20'
  paths.exit='M10 4H4v16h6m-1-8h13m-5-5 5 5-5 5'
  el('interior').innerHTML=icon('door')+'室内导览'
- el('interior').onclick=()=>room?leaveRoom():showRooms()
+ el('interior').onclick=()=>room?leaveRoom():wingSpot17()?wingExit17():showRooms()
  el('halls').querySelector('.close').innerHTML=icon('close')
  el('halls').querySelector('.close').onclick=()=>el('halls').close()
  for(let info of rooms){
@@ -1831,10 +1835,12 @@ let autoVisit17=false
  }
  const direct=button(el('halls').querySelector('section'),'E4006 实验室',sites[13][1],()=>{el('halls').close();visitLab17()})
  direct.querySelector('span').insertAdjacentHTML('beforeend','<small>二号交叉学科楼 · 四楼</small>')
+ initWing17()
  el('portal').onclick=doorKey
  el('inCard').onclick=doorKey
 }
 function updateDoor(){
+ if(wingPrompt17(el('portal')))return true
  let btn=el('portal');btn.disabled=false
  const nc17=promptNorth17(btn);if(nc17!==null)return nc17
  if(room){
@@ -1855,7 +1861,7 @@ function updateDoor(){
  const info=walking?nearDoor():null
  btn.hidden=!info
  if(info)btn.textContent='E　进入'+sites[info[0]][0]
- el('inCard').hidden=!rooms.some(r=>r[0]===current)
+ el('inCard').textContent=current===45?'走上连廊　E':[20,6].includes(current)?'进入中庭　E':'进入室内　E'
+ el('inCard').hidden=current!==45&&!rooms.some(r=>r[0]===current)
  return false
 }
-
