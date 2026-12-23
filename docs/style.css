@@ -255,3 +255,4 @@ body.atrium17 #level17{display:flex}
  #pins .grassLabel17{background:none;font-size:16px;text-shadow:0 1px 5px #113914,0 0 12px #275320;border:none}
  #card #angles15 button{white-space:nowrap}
  
+#retryMaps{position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:50;padding:10px 16px;background:#153a63;color:#fff;border-radius:14px;max-width:94vw;font-size:14px}

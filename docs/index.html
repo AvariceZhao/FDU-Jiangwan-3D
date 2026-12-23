@@ -5,16 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="漫游复旦大学江湾校区，在日湖旁、教学楼和校园小路间自由探索。非官方三维校园导览。">
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
-<link rel="preload" href="./assets/map-7cc69a67cae4.webp" as="image" crossorigin>
-<link rel="preload" href="./assets/map-5dc192538cc0.webp" as="image" crossorigin>
-<link rel="preload" href="./assets/map-23d31692fb13.webp" as="image" crossorigin>
-<link rel="preload" href="./assets/map-b097202b95ef.webp" as="image" crossorigin>
-<link rel="preload" href="./assets/map-7c43ea2e72ed.webp" as="image" crossorigin>
-<link rel="preload" href="./assets/map-e74c640daade.webp" as="image" crossorigin>
-<link rel="preload" href="./assets/map-edb34c6567eb.webp" as="image" crossorigin>
-<link rel="preload" href="./assets/map-e3b6f0ef91e1.webp" as="image" crossorigin>
 <title>江湾漫游 · 复旦大学江湾校区 3D 导览</title>
-<link rel="stylesheet" href="./style.css"></head>
+<link rel="stylesheet" href="./style.css?v=2"></head>
 <body>
 <canvas id="map" aria-label="江湾校区三维模型"></canvas>
 <img id="poster" hidden alt="江湾校区鸟瞰">
@@ -59,6 +51,7 @@
 <button id="inCard" hidden>进入室内　E</button></div>
 <div id="bottom"><nav aria-label="地标视角" id="dock" class="float"></nav><button class="float" id="tour" aria-pressed="false"></button></div>
 <dialog id="about"><button class="close" title="关闭"></button><h2>探索江湾</h2><p>拖动右上角的时间条可调整光照，松手后时间保持不变。点「看太阳」可以从日湖上空观察日照方向。第一人称下按 Esc 释放鼠标，或按 [ 和 ] 前后调十分钟。</p><p id="guide">拖动旋转视角，右键拖动可平移，滚轮缩放。触屏可单指旋转，双指平移或缩放。点击地标可在正面、斜侧和屋顶视角间切换。按 H 隐藏或恢复界面，按空格键开始或暂停漫游，按 R 复位。</p><p>按 F 进入或退出第一人称，用 WASD 行走，按 + 或 − 调整步速，按 0 恢复 1 倍，按住 Shift 临时加速。移动鼠标环顾四周，按 Esc 释放鼠标，点击画面重新控制视角。按 M 打开地点列表，点「校门」筛选 8 个入口。按 E 进出室内，也可以点击室内导览直接选择建筑。</p><section></section><p>非官方校园模型，仅供漫游体验。模型参考<a href="https://jijian.fudan.edu.cn/c9/cb/c43607a641483/page.htm" target="_blank" rel="noopener">复旦大学基本建设处校园地图</a>及<a href="https://news.fudan.edu.cn/2025/0318/c242a144538/page.htm" target="_blank" rel="noopener">图书馆照片</a>绘制。建筑外观参考了校方、设计单位和摄影者公开的实拍。尺寸、背立面、楼顶、部分道路和绿化为近似还原。校门位置参考复旦大学基建处校区地图，校名和校徽取自<a href="https://www.fudan.edu.cn/bsxt/" target="_blank" rel="noopener">复旦大学视觉识别系统</a>。地面、花岗岩、枝叶参考 <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>，日间天空取自 <a href="https://ambientcg.com/view?id=DaySkyHDRI067B" target="_blank" rel="noopener">ambientCG</a>。</p></dialog>
+<button id="retryMaps" hidden>部分贴图加载失败，点此重试</button>
 <div id="load">正在构建江湾校园</div>
 
 <script>
@@ -68,7 +61,7 @@
     statusText.innerHTML = '分文件版需要通过网页访问。<a href="https://avaricezhao.github.io/FDU-Jiangwan-3D/">打开在线漫游</a>'
   } else if (surface.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})) {
     const bundle = document.createElement('script')
-    bundle.src = './campus.js'
+    bundle.src = './campus.js?v=2'
     bundle.onerror = () => {statusText.textContent = '校园加载失败，请检查网络后刷新页面。'}
     document.body.append(bundle)
   } else {

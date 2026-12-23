@@ -6655,9 +6655,56 @@ for(let [u,v,a,w,z] of [[981,413,-30,10,14],[1045,478,-23,12,15],[1164,533,-5,15
 
 // The school identity sheets are used unmodified as texture atlases.
 const ready16=[]
+// Avoid a simultaneous burst of large requests on mobile. One stable texture
+// object survives retries, so meshes and uniforms always refer to the same map.
+const pendingMaps=[],missingMaps=new Map()
+let inflight=0
+function processMaps(){
+ while(inflight<4&&pendingMaps.length){inflight++;pendingMaps.shift()()}
+}
+function runtimeMap(src){
+ const out=new T.Texture()
+ let settle
+ out.userData.loaded=new Promise(ok=>{settle=ok})
+ function request(attempt){
+  pendingMaps.push(()=>{
+   const img=new Image()
+   let done=false
+   const timer=setTimeout(()=>finish(false),22000+attempt*10000)
+   function finish(ok){
+    if(done)return
+    done=true;clearTimeout(timer);inflight--
+    img.onload=img.onerror=null
+    if(ok){
+     out.image=img;out.needsUpdate=true
+     dirty=true;renderer.shadowMap.needsUpdate=true
+     missingMaps.delete(src)
+     settle()
+    }else if(attempt<3){
+     setTimeout(()=>request(attempt+1),600*(1<<attempt))
+    }else{
+     missingMaps.set(src,()=>request(0))
+     const notice=el('retryMaps')
+     notice.hidden=false
+     notice.onclick=()=>{
+      notice.hidden=true
+      const retry=[...missingMaps.values()];missingMaps.clear()
+      retry.forEach(run=>run())
+     }
+    }
+    processMaps()
+   }
+   img.onload=()=>finish(true);img.onerror=()=>finish(false)
+   img.src=attempt?src+'?retry='+attempt:src
+  })
+  processMaps()
+ }
+ request(0)
+ return out
+}
 function load16(src,srgb=true){
- let t=new T.TextureLoader(),p
- let wait=new Promise((ok,fail)=>{p=t.load(src,()=>{dirty=true;renderer.shadowMap.needsUpdate=true;ok()},undefined,fail)})
+ let p=runtimeMap(src)
+ let wait=p.userData.loaded
  ready16.push(wait);p.wrapS=p.wrapT=T.RepeatWrapping;p.anisotropy=4
  if(srgb)p.colorSpace=T.SRGBColorSpace
  return p
@@ -6943,7 +6990,7 @@ function planeTree16(x,z,h=9){
 
 album17=load16('./assets/map-e3b6f0ef91e1.webp');album17.wrapS=album17.wrapT=T.ClampToEdgeWrapping;album17.anisotropy=8
 const atlas16=['./assets/map-914ba73aa45e.webp','./assets/map-766cd7a5ed2b.webp'].map((src,i)=>{
- let t=new T.TextureLoader().load(src,()=>{dirty=true})
+ let t=runtimeMap(src)
  t.anisotropy=4
  let [x,y,w,h,W,H]=i?[45,10,186,187,487,213]:[2,16,334,131,482,459]
  t.offset.set(x/W,1-(y+h)/H);t.repeat.set(w/W,h/H)
