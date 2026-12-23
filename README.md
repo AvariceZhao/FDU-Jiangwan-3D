@@ -1,0 +1,45 @@
+# 江湾漫游 · FDU Jiangwan 3D
+
+[进入复旦大学江湾校区](https://avaricezhao.github.io/FDU-Jiangwan-3D/)　·　[李兆基图书馆](https://avaricezhao.github.io/FDU-Jiangwan-3D/#1)　·　[二号交叉学科楼](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13)　·　[教学楼拱门](https://avaricezhao.github.io/FDU-Jiangwan-3D/#45)
+
+[![从中心广场望向日湖、图书馆与法学楼的三维场景](preview.jpg)](https://avaricezhao.github.io/FDU-Jiangwan-3D/)
+
+从中心广场出发，沿日湖散步，或把时间条拖到傍晚，看校园亮起灯光。支持电脑和手机浏览器，需要 WebGL 2。
+
+## 漫游操作
+
+| 想做什么 | 操作 |
+| --- | --- |
+| 看建筑 | 点击地标，切换正面、近景、斜侧和俯瞰 |
+| 搜索地点 | 按 M，输入地点名称并回车 |
+| 进入或退出第一人称 | 按 F 或点击「第一人称」 |
+| 移动和环顾 | WASD 行走，移动鼠标环顾，Esc 释放鼠标。触屏可使用方向键和拖动 |
+| 调节速度 | + 和 − 调速，0 恢复默认，Shift 临时加速 |
+| 进入建筑 | 点击「室内导览」，或在支持进入的建筑门前按 E |
+| 切换光照 | 拖动时间条，或选择日间、黄昏、夜晚 |
+| 隐藏界面 | 按 H，再按一次恢复 |
+
+## 本地运行
+
+`docs/` 含可直接部署的静态网页。下载仓库后在根目录运行以下命令，再访问 http://localhost:8080/ 。
+
+```sh
+python -m http.server 8080 --bind 127.0.0.1 --directory docs
+```
+
+修改源码后，用 Node.js 和 npm 重新构建。
+
+```sh
+npm ci
+npm run build
+```
+
+构建脚本将 `src/` 中的场景、材质、交互、行走和室内模块打包成 `docs/campus.js`。页面和样式位于 `docs/index.html` 与 `docs/style.css`。运行所需的 WebP 贴图位于 `docs/assets/`，无须下载参考相册或视频。
+
+## 资料与说明
+
+这是个人制作的非官方校园三维模型。建筑尺寸、背立面、部分道路及室内布局依据可见资料估算，仅供虚拟漫游。实地通行、楼宇功能及开放情况请以校方信息为准。
+
+- 总平面参考 [复旦大学基本建设处校园地图](https://jijian.fudan.edu.cn/c9/cb/c43607a641483/page.htm)，建筑参考校方、设计单位及摄影者的公开资料和现场观察。
+- 校名与校徽参考 [复旦大学视觉识别系统](https://www.fudan.edu.cn/bsxt/)。环境材质参考 [Poly Haven](https://polyhaven.com/) 和 [ambientCG](https://ambientcg.com/view?id=DaySkyHDRI067B)。
+- 使用 [Three.js](https://threejs.org/) 与 [esbuild](https://esbuild.github.io/)。[Three.js 许可](docs/THREE-LICENSE.txt)。

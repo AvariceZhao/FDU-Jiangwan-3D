@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="漫游复旦大学江湾校区，在日湖旁、教学楼和校园小路间自由探索。非官方三维校园导览。">
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="preload" href="./assets/map-7cc69a67cae4.webp" as="image" crossorigin>
+<link rel="preload" href="./assets/map-5dc192538cc0.webp" as="image" crossorigin>
+<link rel="preload" href="./assets/map-23d31692fb13.webp" as="image" crossorigin>
+<link rel="preload" href="./assets/map-b097202b95ef.webp" as="image" crossorigin>
+<link rel="preload" href="./assets/map-7c43ea2e72ed.webp" as="image" crossorigin>
+<link rel="preload" href="./assets/map-e74c640daade.webp" as="image" crossorigin>
+<link rel="preload" href="./assets/map-edb34c6567eb.webp" as="image" crossorigin>
+<link rel="preload" href="./assets/map-e3b6f0ef91e1.webp" as="image" crossorigin>
+<title>江湾漫游 · 复旦大学江湾校区 3D 导览</title>
+<link rel="stylesheet" href="./style.css"></head>
+<body>
+<canvas id="map" aria-label="江湾校区三维模型"></canvas>
+<img id="poster" hidden alt="江湾校区鸟瞰">
+<div id="pins"></div>
+<header class="float" id="brand">
+<svg viewBox="0 0 64 55" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+<path d="M1 49h62M5 45h54M7 45V10h12v35m26 0V10h12v35M5 10h16V7H5zM43 10h16V7H43zM8 7V4h10v3m28 0V4h10v3M6 22h14m24 0h14M19 17h26M19 20h26M19 40h6m14 0h6M21 45V32a11 11 0 0 1 22 0v13M25 45V33a7 7 0 0 1 14 0v12M25 33h14M32 26v19M28.5 33v12m7-12v12M11 26v15m4-15v15m34-15v15m4-15v15M11 54h42"/>
+<circle cx="13" cy="16" r="3"/><circle cx="51" cy="16" r="3"/>
+</svg><div><h1>复旦大学江湾校区</h1><small>FUDAN UNIVERSITY · JIANGWAN CAMPUS</small></div>
+</header>
+<div id="modes" hidden><button class="float" id="walk" title="切换第一人称（F）"></button><button class="float" id="places" title="搜索楼宇与地标"></button><button class="float" id="interior" title="室内导览（E）"></button></div>
+ <div class="float" id="floor"></div><button class="float" id="portal" hidden></button>
+ <dialog id="halls"><button class="close" title="关闭"></button><h2>室内导览</h2><p>选择建筑直接进入。用 WASD 走动，按 E 返回楼外。带楼梯的场馆可以步行上二楼。室内为示意设计，图书馆参考了<a href="https://www.fudan.edu.cn/2022/1008/c24a132609/page.htm" target="_blank" rel="noopener">复旦公开的改造照片</a>。</p><section></section></dialog>
+<canvas id="mini" class="fp" width="330" height="330" aria-label="当前位置和朝向"></canvas>
+<div id="status" class="fp"><div class="keys16"><strong>WASD 移动　Shift 加速</strong><span id="lookHint"></span></div><div id="pace16" role="group" aria-label="调整步行速度"><button id="slower16" title="减速 (−)" aria-label="降低步速">−</button><button id="rate16" title="按 0 恢复默认步速" aria-live="polite">步速 1×</button><button id="faster16" title="加速 (+)" aria-label="提高步速">+</button></div></div>
+<div id="cross" class="fp"></div>
+<div id="pad" class="fp"><button data-key="KeyW" aria-label="向前">↑</button><button data-key="KeyA" aria-label="向左">←</button><button data-key="KeyS" aria-label="后退">↓</button><button data-key="KeyD" aria-label="向右">→</button></div>
+<dialog id="directory"><button class="close" title="关闭"></button><h2>校园地点 <button type="button" id="gateFilter16" aria-pressed="false">校门</button></h2><input type="search" id="search" aria-label="搜索地点" placeholder="搜索楼宇、校门或景点" autocomplete="off"><section></section><p hidden id="empty">没有匹配的地点，请换个关键词。</p><small></small></dialog>
+<nav id="level17" class="float" aria-label="二叉中庭楼层"><button title="大厅">1F</button><button title="回廊">2F</button><button title="休息区">3F</button><button title="四楼东侧回廊">4F</button><button id="labBtn17" title="按 5 前往四楼实验室">E4006</button><button id="field17" title="按 V 切换三处实拍角度">照片机位</button></nav>
+<div id="tools"><div id="heliograph17" class="float">
+ <div id="times" role="group" aria-label="光照预设"></div>
+ <div id="timeRow17">
+   <output id="sunText17" for="sunTime17">14:10</output>
+   <div id="sunScale17">
+    <input id="sunTime17" type="range" aria-label="校园时间" min="0" max="1439" step="1" value="850" autocomplete="off">
+    <div id="sunTicks17" aria-hidden="true"><i>0</i><i>6</i><i>12</i><i>18</i><i>24</i></div>
+   </div>
+   <button id="lookSun17" type="button" aria-pressed="false">看太阳</button>
+ </div>
+</div>
+<button id="expand" class="float" title="全屏显示"></button></div>
+<div id="side">
+<button id="compass" class="float" title="朝向正北"><svg viewBox="0 0 50 50"><g id="needle"><text x="25" y="11" text-anchor="middle" fill="#123457" font-size="10" font-weight="bold">N</text><path d="M25 13 32 30 25 27 18 30Z" fill="#dd5341"/><path d="M25 42 32 30 25 27 18 30Z" fill="#12385f"/></g></svg></button>
+<div class="stack float"><button id="plus" title="放大"></button><i></i><button id="minus" title="缩小"></button><i></i><button id="reset" title="恢复初始视角"></button></div>
+<button class="float" id="label" title="显示或隐藏地标" aria-pressed="true"></button></div>
+<button id="help" class="float" title="操作说明与地点索引"></button>
+<div id="hint">拖动旋转 · M 地点 · H 隐藏界面</div>
+<div id="card" hidden class="float"><button id="close" title="关闭简介"></button><h2></h2><p></p><section id="detail15">
+<div id="angles15"><button data-angle="0">正面</button><button data-angle="3" id="near15">近景</button><button data-angle="1">斜侧</button><button data-angle="2">俯瞰</button></div>
+<nav id="related17" hidden aria-label="附近地点"></nav>
+</section>
+<button id="inCard" hidden>进入室内　E</button></div>
+<div id="bottom"><nav aria-label="地标视角" id="dock" class="float"></nav><button class="float" id="tour" aria-pressed="false"></button></div>
+<dialog id="about"><button class="close" title="关闭"></button><h2>探索江湾</h2><p>拖动右上角的时间条可调整光照，松手后时间保持不变。点「看太阳」可以从日湖上空观察日照方向。第一人称下按 Esc 释放鼠标，或按 [ 和 ] 前后调十分钟。</p><p id="guide">拖动旋转视角，右键拖动可平移，滚轮缩放。触屏可单指旋转，双指平移或缩放。点击地标可在正面、斜侧和屋顶视角间切换。按 H 隐藏或恢复界面，按空格键开始或暂停漫游，按 R 复位。</p><p>按 F 进入或退出第一人称，用 WASD 行走，按 + 或 − 调整步速，按 0 恢复 1 倍，按住 Shift 临时加速。移动鼠标环顾四周，按 Esc 释放鼠标，点击画面重新控制视角。按 M 打开地点列表，点「校门」筛选 8 个入口。按 E 进出室内，也可以点击室内导览直接选择建筑。</p><section></section><p>非官方校园模型，仅供漫游体验。模型参考<a href="https://jijian.fudan.edu.cn/c9/cb/c43607a641483/page.htm" target="_blank" rel="noopener">复旦大学基本建设处校园地图</a>及<a href="https://news.fudan.edu.cn/2025/0318/c242a144538/page.htm" target="_blank" rel="noopener">图书馆照片</a>绘制。建筑外观参考了校方、设计单位和摄影者公开的实拍。尺寸、背立面、楼顶、部分道路和绿化为近似还原。校门位置参考复旦大学基建处校区地图，校名和校徽取自<a href="https://www.fudan.edu.cn/bsxt/" target="_blank" rel="noopener">复旦大学视觉识别系统</a>。地面、花岗岩、枝叶参考 <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>，日间天空取自 <a href="https://ambientcg.com/view?id=DaySkyHDRI067B" target="_blank" rel="noopener">ambientCG</a>。</p></dialog>
+<div id="load">正在构建江湾校园</div>
+
+<script>
+  const statusText = document.getElementById('load')
+  const surface = document.getElementById('map')
+  if (location.protocol === 'file:') {
+    statusText.innerHTML = '分文件版需要通过网页访问。<a href="https://avaricezhao.github.io/FDU-Jiangwan-3D/">打开在线漫游</a>'
+  } else if (surface.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})) {
+    const bundle = document.createElement('script')
+    bundle.src = './campus.js'
+    bundle.onerror = () => {statusText.textContent = '校园加载失败，请检查网络后刷新页面。'}
+    document.body.append(bundle)
+  } else {
+    statusText.textContent = '请使用支持 WebGL 2 的浏览器，并开启硬件加速。'
+  }
+</script></body></html>
