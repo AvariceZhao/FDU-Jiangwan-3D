@@ -766,39 +766,6 @@ function furnishLink8(){
    box(x,.064,z,1.79,.128,.174,'#b8b3a5',a)
   }
  }
- // Guide signs face both directions. The printed arrows point down the walking axis.
- function directory(s,side,label,sub,code,back,backSub){
-  const [x,z,a]=along8(s,side*6.28)
-  const yaw=a+90+side*13
-  frame(x,z,yaw,()=>{
-   box(0,.706,0,.162,1.412,.151,'#283d42')
-   box(0,.152,0,.51,.304,.48,'#6a7169')
-   box(0,1.898,0,2.87,1.02,.129,'#273941')
-   box(0,2.392,0,2.894,.082,.174,'#c8b797')
-   box(0,2.35,0,2.791,.032,.179,lamp)
-   box(0,1.397,0,2.88,.058,.166,'#987552')
-  })
-  for(let dir of [1,-1]){
-   const cv=canvas(1024,342),g=cv.getContext('2d')
-   g.fillStyle='#122e38';g.fillRect(0,0,1024,342)
-   g.fillStyle='#91b0ad';g.fillRect(22,99,975,3)
-   g.fillStyle='#88dbc9';g.font='bold 47px Microsoft YaHei';g.fillText('江湾校区',37,74)
-   g.fillStyle='#b4cfc8';g.font='bold 33px Arial';g.fillText('JIANGWAN   CAMPUS',255,72)
-   g.fillStyle='#f2d393';g.textAlign='right';g.font='bold 44px Consolas';g.fillText(code,975,74)
-   g.textAlign='left';g.fillStyle='#fff6dc';g.font='bold 86px Microsoft YaHei';g.fillText(dir===1?label:back,37,211,777)
-   g.font='32px Arial';g.fillStyle='#c0d6d7';g.fillText(dir===1?sub:backSub,41,286,768)
-   g.lineWidth=19;g.strokeStyle='#ffe496';g.lineJoin='round';g.lineCap='round'
-   g.beginPath();g.moveTo(893,288);g.lineTo(893,155);g.moveTo(840,207);g.lineTo(893,152);g.lineTo(946,207);g.stroke()
-   const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8
-   const o=new T.Mesh(new T.PlaneGeometry(2.822,.942),new T.MeshBasicMaterial({map:tx}))
-   o.position.set(x-sin(yaw*D)*.072*dir,1.892,z+cos(yaw*D)*.072*dir)
-   o.rotation.y=-yaw*D+(dir<0?pi:0);world.add(o)
-  }
- }
- directory(12,1,'二号交叉学科楼','Interdisciplinary Building II','NE  01','中心广场','Central Plaza')
- directory(85,-1,'日湖北桥','Rihu North Bridge','NE  02','李兆基图书馆','Lee Shau Kee Library')
- directory(156,1,'二号交叉学科楼','Interdisciplinary Building II','NE  03','中心广场','Central Plaza')
- directory(210,-1,'二号交叉学科楼','Interdisciplinary Building II','NE  04','日湖北桥','Rihu North Bridge')
  for(let s of [5,26,48,66,90,142,169,191]){
   for(let side of [-1,1]){
    let [x,z]=along8(s,side*5.49)
@@ -2615,7 +2582,6 @@ function approach17(){
   landscapeLamp(s*51.451,24.059,3.482)
   for(let [u,z,h] of [[16.2,14.61,6.334],[19.72,16.87,6.963],[27.717,19.554,7.031],[31.743,18.821,7.723],[36.036,18.946,7.684],[40.444,19.758,7.125],[44.87,20.119,7.297],[49.044,20.525,7.639],[55.172,18.837,9.253]])planted(s*u,z,h+.293*s,s===-1)
  }
- guide17(...pt(16.662,32.062),173,[['↗  全家便利店','FAMILY MART'],['↑  蜜雪冰城 · 夸父炸串','FOOD TRUCKS']])
  q.finish(475)
 }
 
@@ -6809,33 +6775,10 @@ function stoneWalk17(points,w=6.96,y=.032,curb=true,tactile=true){
  g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
  let o=new T.Mesh(g,flagstone17);o.name='石板步道';o.receiveShadow=true;world.add(o)
 }
-function guide17(x,z,a,labels){
- frame(x,z,a,()=>{
-  const steel='#324547',rail='#899596'
-  box(0,1.339,0,.153,2.678,.137,steel)
-  box(0,.215,0,.324,.43,.297,steel)
-  box(0,.451,0,.331,.044,.309,rail)
-  box(0,2.79,0,.211,.151,.186,steel)
-  finishDetail(()=>{
-   for(let [j,[cn,en]] of labels.entries()){
-    const y=2.45-j*.392
-    box(0,y,0,1.982,.354,.169,j?'#315b69':'#234875')
-    box(0,y+.173,.012,2.021,.02,.197,rail)
-    box(0,y-.181,.007,2.021,.018,.196,steel)
-    type15(cn,0,y+.054,.088,min(1.839,cn.length*.212),.18,'#f8f2da')
-    type15(en,0,y-.099,.09,min(1.807,en.length*.065),.078,'#e7edea')
-   }
-  })
- })
-}
-
 stoneWalk17(northPts17,6.34,.035,false,true)
 const cafeLink17=samplePath17(cafeTurn17,.59)
 stoneWalk17(cafeLink17,3.81,.038,false,false)
 for(let [x,z] of [[1015.938,523.522],[1005.646,498.109],[999.581,487.415],[981.291,473.521],[979.836,456.386],[960.6,439.35],[949.6,432.01],[936.67,410.16],[922.01,407.36],[906.21,383.624]])post(x,z,3.82)
-guide17(1021.136,516.829,-36,[['←  江湾北食堂','NORTH CANTEEN'],['↖  生命科学学院','LIFE SCIENCES']])
-guide17(967.59,442.202,-27,[['←  江湾北食堂','NORTH CANTEEN'],['↑  生命科学学院','LIFE SCIENCES']])
-guide17(914.291,384.053,-47,[['↑  江湾北食堂','NORTH CANTEEN'],['←  融合创新二号楼','INNOVATION II']])
 
 // Short granite toe and railing where the path squeezes past the water.
 // Each support follows the actual curve. All three bridge junctions stay clear.
@@ -9122,7 +9065,6 @@ function streetFurniture17(){
   for(let i=0;i<n;i++)earth.O(a+(c-a)*i/n-1192,.235,b+(d-b)*i/n-437,.394,.233+.081*sin(i*3.76),.465,i%3?'#556932':'#40522e')
  }
  earth.finish(475)
- guide17(1219.494,495.594,96,[['→  二号交叉学科楼','INTERDISCIPLINARY II'],['←  一号交叉学科楼','INTERDISCIPLINARY I']])
 }
 
 

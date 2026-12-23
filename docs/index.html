@@ -61,7 +61,7 @@
     statusText.innerHTML = '分文件版需要通过网页访问。<a href="https://avaricezhao.github.io/FDU-Jiangwan-3D/">打开在线漫游</a>'
   } else if (surface.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})) {
     const bundle = document.createElement('script')
-    bundle.src = './campus.js?v=2'
+    bundle.src = './campus.js?v=3'
     bundle.onerror = () => {statusText.textContent = '校园加载失败，请检查网络后刷新页面。'}
     document.body.append(bundle)
   } else {
