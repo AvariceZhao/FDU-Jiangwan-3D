@@ -1029,7 +1029,7 @@ function part(g,x,y,z,w,h,d,c,a=0,tilt=0){
  if(roomFacade17===22)y+=northLift17
  if(suppress8)return
  const [xx,zz]=xy(x,z),mat=g===frond16?fern16:g===sprig15?foliage15:dressing(g,c,h,w,d)
- if(!archDecor&&y-h/2<1.55&&y+h/2>.56&&g!==leafGeo&&g!==coneGeo&&h>.26){
+ if(!archDecor&&y-h/2<1.55&&y+h/2>.56&&g!==leafGeo&&g!==coneGeo&&g!==sprig15&&h>.26){
  oc.save();oc.translate(xx,zz);oc.rotate(A+a*D)
  oc.fillStyle=(w>3&&d>3&&h>3)?'#ad7c47':'#423427'
  if(g===boxGeo)oc.fillRect(-w/2-.39,-d/2-.39,w+.78,d+.78)
@@ -6620,34 +6620,61 @@ for(let [u,v,a,w,z] of [[981,413,-30,10,14],[1045,478,-23,12,15],[1164,533,-5,15
 
 
 // The school identity sheets are used unmodified as texture atlases.
-const ready16=[]
-// Avoid a simultaneous burst of large requests on mobile. One stable texture
-// object survives retries, so meshes and uniforms always refer to the same map.
-const pendingMaps=[],missingMaps=new Map()
+// Display a compact first pass before the full-resolution material maps arrive.
+// Both passes write to the same texture, preserving its UV transform and colour space.
+const ready16=[], pendingMaps=[], missingMaps=new Map()
+const previewSource='./initial-104ab39d3c23.pack'
 let inflight=0
-function processMaps(){
- while(inflight<4&&pendingMaps.length){inflight++;pendingMaps.shift()()}
+const mapPreviews=fetch(previewSource).then(async resp=>{
+ if(!resp.ok)throw Error('Preview unavailable')
+ const b=new Uint8Array(await resp.arrayBuffer())
+ const end=b.indexOf(10)
+ if(end<=0||end>4096)throw Error('Invalid preview header')
+ const lengths=JSON.parse(new TextDecoder().decode(b.subarray(0,end)))
+ let pos=end+1
+ const urls=new Map()
+ for(let [name,n] of Object.entries(lengths)){
+  if(n<1||pos+n>b.length)throw Error('Incomplete preview')
+  urls.set(name,new Blob([b.subarray(pos,pos+n)],{type:'image/webp'}))
+  pos+=n
+ }
+ return urls
+}).catch(()=>new Map())
+function nextMap(){
+ while(inflight<3&&pendingMaps.length){inflight++;pendingMaps.shift()()}
 }
 function runtimeMap(src){
  const out=new T.Texture()
- let settle
+ let settle,full=false
  out.userData.loaded=new Promise(ok=>{settle=ok})
+ function publish(img,high){
+  if(full)return
+  full=high
+  out.image=img;out.needsUpdate=true
+  dirty=true;renderer.shadowMap.needsUpdate=true
+  settle()
+ }
+ mapPreviews.then(parts=>{
+  if(full||!parts.has(src))return
+  const url=URL.createObjectURL(parts.get(src)),img=new Image()
+  img.onload=()=>{publish(img,false);URL.revokeObjectURL(url)}
+  img.onerror=()=>URL.revokeObjectURL(url)
+  img.src=url
+ })
  function request(attempt){
   pendingMaps.push(()=>{
    const img=new Image()
    let done=false
-   const timer=setTimeout(()=>finish(false),22000+attempt*10000)
+   const timer=setTimeout(()=>{finish(false);img.removeAttribute('src')},135000+attempt*30000)
    function finish(ok){
     if(done)return
     done=true;clearTimeout(timer);inflight--
     img.onload=img.onerror=null
     if(ok){
-     out.image=img;out.needsUpdate=true
-     dirty=true;renderer.shadowMap.needsUpdate=true
+     publish(img,true)
      missingMaps.delete(src)
-     settle()
     }else if(attempt<3){
-     setTimeout(()=>request(attempt+1),600*(1<<attempt))
+     setTimeout(()=>request(attempt+1),900*(1<<attempt))
     }else{
      missingMaps.set(src,()=>request(0))
      const notice=el('retryMaps')
@@ -6658,12 +6685,12 @@ function runtimeMap(src){
       retry.forEach(run=>run())
      }
     }
-    processMaps()
+    nextMap()
    }
    img.onload=()=>finish(true);img.onerror=()=>finish(false)
    img.src=attempt?src+'?retry='+attempt:src
   })
-  processMaps()
+  nextMap()
  }
  request(0)
  return out

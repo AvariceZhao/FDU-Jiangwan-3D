@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="漫游复旦大学江湾校区，在日湖旁、教学楼和校园小路间自由探索。非官方三维校园导览。">
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="preload" href="./initial-104ab39d3c23.pack" as="fetch" crossorigin>
 <title>江湾漫游 · 复旦大学江湾校区 3D 导览</title>
-<link rel="stylesheet" href="./style.css?v=2"></head>
+<link rel="stylesheet" href="./style.css?v=4"></head>
 <body>
 <canvas id="map" aria-label="江湾校区三维模型"></canvas>
 <img id="poster" hidden alt="江湾校区鸟瞰">
@@ -60,10 +61,21 @@
   if (location.protocol === 'file:') {
     statusText.innerHTML = '分文件版需要通过网页访问。<a href="https://avaricezhao.github.io/FDU-Jiangwan-3D/">打开在线漫游</a>'
   } else if (surface.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})) {
-    const bundle = document.createElement('script')
-    bundle.src = './campus.js?v=3'
-    bundle.onerror = () => {statusText.textContent = '校园加载失败，请检查网络后刷新页面。'}
-    document.body.append(bundle)
+    function start(attempt) {
+      const bundle = document.createElement('script')
+      bundle.src = './campus.js?v=4' + (attempt ? '&retry=' + attempt : '')
+      bundle.onerror = () => {
+        bundle.remove()
+        if (attempt < 3) {
+          statusText.textContent = '正在重新连接校园…'
+          setTimeout(() => start(attempt + 1), 800 * 2 ** attempt)
+        } else {
+          statusText.innerHTML = '加载中断，<a href="">点此重试</a>'
+        }
+      }
+      document.body.append(bundle)
+    }
+    start(0)
   } else {
     statusText.textContent = '请使用支持 WebGL 2 的浏览器，并开启硬件加速。'
   }
