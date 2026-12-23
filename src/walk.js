@@ -55,6 +55,11 @@ const paceSteps16=[.25,.5,.75,1,1.25,1.5,2,3,4]
   e.preventDefault();if(!e.repeat)pace16(delta);return true
  }
  function updateInstructions(){
+ if(room?.library17){
+  el('status').querySelector('strong').textContent=touch()?'拖动环顾':'WASD 行走　1–4 切换视角'
+  el('lookHint').textContent=touch()?'沿石阶进入咖啡区':'V 中庭全景　E 返回室外'
+  return
+ }
  if(wingSpot17()){wingStatus17();return}
  if(room?.atrium){
   el('status').querySelector('strong').textContent=touch()?'拖动环顾 · 点击楼层切换':'WASD 行走　1–4 选层　E 返回室外'
@@ -276,7 +281,7 @@ for(let j=1;j<8;j++){
 }
 
 
-// Continuous walk, including the two open thresholds and a one-way escalator.
+// Continuous walk, including the two open thresholds and a pair of counter-running escalators.
 // The normal half-metre occupancy map still governs the rest of the campus.
 const mealIndex17=()=>clamp(Math.round((player.level||0)/hallHeight17),0,2)
 const northRoom17=()=>!!room?.north17
@@ -290,7 +295,7 @@ function canteenFloor17(x,z,y){
  if(x>19.144&&x<26.144&&z>-.719&&z<13.534){
   if(x<=19.718&&z<13.18)return -1
   if(y>H-.199&&z>.017&&z<=4.012&&x>19.71&&x<25.021){
-   if(z>2.984&&x<22.691)return -1
+   if(z>2.96&&x<22.691)return -1
    return H
   }
   if(x>=22.966&&x<=24.887&&z>=4&&z<=13.12){
@@ -314,8 +319,8 @@ function canteenFloor17(x,z,y){
  }
  if(y>.14)return -1
  if(z>13.125&&z<15.241){
-  for(let a of [19.973,22.474])if(hypot(x-a,z-14.6)<.382)return -1
-  if(z<14.445&&((x>19.732&&x<20.524)||(x>21.811&&x<22.591)||x>24.923&&x<26.17))return -1
+  for(let a of [19.792,22.533])if(hypot(x-a,z-14.6)<.382)return -1
+  if(z<14.445&&((x>19.562&&x<20.162)||(x>20.953&&x<21.397)||(x>22.203&&x<22.719)||x>24.923&&x<26.17))return -1
  }
  return null
 }
@@ -345,7 +350,7 @@ function enterNorth17(level=0){
 function moveCampus17(dx,dz){
  if(moveInWing17(dx,dz))return
  if(escalator17.ride)return
- if(abs(player.x-891)>37||abs(player.z-347)>37){
+ if(abs(player.x-mealX17)>37||abs(player.z-mealZ17)>37){
   if(!blocked(player.x+dx,player.z))player.x+=dx
   if(!blocked(player.x,player.z+dz))player.z+=dz
   return
@@ -363,42 +368,45 @@ function moveCampus17(dx,dz){
  }
  step(x+du,z);step(x,z+dv)
  ;[player.x,player.z]=canteenXY17(x,z)
- if(abs(x-escalator17.lane)<.693&&z<13.916&&z>13.08&&dv<-.0003&&player.level<.16)ride17(x,z)
+ if(abs(x-escalator17.lane)<.414&&z<13.916&&z>13.08&&dv<-.0003&&player.level<.16)ride17(x,z)
+ if(abs(x-escalator17.down)<.389&&z>2.677&&z<3.107&&dv>.0003&&abs(player.level-hallHeight17)<.16)ride17(x,z,true)
  selectHall17(abs(x)<19.382&&abs(z)<12.874)
 }
 function mealAnchor17(){
- if(!walking||room||abs(player.x-891)>35||abs(player.z-347)>35)return ''
+ if(!walking||room||abs(player.x-mealX17)>35||abs(player.z-mealZ17)>35)return ''
  let [x,z]=canteenUV17(player.x,player.z),y=player.level||0
- if(escalator17.ride)return 'ride'
+ if(escalator17.ride)return escalator17.ride.descending?'returning':'ride'
+ if(abs(y-hallHeight17)<.143&&abs(x-escalator17.down)<.596&&z>1.384&&z<3.236)return 'down'
  if(abs(y-hallHeight17)<.143&&x>19.24&&z<4.241)return 'upper'
- if(y<.1&&abs(x-escalator17.lane)<1.846&&z>13.092&&z<17.944)return 'escalator'
+ if(y<.1&&abs(x-escalator17.lane)<.713&&z>13.092&&z<17.944)return 'escalator'
  if(y<.1&&abs(x)<5.45&&z>12.79&&z<20.241)return 'enter'
  return ''
 }
-function ride17(x,z){
+function ride17(x,z,descending=false){
  if(escalator17.ride)return
- const duration=clamp((z-2.31)*483,4781,7740)
- escalator17.ride={x,z,elapsed:0,duration}
+ const end=descending?15.136:2.31
+ const duration=clamp(abs(z-end)*844,8143,12200)
+ escalator17.ride={x,z,elapsed:0,duration,descending,end}
  clearKeys();dirty=true
 }
 function tickNorth17(dt){
  let m=escalator17
- if(!walking||room&&!room.north17||abs(player.x-891)>45||abs(player.z-347)>45){m.ride=null;return}
+ if(!walking||room&&!room.north17||abs(player.x-mealX17)>45||abs(player.z-mealZ17)>45){m.ride=null;return}
  if(directory.open||about.open||el('halls').open||document.hidden)return
  let [u,v]=canteenUV17(player.x,player.z)
  const ms=clamp(dt,0,168)
  if(m.ride){
   const r=m.ride;r.elapsed+=ms
   const t=clamp(r.elapsed/r.duration,0,1),s=clamp(t*4.95,0,1),f=s*s*(3-2*s)
-  u=r.x+(m.lane-r.x)*f
-  v=r.z+(2.31-r.z)*t
+  u=r.x+((r.descending?m.down:m.lane)-r.x)*f
+  v=r.z+(r.end-r.z)*t
   player.level=hallHeight17*clamp((13.12-v)/9.12,0,1)
   ;[player.x,player.z]=canteenXY17(u,v)
   if(t===1){m.ride=null;clearKeys()}
   dirty=true
  }
  if(hypot(u-m.lane,v-8.49)<21.68&&!room){
-  m.phase=(m.phase+ms/(483*.38))%1
+  m.phase=(m.phase+ms/(844*.38))%1
   positionTreads17(m.phase)
   dirty=true
  }
@@ -440,6 +448,7 @@ function northKeys17(){
  if(northRoom17())return false
  const tag=mealAnchor17()
  if(!tag)return false
+ if(tag==='down')ride17(...canteenUV17(player.x,player.z),true)
  if(tag==='escalator')ride17(...canteenUV17(player.x,player.z))
  if(tag==='upper'||tag==='enter')enterNorth17(tag==='upper'?1:0)
  return true
@@ -456,16 +465,17 @@ function promptNorth17(btn){
  }
  const how=mealAnchor17()
  if(!how)return null
- btn.disabled=how==='ride';btn.hidden=false
- btn.textContent=({escalator:'E　乘扶梯上二楼',upper:'E　左侧进入二楼',enter:'E　进入北食堂一楼',ride:'上行中 · 二楼入口在左侧'})[how]
+ btn.disabled=how==='ride'||how==='returning';btn.hidden=false
+ btn.textContent=({down:'E　乘扶梯下楼',returning:'下行中 · 一楼门廊',escalator:'E　乘扶梯上二楼',upper:'E　左侧进入二楼',enter:'E　进入北食堂一楼',ride:'上行中 · 二楼入口在左侧'})[how]
  return false
 }
 
 
+ sites[22][2][0]=mealX17;sites[22][2][1]=mealZ17
  aliases[22]+=' 北食堂 北区食堂 北餐厅 北楼 扶梯 电梯 食堂二楼'
  starts[22]=canteenXY17(4.243,24.332)
  faces[22]=canteenXY17(.085,13.294)
- sites[22][4]='登上门廊前的宽石阶进入一楼，右侧有扶梯和室外楼梯通往二楼。台阶尺寸、侧边缓坡与室内布局根据实拍推定。'
+ sites[22][4]='登上门廊前的宽石阶进入一楼。正门右侧是两道扶梯和露天石阶。扶梯方向、台阶尺寸、侧边缓坡与室内布局根据影像推定。'
  sites[22][3]=fronts15[22]=[...canteenXY17(1,1.733),5.92,61.611,canteenBearing17+101.26,21.771]
  details15[22]=[...canteenXY17(18.625,14),1.59,14.07,canteenBearing17+71,3.21]
 
@@ -675,3 +685,21 @@ function initWing17(){
  const bridge=button(el('halls').querySelector('section'),'教学楼连廊','tower',()=>{el('halls').close();wingStand17(45)})
  bridge.querySelector('span').insertAdjacentHTML('beforeend','<small>三楼圆形天井 · 连接智华楼与 A 教学楼</small>')
 }
+
+
+ sites[22][3]=fronts15[22]=[...canteenXY17(1,5.633),5.588,54.111,12,21.843,39.214]
+ details15[22]=[...canteenXY17(3.861,12.583),3.659,23.381,canteenBearing17+96.75,-2.531,48.261]
+ const residenceFront17=[
+  [49,-13,17.3,33.411,86.309,-21.601,79],
+  [101,-26,21.8,54.042,148.57,-12.612,73],
+  [56.5,22,19.5,40.432,-74.745,-9.251,79],
+  [94,10,23,63.836,-175.462,-8.105,54]]
+ for(let t of residences17){
+  const i=t.id,s=sites[i],{a,anchor:[x,z],w,d,door}=t
+  const pos=(u,v)=>[x+u*cos(a*D)-v*sin(a*D),z+u*sin(a*D)+v*cos(a*D)]
+  const [a1,a2,a3,a4,a5,a6,a7]=residenceFront17[i-25]
+  s[2]=[x,z,48.393];s[3]=fronts15[i]=[...canteenXY17(a1,a2),a3,a4,a5+canteenBearing17,a6,a7]
+  starts[i]=pos(door,d/2+6.467);faces[i]=pos(door,d/2+.208)
+  details15[i]=[...pos(door,d/2),4.212,i===25?10.855:12.783,a+(i===26?96.571:i===28?84.191:72.973),-6.935,55.63]
+  s[4]=['北食堂旁的 19 层公寓。方形楼体中间留出采光井，入口面向庭院。','北侧临河的 19 层长楼，靠近 4 号门。屋面两端是成排光伏板。','面朝庭院步道，回头可以望见北食堂旁的室外楼梯和扶梯。','北区东端的 19 层公寓。主入口对着内院，侧墙朝向经一路。'][i-25]
+ }

@@ -84,8 +84,10 @@ function angleView15(i,ix){
  if(i===45&&ix===2)return [782.992,661.251,7.642,153.291,111.099,60.271]
  if(i===13&&ix===1)return [1140.362,342.26,11.61,112.943,29.91,19.7]
  if(i===13&&ix===2)return [1141.313,344.934,4.782,139.57,83,66.01]
- if(i===22&&ix===1)return [...canteenXY17(3.654,14.37),1.556,16.176,canteenBearing17+48.822,3.147]
- if(i===22&&ix===2)return [891,347,3.14,126,136,73]
+ if(i===22&&ix===1)return [...canteenXY17(18.407,9.623),5.91,22.916,14,5.61,58.611]
+ if(i>=25&&i<=28&&ix===1)return details15[i].slice()
+ if(i>=25&&i<=28&&ix===2)return [...sites[i][2].slice(0,2),20.11,144.81,canteenBearing17+95.14,71.98]
+ if(i===22&&ix===2)return [mealX17,mealZ17,3.14,137,41,69]
  if(i>=41&&i<=43&&ix===2)return [1205.373,469.917,1.1,112,90,74.87]
  if(i===43&&ix===1)return [1246.91,477.354,1.53,21.807,175.24,.587]
  if(i===46&&ix===2)return [1205.373,469.917,1.1,cam.aspect<.84?87:112,90,74.87]
@@ -393,6 +395,10 @@ addEventListener('keydown',e=>{
   if(northRoom17()&&/^(Digit|Numpad)[123]$/.test(e.code)){
    if(!e.repeat)enterNorth17(Number(e.code.slice(-1))-1);e.preventDefault();return
   }
+  if(room?.library17&&/^(Digit[1234]|Numpad[1234]|KeyR|KeyV)$/.test(e.code)){
+   if(!e.repeat)room.stand(e.code==='KeyR'||e.code==='KeyV'?0:Number(e.code.slice(-1))-1)
+   e.preventDefault();return
+  }
   if(e.code==='KeyR'){if(room?.atrium){room.stand(Math.round(player.level/4.2));return}if(northRoom17()){enterNorth17(mealIndex17());return}if(room){player={x:0,z:15.62,level:0,yaw:-90,pitch:8};dirty=true}else relocate(walkIndex);return}
   if(e.code==='KeyL'&&!e.repeat){el('label').click();return}
   if(e.code==='Escape'){clearKeys();if(document.pointerLockElement===map)document.exitPointerLock();return}
@@ -427,6 +433,9 @@ if(/^#(E4006|13-lab)$/i.test(location.hash)||(!location.hash&&false)){
  }
  if(/^#(20|6|45)-hall$/i.test(location.hash)){
   flight=null;wingStand17(Number(location.hash.slice(1).split('-')[0]),0,true)
+ }
+ if(/^#1-hall$/.test(location.hash)){
+  flight=null;autoVisit17=true;enterRoom(rooms.find(t=>t[0]===1));autoVisit17=false
  }
  draw();project();el('load').hidden=true;requestAnimationFrame(tick)
 setTimeout(()=>el('hint').style.opacity='0',6300)
