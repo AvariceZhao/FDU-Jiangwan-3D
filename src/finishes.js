@@ -190,7 +190,7 @@ function exteriorExtras(){
    }
   })
  }
- for(let [x,z,a] of [[1166,548,-5],[920,407,48],[1105,737,31]]){
+ for(let [x,z,a] of [[920,407,48],[1105,737,31]]){
   frame(x,z,a,()=>{
    for(let s of [-1,1])bench(6*s,0,-s*90)
    for(let j=0;j<6;j++)frame(10+j*.89,1,62+j%2*6,()=>{

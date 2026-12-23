@@ -136,10 +136,10 @@ const rooms=[
  [6,'中庭、自习长廊与教室 · 推定布局',844.3578,682.1902,'class'],
  [21,'餐台与就餐区',747.0916,716.0655,'food'],
  [5,'篮球场与看台',725,907.1,'sport'],
- [14,'科研展厅与研讨区',1166,543,'science'],
+ [14,'科研展厅与研讨区',1159.2792,496.701,'science'],
  [20,'玻璃天顶、分叉楼梯与三层连廊',763.6389,667.8324,'lecture'],
  [22,'外侧扶梯与三层就餐区',...canteenXY17(0,16.811),'food'],
- [15,'物理展厅与讨论区',1055,487,'science'],
+ [15,'物理展厅与讨论区',1040.186,489.532,'science'],
  [11,'分子模型展厅',1282.346,388.512,'chem']
 ]
 // The lobby is a real, independently navigable volume. Nothing here is a skybox.
@@ -2893,7 +2893,7 @@ function nearDoor(){
  for(let info of rooms){
   if(info[0]===22)continue
   let d=hypot(info[2]-player.x,info[3]-player.z)
-  if(info[0]===13&&d>6.323)continue; if(info[0]===11&&d>5.244)continue; if((info[0]===21&&d>6.372)||(info[0]===20&&d>4.684)||(info[0]===6&&d>4.494))continue
+  if(info[0]===15&&d>4.338)continue; if(info[0]===14&&d>4.267)continue; if(info[0]===13&&d>6.323)continue; if(info[0]===11&&d>5.244)continue; if((info[0]===21&&d>6.372)||(info[0]===20&&d>4.684)||(info[0]===6&&d>4.494))continue
   if(d<r){nearest=info;r=d}
  }
  return nearest
