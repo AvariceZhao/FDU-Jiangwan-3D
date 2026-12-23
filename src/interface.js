@@ -211,7 +211,7 @@ function toggle(){
  el('tour').innerHTML=icon('pause')+'暂停漫游';el('tour').setAttribute('aria-pressed','true')
 }
 function tick(now){
- if(walking){advance(now-last);tickNorth17(now-last);tickShop17(now-last)};animateOne16(now-last)
+ if(walking){advance(now-last);tickNorth17(now-last);tickShop17(now-last);apertureTick17(now-last)};animateOne16(now-last)
  if(touring&&!about.open){
   if(now>=tourAt){
    let route=[4,1,2,6,7,14,13,15,11,21,22,25,5,3,0]
@@ -434,8 +434,8 @@ if(/^#(E4006|13-lab)$/i.test(location.hash)||(!location.hash&&false)){
  if(/^#(20|6|45)-hall$/i.test(location.hash)){
   flight=null;wingStand17(Number(location.hash.slice(1).split('-')[0]),0,true)
  }
- if(/^#1-hall$/.test(location.hash)){
-  flight=null;autoVisit17=true;enterRoom(rooms.find(t=>t[0]===1));autoVisit17=false
+ if(/^#\d+-hall$/i.test(location.hash)&&![6,20,45].includes(first15)&&rooms.some(t=>t[0]===first15)){
+  flight=null;autoVisit17=true;try{enterRoom(rooms.find(t=>t[0]===first15))}finally{autoVisit17=false}
  }
  draw();project();el('load').hidden=true;requestAnimationFrame(tick)
 setTimeout(()=>el('hint').style.opacity='0',6300)

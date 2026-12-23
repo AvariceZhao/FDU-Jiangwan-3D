@@ -1,3 +1,132 @@
+// A doorway is a fixed off-axis frustum: the four corners of the opening
+// are the near plane. This remains aligned when a visitor looks sideways.
+function apertureCamera17(localX,eye,depth,reverse){
+ const t=ii17,c=t.lens||(t.lens=new T.PerspectiveCamera()),camX=reverse?-localX:localX
+ let n=max(.006,depth),far=reverse?508:89,h=t.height,w=t.width*.5
+ if(reverse){
+  const [x,z]=iiPoint17(localX,t.v-n),[u,v]=iiPoint17(localX,t.v-n+1)
+  c.position.set(x,t.y+eye,z);c.lookAt(u,t.y+eye,v)
+ }else{
+  c.position.set(localX,eye,t.back+n);c.lookAt(localX,eye,t.back+n-1)
+ }
+ c.near=n;c.far=far;c.updateMatrixWorld()
+ // Tight crop around the eye frustum. If the whole doorway is sampled
+ // while the eye is only a few centimetres away, the opening turns pixelated.
+ let l=-w-camX,r=w-camX,up=h-eye,dn=-eye
+ const value=ii17.buffer.texture,inv=c.quaternion.clone().invert(),p=[]
+ for(let u of [-1,1])for(let v of [-1,1]){
+  const q=new V(u,v,.3).applyMatrix4(cam.projectionMatrixInverse).applyQuaternion(cam.quaternion).applyAxisAngle(new V(0,1,0),(reverse?-1:1)*t.ang*D).applyQuaternion(inv)
+  if(q.z<-.000001)p.push(q.multiplyScalar(-n/q.z))
+ }
+ if(p.length===4){
+  const a=p.map(v=>v.x),b=p.map(v=>v.y)
+  const lo=max(l,Math.min(...a)-n*.03),hi=min(r,Math.max(...a)+n*.03)
+  const bot=max(dn,Math.min(...b)-n*.03),top=min(up,Math.max(...b)+n*.03)
+  if(hi>lo&&top>bot){l=lo;r=hi;up=top;dn=bot}
+ }
+ value.repeat.set(t.width/(r-l),t.height/(up-dn))
+ value.offset.set((-w-camX-l)/(r-l),(-eye-dn)/(up-dn))
+ value.updateMatrix()
+ c.projectionMatrix.makePerspective(l,r,up,dn,n,far)
+ c.projectionMatrixInverse.copy(c.projectionMatrix).invert()
+ return c
+}
+function apertureBuffer17(depth){
+ const t=ii17
+ const w=depth<3.74?1280:depth<8?896:depth<16?544:304
+ if(!t.buffer)t.buffer=new T.WebGLRenderTarget(w,Math.round(w*t.height/t.width),{type:float17?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
+ t.buffer.setSize(w,Math.round(w*t.height/t.width))
+ return t.buffer
+}
+function apertureTick17(dt){
+ const t=ii17
+ let target=0
+ if(walking&&room?.atrium){
+  target=player.level<.14&&abs(player.x)<2.419&&player.z>13.987?1:0
+ }else if(walking&&!room&&abs(player.x-t.x)<15&&abs(player.z-t.z)<18){
+  let [x,z]=iiLocal17(player.x,player.z)
+  if(abs(x)<2.538&&z>t.v-.101&&z<t.v+4.606)target=1
+ }
+ if(t.turn===target)return
+ t.turn=clamp(t.turn+clamp(dt,1,137)*(target?1/551:-1/928),0,1)
+ const phase=t.turn*t.turn*(3-2*t.turn)
+ for(let [s,hinge] of t.pivots)hinge.rotation.y=s*1.519*phase
+ dirty=true
+}
+function iiOutlook17(){
+ const t=ii17,p=t.surface.material
+ if(room&&!room.north17)return
+ const [x,z]=iiLocal17(cam.position.x,cam.position.z)
+ let d=z-t.v,eye=cam.position.y-t.y
+ const near=d>0&&d<25.44&&abs(x)<min(21.5,6.7+d)&&eye<7.01
+ if(!near){
+  if(t.on){p.map=null;p.color.set('#1c2729');p.needsUpdate=true;t.on=false}
+  return
+ }
+ if(d<.189&&walking){cam.near=clamp(d*.381,.003,.064);cam.updateProjectionMatrix()}
+ if(!t.ready)t.ready=carrel17(rooms.find(r=>r[0]===13))
+ const target=apertureBuffer17(d)
+ t.ready.lookIn17(apertureCamera17(x,eye,d,false),target)
+ if(!t.on){
+  p.map=target.texture;p.color.setRGB(.85,.895,.918);p.needsUpdate=true;t.on=true
+ }
+}
+function seeQuad17(pane){
+ const t=ii17
+ const d=t.back-player.z
+ // Render only the outside half-space and prevent the portal texture
+ // from sampling itself through any reflection or glint pass.
+ if(player.level>.16||d>25.25||d<-.03||abs(player.x)>12.894){
+  pane.visible=false
+  return
+ }
+ pane.visible=true
+ const target=apertureBuffer17(d),c=apertureCamera17(player.x,1.625+player.level,d,true)
+ const saved=renderer.getRenderTarget(),sw=renderer.shadowMap.needsUpdate
+ let oldFog=[scene.fog.near,scene.fog.far]
+ t.surface.visible=false
+ const temp=cam.position.clone()
+ cam.position.copy(c.position);scene.fog.near=88;scene.fog.far=357
+ skyDome.position.copy(c.position);skyDome.scale.setScalar(1)
+ cullScenery()
+ cam.position.copy(temp)
+ renderer.shadowMap.needsUpdate=false
+ renderer.setRenderTarget(target);renderer.render(scene,c);renderer.setRenderTarget(saved)
+ renderer.shadowMap.needsUpdate=sw;t.surface.visible=true
+ ;[scene.fog.near,scene.fog.far]=oldFog
+ if(!pane.material.map){pane.material.map=target.texture;pane.material.needsUpdate=true}
+}
+function walkToII17(dx,dz){
+ const t=ii17
+ if(abs(player.x-t.x)>7||abs(player.z-t.z)>16)return false
+ const [u,v]=iiLocal17(player.x+dx,player.z+dz)
+ if(abs(u)>2.316||v>t.v+2.491||v<t.v-.307)return false
+ if(abs(u)>.878&&v<t.v+1.447)return true
+ if(v<t.v+1.433&&t.turn<.831)return true
+ if(v>=t.v+.012){
+  player.x+=dx;player.z+=dz
+  return true
+ }
+ room=t.ready||(t.ready=carrel17(rooms.find(r=>r[0]===13)))
+ player={x:u,z:t.back+min(-.013,v-t.v),yaw:player.yaw-t.ang,pitch:player.pitch,level:0}
+ walkIndex=13;room.dropLens()
+ document.body.classList.add('inside','atrium17')
+ el('interior').innerHTML=icon('exit')+'返回室外'
+ updateInstructions();dirty=true
+ return true
+}
+function walkFromII17(){
+ const t=ii17
+ if(t.turn<.83){player.z=t.back-.055;return}
+ const [x,z]=iiPoint17(player.x,t.v+max(.018,player.z-t.back))
+ player={x,z,yaw:player.yaw+t.ang,pitch:player.pitch,level:0}
+ room=null;shadowX=undefined;renderer.shadowMap.needsUpdate=true
+ document.body.classList.remove('inside','atrium17')
+ el('interior').innerHTML=icon('door')+'室内导览'
+ updateInstructions();dirty=true
+}
+
+
 // Interior studies. Local coordinates are in metres, facing the rear wall along -Z.
 let room=null
 const rooms=[
@@ -273,12 +402,16 @@ function carrel17(info){
   }
   B(s*9.47,1.348,14.929,.074,.356,.511,'#212124','metal')
   for(let j=0;j<4;j++){
+   if(j===0)continue
    B(s*(.901+1.862*j),1.985,17.372,1.835,3.769,.045,'#aec8cf','sky')
    B(s*(1.791+1.862*j),1.954,17.272,.095,3.861,.166,'#463f3b','metal')
    B(s*(.901+1.862*j),1.227,17.286,1.842,.094,.018,'#facb76')
   }
-  for(let y of [.123,2.539,3.79])B(3.683*s,y,17.25,7.363,.128,.143,'#463f3b','metal')
-  B(1.421*s,1.185,17.086,.047,.582,.061,'#77746b','metal')
+  for(let y of [.123,2.539,3.79])B(4.954*s,y,17.25,4.823,.128,.143,'#463f3b','metal')
+  B(s*2.491,1.446,17.088,.089,2.923,.126,'#54483b','metal')
+  B(s*1.24,3.352,17.24,2.499,.895,.152,'#aac1c3','sky')
+  B(s*1.284,2.959,17.088,2.556,.149,.144,'#4c453e','metal')
+
  }
  B(0,3.027,17.036,1.21,.354,.23,'#304235')
  label('←  安全出口  EXIT',0,3.031,16.907,1.091,.19,'#c9ffe4',180,'#156043')
@@ -1159,6 +1292,7 @@ function carrel17(info){
 function usable(x,z,l){
   if(l===3&&x>14.687)return labAt(x,z)
   if(abs(x)>14.687||z< -18.85||z>17.351)return false
+  if(z>16.811&&l===0&&abs(x)>.878)return false
   if(l===0){
     if(x<7.238&&z< -6.018&&x> -10.421)return false
     if(x>7.132&&x<9.972&&z< -6.4)return false
@@ -1268,15 +1402,36 @@ function usable(x,z,l){
  })
  const board=new T.PlaneGeometry(2,2)
  flat.add(new T.Mesh(board,post))
+ // At the south entrance, show the real courtyard through the same opening.
+ const pane17=new T.Mesh(new T.PlaneGeometry(ii17.width,ii17.height),new T.MeshBasicMaterial({color:0xe3eaff}))
+ pane17.position.set(0,.5*ii17.height,ii17.back);pane17.rotation.y=pi
+ pane17.name='二叉门厅 · 向外看';root.add(pane17)
+ function lookIn17(eye17,target){
+  const saved=renderer.getRenderTarget()
+  labRoot.visible=false;pivot.visible=false;pane17.visible=false
+  maps.dims17.value.set(target.width,target.height)
+  maps.floorMirror.value=0;maps.mirrored.value=1;maps.paneReflection.value=null
+  root.scale.y=-1;root.position.y=0
+  shadeRT.setSize(max(132,Math.round(target.width*.583)),max(92,Math.round(target.height*.583)))
+  renderer.setRenderTarget(shadeRT);renderer.render(sceneHall,eye17)
+  root.scale.y=1;maps.mirrored.value=0
+  maps.paneReflection.value=shadeRT.texture
+  renderer.setRenderTarget(target);renderer.render(sceneHall,eye17)
+  renderer.setRenderTarget(saved)
+ }
+
+
  function drawHall(){
    const nearLab=onFourth()&&player.x>9.471&&player.z<5.716
    labRoot.visible=nearLab;pivot.visible=true
-   cam.fov=labFov17(cam.aspect)
+   cam.fov=player.z>12.1&&player.level<.08?66:labFov17(cam.aspect)
    cam.near=.032;cam.far=88;cam.updateProjectionMatrix()
    const eye=1.625+player.level,yaw=player.yaw*D,tilt=player.pitch*D
    cam.position.set(player.x,eye,player.z)
    cam.lookAt(player.x+cos(yaw)*cos(tilt),eye+sin(tilt),player.z+sin(yaw)*cos(tilt))
    cam.updateMatrixWorld()
+   if(player.level<.1&&player.z>16.971){cam.near=clamp((ii17.back-player.z)*.35,.003,.032);cam.updateProjectionMatrix()}
+   seeQuad17(pane17)
    const sz=maps.dims17.value
    renderer.getDrawingBufferSize(sz)
    beauty15.setSize(sz.x,sz.y)
@@ -1301,10 +1456,10 @@ function usable(x,z,l){
  function dispose(){
   root.traverse(m=>{if(m.isInstancedMesh)m.dispose()})
   Object.values(shapes).forEach(g=>g.dispose())
-  paint.dispose();solids.dispose();board.dispose();post.dispose();shadeRT.dispose()
+  pane17.material.dispose();pane17.geometry.dispose();paint.dispose();solids.dispose();board.dispose();post.dispose();shadeRT.dispose()
   sceneHall.clear();flat.clear()
  }
- return {info,drawHall,floorAt,plot,dispose,mezz:true,atrium:true,stand,framePhoto,onFourth,inLab,labAt,gateNear,doorTick,showLab,leaveLab,nearLabDoor,reportLab,dropLens}
+ return {info,drawHall,floorAt,plot,dispose,mezz:true,atrium:true,lookIn17,stand,framePhoto,onFourth,inLab,labAt,gateNear,doorTick,showLab,leaveLab,nearLabDoor,reportLab,dropLens}
 }
 
 // Lee Shau Kee Library. The two views of the reading court at 04:24–04:51
@@ -2249,7 +2404,7 @@ function libraryCourt17(info){
 
 function modelInterior(info){
  if(info[0]===1)return libraryCourt17(info)
- if(info[0]===13)return carrel17(info)
+ if(info[0]===13)return ii17.ready||(ii17.ready=carrel17(info))
  const [id,description,gx,gz,kind]=info
  const lib=kind==='library',lab=kind==='tech',court=kind==='court',classroom=kind==='class'||kind==='lecture',sport=kind==='sport',food=kind==='food',exhibit=kind==='chem'||kind==='science'
  const mezz=lib||lab||exhibit,sc=new T.Scene(),banks=new Map(),walls=[],materials=new Set(),geos=new Set()
@@ -2708,7 +2863,7 @@ function leaveRoom(){
  if(!room)return
  const savedWing17=room.wingReturn17
  let i=room.info[0],x=room.info[2],z=room.info[3]
- room.dispose();room=null;document.body.classList.remove('atrium17')
+ if(room!==ii17.ready)room.dispose();room=null;document.body.classList.remove('atrium17')
  shadowX=undefined;renderer.shadowMap.needsUpdate=true
  document.body.classList.remove('inside')
  el('interior').innerHTML=icon('door')+'室内导览'
@@ -2738,7 +2893,7 @@ function nearDoor(){
  for(let info of rooms){
   if(info[0]===22)continue
   let d=hypot(info[2]-player.x,info[3]-player.z)
-  if(info[0]===11&&d>5.244)continue; if((info[0]===21&&d>6.372)||(info[0]===20&&d>4.684)||(info[0]===6&&d>4.494))continue
+  if(info[0]===13&&d>6.323)continue; if(info[0]===11&&d>5.244)continue; if((info[0]===21&&d>6.372)||(info[0]===20&&d>4.684)||(info[0]===6&&d>4.494))continue
   if(d<r){nearest=info;r=d}
  }
  return nearest
