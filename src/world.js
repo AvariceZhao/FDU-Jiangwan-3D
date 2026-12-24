@@ -44,6 +44,8 @@ let southPatch17=canvas(994,1095)
  westPatch17.getContext("2d").drawImage(ctx.canvas,1570,1350,738,804,0,0,738,804)
  let civicPatch17=canvas(429,355)
  civicPatch17.getContext("2d").drawImage(ctx.canvas,2084,1849,429,355,0,0,429,355)
+ let lotusPatch17=canvas(846,703)
+ lotusPatch17.getContext("2d").drawImage(ctx.canvas,1916,2142,846,703,0,0,846,703)
  let greenPatch17=canvas(706,785)
  greenPatch17.getContext('2d').drawImage(ctx.canvas,2240,1919,706,785,0,0,706,785)
  function line(pts,w,c,close=false){
@@ -135,6 +137,10 @@ for(let a of [-18.176,-147.892]){
  // Use stable vegetation outside the rebuilt site. Both survey outlines
  // feed the ground aperture, the water, and the walking collision raster.
  const oldMargins17=waterEdges.slice()
+ const lotusBed17=-.923
+ const lotusIsle17=curve([[896.241,774.63],[897.864,769.491],[901.38,764.893],[903.814,763.27],[906.249,764.082],[908.412,768.409],[907.06,773.008],[904.896,777.606],[901.651,777.876]],true)
+ const lotusBank17=curve([[873.251,771.385],[875.144,764.893],[884.34,754.886],[888.938,747.042],[896.512,741.362],[900.569,740.821],[904.355,742.715],[911.388,748.124],[918.15,755.968],[919.772,762.73],[915.715,769.491],[911.929,778.417],[911.658,788.154],[912.74,794.645],[911.929,803.571],[908.412,806.005],[900.298,807.358],[892.995,809.792],[887.045,811.415],[882.177,810.062],[877.308,804.382],[875.144,797.621],[875.415,790.859],[877.038,782.474],[874.603,777.335]],true)
+ waterEdges[2]=lotusBank17
  waterEdges[1]=curve([[366,1254],[422.223,1115.029],[459.562,997.526],[492.091,934.273],[512.455,893.182],[526.273,866.273],[566.423,781.771],[618,683],[705,517],[795,322],[964,131],[985,150],[832,349],[740,532],[643.564,693.704],[637.729,703.541],[626.665,725.023],[607.193,751.396],[592.42,777.798],[577.22,814.48],[559.733,849.617],[551.545,866.091],[547.727,876.455],[554.636,892.455],[561.545,909.545],[560.091,915],[567.182,931.364],[570.818,937.545],[580.091,942.818],[586.273,954.091],[590.388,960.17],[599.8,980.117],[619.789,983.226],[637.94,980.45],[660.433,966.146],[671.339,961.039],[682.048,958.581],[692.968,958.205],[707.3,959.907],[717.166,963.868],[725.857,967.251],[734.877,968.299],[749.047,966.204],[758.511,967.006],[766.943,970.905],[773.383,977.994],[776.449,985.33],[781.673,1004.383],[788.127,1020.67],[798.575,1029.889],[809.945,1034.191],[821.315,1036.649],[834.529,1037.264],[848.357,1040.337],[860.649,1047.405],[909.51,1069.223],[929.791,1074.14],[988.485,1091.656],[1024.439,1100.875],[1024.439,1112.552],[939.01,1089.504],[908.28,1082.129],[856.347,1056.931],[829.612,1049.556],[808.101,1049.556],[790.278,1055.394],[779.522,1061.848],[771.225,1063.077],[757.397,1060.311],[738.344,1052.629],[723.901,1050.785],[698.396,1052.321],[685.796,1048.019],[668.895,1035.727],[650.764,1018.211],[640.009,1011.143],[626.181,1008.378],[577.893,1012.939],[568.173,987.102],[564.273,952.455],[567.182,939.727],[561.806,931.122],[552.636,915.182],[549.182,916.091],[542.091,901.182],[536.636,899.545],[530.636,905.727],[510.273,943],[490.636,984.091],[477.182,1008.636],[451.546,1113.583],[398,1270]],true)
  const day17=waterEdges[0]
  waterEdges[0]=[...day17.slice(0,22*6),...[[1163.6297,716.5959],[1149.6117,718.524],[1139.623,720.2888],[1131.1287,721.7977],[1123.7083,724.8671],[1118.7083,727.289],[1115.6265,729.0846],[1113.9759,730.3096],[1113.2017,731.6517],[1111.8476,731.0467],[1110.437,730.5884],[1108.9859,730.2818],[1107.5105,730.1304],[1106.0273,730.136],[1104.5531,730.2983],[1103.1043,730.6157],[1101.6972,731.0846],[1100.3476,731.6996],[1099.0706,732.4539],[1097.8805,733.3391],[1096.7908,734.3452],[1095.8135,735.4608],[1094.9598,736.6736],[1093.6033,737.1045],[1091.9369,736.4225],[1090.2745,735.5517],[1085.5847,732.6703],[1085.8975,731.6187],[1076.6537,725.8502],[1058.2843,714.3223],[1040.8803,703.4026],[1018.0546,689.0784],[1021.0106,684.3658],[1016.3273,681.427],[1022.7384,671.2099],[1031.7654,676.8743],[1034.2146,672.9711],[1018.3266,663.0015],[1018.3723,662.9433],[1018.5884,661.8794],[1018.7933,660.8132],[1018.9868,659.745],[1019.169,658.6748],[1019.3399,657.6027],[1019.4994,656.5288],[1019.6476,655.4534],[1019.7843,654.3764],[1019.9096,653.298],[1020.0236,652.2184],[1020.126,651.1376],[1020.2171,650.0558],[1020.2966,648.9731],[1020.3647,647.8896],[1020.4213,646.8054],[1020.4665,645.7207],[1020.5001,644.6356],[1020.5223,643.5502],[1020.5329,642.4647],[1020.5321,641.379],[1020.5198,640.2935],[1020.496,639.2081],[1020.4607,638.123],[1020.4139,637.0384],[1020.3556,635.9544],[1020.2859,634.871],[1020.2047,633.7884],[1020.112,632.7067],[1020.0079,631.6261],[1019.8923,630.5466],[1019.7653,629.4685],[1019.6269,628.3917],[1019.4772,627.3164],[1019.316,626.2428],[1019.1435,625.171],[1018.9596,624.1011],[1018.7645,623.0331],[1018.558,621.9673],[1018.3403,620.9037],[1018.1113,619.8425],[1023.0064,617.9561],[1022.7363,616.8054],[1022.4536,615.6577],[1022.1582,614.5132],[1021.8504,613.372],[1021.53,612.2343],[1021.1972,611.1001],[1020.8519,609.9697],[1020.4943,608.8431],[1020.1243,607.7205],[1019.742,606.602],[1019.3475,605.4878],[1018.9408,604.378],[1018.5219,603.2727],[1018.0909,602.1721],[1017.6479,601.0763],[1017.1929,599.9854],[1016.7259,598.8995],[1016.2471,597.8189],[1015.7564,596.7435],[1015.254,595.6737],[1014.7398,594.6094],[1014.214,593.5508],[1013.6766,592.498],[1013.1277,591.4512],[1012.5673,590.4105],[1011.9956,589.376],[1011.4125,588.3478],[1010.8182,587.3261],[1010.2127,586.3109],[1009.5961,585.3025],[1008.9685,584.3009],[1008.33,583.3063],[1007.6805,582.3187],[1007.0203,581.3383],[1006.3493,580.3652],[1005.6678,579.3995],[1004.9756,578.4413],[1000.0634,572.8342],[996.5603,567.5535],[992.3985,560.8081]],...day17.slice(29*6+3)]
@@ -11770,6 +11776,7 @@ const gymCore17=[715.015,897.617,-1.524],gymCorner17=[
  {c:35.823,r:20.817,step:8,a:180}
 ]
 function gymOpen17(x,z){
+ if(x>782&&x<951&&z>711&&z<836||x>852&&x<963&&z>698&&z<740&&z>699+(x-878)*.15||x>931&&z>731&&x<1046&&z<911&&z<2256-x*1.365)return true
  if(x>451&&x<923&&z>1088&&z<1144||x>762&&x<944&&z>1001&&z<1110||x>854&&x<968&&z>826&&z<1023)return true
  if(x>772&&x<881&&z>829&&z<1007)return true
  if(x>609&&x<850&&z>962&&z<1110||x>763&&x<856&&z>936&&z<998)return true
@@ -13472,6 +13479,17 @@ const mask=ctx.getImageData(0,0,4096,4096).data
  line(waterEdges[1],1.625,'#899a56',true);ctx.fillStyle='#57afbf';ctx.fill()
  ctx.restore()
 }
+
+ // Remove out-of-date path paint underneath the detailed road meshes.
+ {
+  ctx.save();ctx.beginPath()
+  for(let [x,z] of [[782,706],[846,705],[869,692],[909,699],[943,713],[978,713],[998,724],[1037,759],[1052,800],[1057,825],[1036,855],[989,896],[971,941],[957,954],[937,890],[924,841],[826,841],[791,828]])ctx.lineTo(x,z)
+  ctx.closePath();ctx.clip()
+  ctx.save();ctx.setTransform(1,0,0,1,0,0)
+  ctx.drawImage(lotusPatch17,1916,2142);ctx.restore()
+  // The water has a real surface. Keep the terrain green at the cut edge.
+  ctx.restore();lotusPatch17=null
+ }
 
  function free(x,z){
  const i=(Math.floor((z+65)*scale)*4096+Math.floor((x-100)*scale))*4
@@ -21499,7 +21517,7 @@ function frontSquare17(){
    const back=[[-39.719,-96.803],[-43.157,-99.44],[-43.948,-105.179],[-43.922,-112.231],[-41.394,-116.117],[-46.419,-118.579],[-52.222,-119.706],[-56.613,-124.628],[-64.367,-126.876]]
    const foot=[[-41.731,-116.071],[-48.168,-109.814],[-53.267,-103.048],[-54.186,-96.961],[-54.529,-92.821],[-57.803,-90.451],[-59.544,-84.387],[-58.702,-74.051],[-55.751,-65.329],[-55.68,-55.865],[-55.945,-46.876]]
    const side=[[-33.371,-71.091],[-37.936,-65.039],[-39.601,-60.217],[-42.151,-58.343],[-47.178,-56.819],[-50.252,-52.269],[-56.093,-46.093]]
-   const east=[[-55.944,-46.796],[-52.666,-43.538],[-49.86,-34.58],[-52.43,-27.61],[-63.37,-17.91],[-70.92,-10.33],[-77.583,-7.143],[-88.164,-5.274]]
+   const east=[[-55.944,-46.796],[-52.666,-43.538],[-49.86,-34.58],[-52.43,-27.61],[-63.37,-17.91],[-70.92,-10.33],[-74.68,-2.21],[-77.17,5.74]]
    const loop=[[-55.946,-46.793],[-58.01,-45.55],[-65.787,-45.132],[-71.06,-42.73],[-80.217,-41.557],[-89.681,-40.403],[-98.771,-40.557]]
    const fork=[[-58.01,-45.55],[-61.099,-39.173],[-66.932,-34.552],[-73.025,-28.923],[-82.322,-25.386],[-93.38,-23.433],[-103.977,-24.215]]
    // The path at the western end is part of the plaza loop.
@@ -25543,6 +25561,507 @@ function serviceGround17(paths){
 
 function southernSite17(){let paths={};schoolStreet17(paths);guestYard17(paths);xueTrees17(paths);thirdAnnex17();serviceGround17(paths);supportWays17(paths);return paths}
 southernSite17()
+// Work from measured vertices on the plan. The outer outline describes
+// the break of slope. The low island uses its own irregular set of contours.
+function lotusShore17(){
+ const cx=902.224,cz=770.873,water=lotusBed17
+ const geo=new T.BufferGeometry(),pos=[],rgb=[],idx=[],uv=[]
+ const island=lotusIsle17.slice(0,-1),edge=lotusBank17.slice(0,-1)
+ function vertex(x,h,z,color,scale=1){
+  let c=new T.Color(color).multiplyScalar(scale)
+  pos.push(x,h,z);rgb.push(c.r,c.g,c.b);uv.push(x*.238,z*.238)
+  return pos.length/3-1
+ }
+ function ribbon(loop,stations,project){
+  const len=loop.length
+  let last=0
+  for(let i=0;i<=len;i++){
+   let [x,z]=loop[i%len],[a,b]=loop[(i+len-1)%len],[u,v]=loop[(i+1)%len]
+   const dx=-(v-b)/hypot(u-a,v-b),dz=(u-a)/hypot(u-a,v-b)
+   let n=.049*sin(x*3.57-z)+.081*cos(z*2.53+x*.613)
+   const variation=1+.058*cos(z*.92-x*.417)+.121*sin(x*.39+z*.81)+n
+   const next=pos.length/3
+   for(let [t,h,color,w] of stations){
+    const [X,Z]=project(x,z,t,n,dx,dz)
+    vertex(X,w*n+h,Z,color,variation)
+   }
+   if(i)for(let j=0;j<stations.length-1;j++){
+    let a=last+j,b=next+j
+    idx.push(a,b,a+1,b,b+1,a+1)
+   }
+   last=next
+  }
+ }
+ ribbon(edge,[[-.27,-.038,'#7c9b60',0],[.022,.006,'#749652',0],[.659,-.097,'#729149',.216],[1.17,-.302,'#627c3d',.718],[1.612,-.451,'#586e39',.637],[1.771,-.614,'#464d2d',.471],[1.964,-.686,'#706149',.391],[2.145,-.806,'#493f34',.466],[2.228,-.891,'#383727',.236],[2.411,-1.317,'#2c2d1f',.39]],
+  (x,z,t,n,dx,dz)=>[x+t*dx*(1+n),z+t*dz*(1+n)])
+ ribbon(island,[[1.063,water-.437,'#343026',.838],[1.031,water+.015,'#4a442f',.447],[.983,water+.131,'#756b56',.628],[.914,water+.252,'#645537',.655],[.879,water+.367,'#57622b',.666],[.773,water+.521,'#596d34',.44],[.612,water+.628,'#414828',.479],[.504,water+.704,'#393627',.312],[.092,water+.722,'#383c21',.061],[0,water+.717,'#353221',0]],
+  (x,z,t,n)=>[cx+(x-cx)*t*(1+.326*n),cz+(z-cz)*t*(1+.326*n)])
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geo.setIndex(idx);geo.computeVertexNormals()
+ const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ mat.customProgramCacheKey=()=> 'pond-bank-grain'
+ mat.onBeforeCompile=s=>{
+  s.uniforms.loam={value:stoneMap16}
+  s.vertexShader='varying vec2 edgeSt;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nedgeSt=uv;')
+  s.fragmentShader='uniform sampler2D loam;varying vec2 edgeSt;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   float grit=texture2D(loam,edgeSt*vec2(3.71,5.17)).r;
+   float mud=texture2D(loam,edgeSt).r;
+   diffuseColor.rgb*=.437+.746*grit+.416*mud;`)
+ }
+ const mesh=new T.Mesh(geo,mat);mesh.name='荷花池 · 斜岸和小岛';mesh.receiveShadow=true;world.add(mesh)
+}
+
+// Small groups of plants at the margin. The reeds are curved ribbons, the
+// lotus blades are dishes with an open radial cut and a raised central vein.
+function lotusLeaves17(){
+ const f=fixture17('荷花池 · 菖蒲、水草和零星浮叶',896,776,0,.023)
+ const {shapes,put,mats}=f,water=lotusBed17
+ let m=7771539
+ const R=()=>((m=Math.imul(m,1664525)+1013904223>>>0)/4294967296)
+ let pos=[],rgb=[],idx=[]
+ function v(x,y,z,r,g,b){
+  pos.push(x,y,z);rgb.push(r,g,b);return pos.length/3-1
+ }
+ function done(name){
+  const geo=shapes[name]=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  geo.setIndex(idx);geo.computeVertexNormals()
+  pos=[];rgb=[];idx=[]
+ }
+ const grass=mats.margin=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
+ grass.customProgramCacheKey=()=> 'lotus-transmission-17'
+ grass.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   float sunlit=max(.03,hemisphereLights[0].skyColor.g);
+   outgoingLight=outgoingLight*.651+diffuseColor.rgb*sunlit*.446;
+   #include <opaque_fragment>`)
+ }
+ const at=(name,x,y,z,w,h,d,c,a,t=0,r=0)=>put(name,x-896,y,z-776,w,h,d,c,'margin',a,t,r)
+ for(let j=0;j<11;j++){
+  const a=j*2.39996,h=1.03-.633*(j/11)+.168*R(),B=.183+(j/11)**1.144*.721
+  const s=sin(a),c=cos(a),w=.036+.036*R()
+  const p=(t,w,l)=>{
+   const r=.287*j/11+B*(t+.273*t*t),q=h*t*(1-.232*t*t*j/11)
+   return v(c*r-s*w,q,s*r+c*w,l,l,l*.716)
+  }
+  let x=p(0,-w,.139),z=p(0,w,.142),u=p(.476,-w*.695,.821),b=p(.476,w*.695,.829),e=p(1,0,1.232)
+  idx.push(x,z,u,u,z,b,u,b,e)
+ }
+ done('sedge')
+ const leaf=v(0,.023,0,.82,.93,.62)
+ for(let j=0;j<=23;j++){
+  const a=j/23*5.87,r=.87+.126*sin(1.14+a*.731)+.031*cos(j*2.55)
+  let t=j%2?.874:1.124
+  let b=v(.51*cos(a),.057+.026*cos(3.06*a),.51*sin(a),t,t,t),e=v(r*cos(a),.193+.109*sin(a*3.5)+.067*cos(j*1.847),r*sin(a),t,t,t*.766)
+  if(j)idx.push(leaf,b,b-2,b-2,b,e-2,e-2,b,e)
+ }
+ done('lily')
+ for(let j=0;j<16;j++){
+  const a=j*2.39996,s=sin(a),c=cos(a),L=(j<7?.912:.629)*(.872+.208*R()),h=.425+j*.041
+  const p=(r,b,y,w)=>v(c*r-s*b,y,s*r+c*b,1,w,w*.944)
+  const x=p(0,0,.026,.408),u=p(.511*L,.264,.348*h,.833),z=p(.511*L,-.264,.348*h,.832)
+  const l=p(.631*L,0,.186*h,.677),tip=p(L,0,h,.292)
+  idx.push(x,u,l,x,l,z,u,tip,l,tip,z,l)
+ }
+ done('petal')
+ const green=['#77962e','#7a974e','#657e36','#476735','#8a9a42','#587830','#98a343','#57612b']
+ const bank=(array,island)=>{
+  for(let i=0;i<array.length-1;i++){
+   let [x,z]=array[i],[u,b]=array[i+1],L=hypot(u-x,b-z)
+   const growth=sin(i*.613)+.771*sin(i*.224)+.624*cos(i*1.478)
+   const n=Math.ceil(L*(island?10:4.387))
+   for(let j=0;j<n;j++){
+    const k=(j+R())/n
+    let X=x+(u-x)*k,Z=z+(b-z)*k
+    let h=water-.06,scale=.36
+    if(island){
+     const s=.81+R()*.216
+     X=902.224+(X-902.224)*s;Z=770.873+(Z-770.873)*s
+     h+=.742*(1-s)*1.688
+     scale=.547
+    }else{
+     if(growth<-.468&&R()>.197)continue
+     const margin=R()
+     const W=1.17+1.258*margin
+     X-=(b-z)*W/L;Z+=(u-x)*W/L
+     h=water-.171+max(0,(1-margin)*.739)
+    }
+    const H=(.36+.52*R()+.125*growth)*scale*(island?1.72:1.56)
+    at('sedge',X,h,Z,.53*H,H,.55*H,green[Math.floor(R()*8)],360*R())
+   }
+  }
+ }
+ bank(lotusBank17,false);bank(lotusIsle17,true)
+ const patches=[[895.363,771.239,1.13,26],[896.766,777.682,1.331,34],[900.661,778.818,.69,17],[908.764,772.417,.927,25],[895.163,748.233,1.377,33],[899.862,745.816,1.534,39],[886.91,805.941,1.583,41],[882.264,802.163,1.686,46],[887.591,803.989,.977,16],[909.126,793.101,1.132,27],[909.176,796.11,.747,13],[876.729,770.397,.793,21],[878.846,791.139,1.047,32]]
+ for(let [x,z,L,n] of patches){
+  for(let j=0;j<n;j++){
+   let a=j*2.39996+.373*R(),k=L*Math.sqrt((j+.52)/n)
+   const X=x+k*cos(a),Z=z+k*sin(a),r=.121+.224*R()
+   const shoulder=j<6&&R()>.421
+   const rise=shoulder?.141+R()*.269:R()*.052
+   if(shoulder){
+    f.rail(X-896,water-.028,Z-776,X-896,water+rise,Z-776,.0051,'#626827','m')
+    if(j===0||j===3&&n>=27){
+     const w=.119+R()*.061
+     at('petal',X,water+rise,Z,w,w,w,'#ffdce7',231*R(),R()*18)
+     f.C(X-896,water+rise+.035,Z-776,.031,.055,'#e1a126')
+     continue
+    }
+   }
+   const tilt=shoulder?19.87:4.65
+   at('lily',X,water+rise,Z,r,r,r,green[Math.floor(6*R())],R()*360,tilt*cos(a),tilt*sin(a))
+  }
+ }
+ f.finish(167)
+ f.group.traverse(o=>{if(o.isMesh)o.castShadow=false})
+}
+
+function lotusPlant17(){
+ const cx=902.224,cz=770.873
+ const grove=redwoods17(cx,cz,0,'荷花池 · 岛上的水杉')
+ frame(cx,cz,0,()=>{
+  for(let [x,z,h,r,b] of [[-.508,-4.016,10.626,1.659,3.364],[1.383,-4.636,10.981,2.043,3.896],[3.14,-2.754,10.272,1.818,3.678],[-1.949,-1.147,11.746,1.982,3.516],[.653,-1.57,13.412,1.952,4.361],[2.08,.162,12.082,2.052,4.433],[-3.573,2.21,9.495,1.938,3.727],[-1.361,1.357,10.643,2.162,3.867],[.226,3.964,11.15,1.978,3.969],[-2.649,3.686,8.846,1.588,3.124]]){
+   grove.plant(x,z,h,r,-.351,b)
+  }
+ })
+ grove.finish(651)
+ const f=fixture17('小岛 · 杜鹃与青石岸脚',cx,cz,0,.035)
+ const g=borderPlant17(f)
+ let seed=457383
+ const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const stones=f.shapes.rubble=new T.IcosahedronGeometry(1,1)
+ const rock=stones.attributes.position
+ for(let i=0;i<rock.count;i++){
+  const x=rock.getX(i),y=rock.getY(i),z=rock.getZ(i),k=.971+.135*sin(52.36*x+75.187*z+4.14*y)
+  rock.setXYZ(i,x*k,y*k,z*k)
+ }
+ stones.computeVertexNormals()
+ const shore=(pts,isle)=>{
+  const colors=['#696251','#575649','#706855','#484736','#5f5a46','#676155']
+  let N=pts.length-1
+  for(let i=0;i<N;i++){
+   const [a,b]=pts[i],[x,z]=pts[i+1],r=hypot(x-a,z-b)
+   const count=Math.ceil(r*(isle?5:3))
+   for(let j=0;j<count;j++){
+    const t=(j+R())/count
+    let X=a-cx+(x-a)*t,Z=b-cz+(z-b)*t
+    if(!isle){
+     const offset=1.913+.53*R()
+     X-=(z-b)*offset/r;Z+=(x-a)*offset/r
+     if(R()>.221+.131*sin(i*.43))continue
+    }else{let scale=.922+.148*R();X*=scale;Z*=scale}
+    const w=(isle?.092:.051)+.268*R(),h=w*(.54+.358*R())
+    f.put('rubble',X,lotusBed17-.019+.08*R(),Z,w,h,w*(.739+.497*R()),colors[Math.floor(R()*6)],'m',R()*360,R()*37-17,R()*40-20)
+   }
+  }
+ }
+ shore(lotusBank17,false);shore(lotusIsle17,true)
+ for(let i=0;i<lotusIsle17.length-1;i+=2){
+  if(i>5&&i<11||i>43&&i<48)continue
+  const [x,z]=lotusIsle17[i]
+  let s=.679+R()*.112,p=(x-cx)*s,q=(z-cz)*s,r=.591+.793*R()
+  g(p,q,r,-.051+.362*R(),14+Math.ceil(9*R()),i===2||i===28||i===34?1:2)
+ }
+ for(let [x,z,r,h] of [[3.319,-3.758,1.687,1.692],[3.846,-2.731,1.901,1.001],[2.926,2.082,1.224,.648],[-3.849,2.212,1.054,.729],[.812,-5.338,.927,.469],[-3.578,1.028,.784,.456]]){
+  f.C(x,h*.5-.297,z,r*.083,h+.11,'#463f2e')
+  g(x,z,r,h,32,2)
+ }
+ f.finish(394)
+}
+
+function lotusLanes17(paths){
+ const roads={
+  west:[[861.8,741.67],[858.713,752.381],[855.076,766.977],[852.454,780.153],[850.182,796.844],[848.448,817.711],[848.024,834.001]],
+  north:[[894.519,708.937],[905.196,713.196],[917.713,719.476],[930.976,726.388],[944.385,733.076]],
+  east:[[944.385,733.076],[941.649,746.933],[938.705,761.107],[936.542,776.794],[934.378,794.104],[933.782,815.472],[934.104,829.992]]
+ }
+ paths['经三路 · 大草坪东侧']=roadway17(roads.west,7.493,.064,{head:.723,end:3.181,stop:(x,z,s)=>s>0&&z>766.198&&z<775.169})
+ paths['荷花池 · 北侧车道']=roadway17(roads.north,7.659,.065,{head:.542,end:3.534,stop:(x,z,s)=>s<0&&x>937.481})
+ paths['经五路 · 荷花池至纬八路']=roadway17(roads.east,5.899,.062,{head:3.357,end:3.073,stop:(x,z,s)=>s<0&&(abs(z-783.015)<1.7||z>826.731)})
+ function asphalt(x,z,r,y){
+  const g=new T.CircleGeometry(r,42);g.rotateX(-pi/2)
+  const uv=g.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)-.5)*r*.5,(uv.getY(i)-.5)*r*.5)
+  const o=new T.Mesh(g,asphalt16);o.position.set(x,y,z);o.receiveShadow=true;world.add(o)
+ }
+ asphalt(944.385,733.076,3.83,.063)
+ asphalt(934.104,829.992,2.951,.056)
+ asphalt(848.024,834.001,3.718,.054)
+ paths['经三路 · 草坪短铺地']=branchWalk17([[853.928,771.629],[850.073,770.78],[846.627,770.023],[843.647,769.394]],7.58,.051,true,false,'#b4ad9a')
+ const grass=fixture17('江湾大草坪 · 桧柏和短铺地',849,768,0,.041)
+ const shrub=borderPlant17(grass)
+ for(let [x,z,r,h] of [[921.717,748.067,1.969,1.103],[919.371,747.238,1.161,.788],[922.882,749.687,.914,.739],[924.112,750.487,1.387,.85],[926.181,752.85,1.296,.813],[924.27,769.843,.889,.725],[919.346,792.215,1.383,.93],[916.291,793.306,.896,.52],[879.593,730.067,1.241,.491],[892.946,733.379,.958,.472],[911.412,736.011,1.719,.721],[906.948,732.373,1.277,.793],[843.6,759.298,.85,.71],[844.858,760.969,1.247,.828],[844.252,763.268,1.205,.649],[846.356,766.146,1.041,.82],[843.655,773.798,1.151,.887],[827.079,767.914,1.191,.886],[828.576,768.528,.594,.494],[822.707,751.714,.893,.493],[807.391,819.433,.813,.436],[833.187,805.362,.845,.55]]){
+  shade(x,z,r*1.5,.622)
+  shrub(x-849,z-768,r,h,23,x>918&&z<752?1:2)
+  grass.solid(x-849,z-768,r*1.122,r*1.067)
+ }
+ parkBench17(922.356,779.192,97)
+ parkBench17(896.426,818.442,158)
+ grass.finish(364)
+ const young=redwoods17(849,768,0,'草坪边的常绿树簇')
+ frame(849,768,0,()=>{
+  for(let [x,z,h,r] of [[-5.284,-13.669,6.982,1.179],[-6.523,-12.943,6.415,1.039],[-3.869,-13.339,6.788,1.103],[-5.434,-11.635,5.868,1.069]])young.plant(x,z,h,r,.017,.772)
+ })
+ young.finish(427)
+ const f=planeGrove17(878,778,0,'荷花池西岸 · 经三路树列',.045)
+ const place=(x,z,h,r,tint,trunk)=>f.plant(x-878,z-778,h,r,.016,tint,trunk)
+ frame(878,778,0,()=>{
+  let i=0
+  // A paired camphor row stops either side of the short paved spur.
+  for(let [name,s,spacing] of [['经三路 · 大草坪东侧',-1,6.384],['经三路 · 大草坪东侧',1,6.397],['经五路 · 荷花池至纬八路',1,8.617],['经五路 · 荷花池至纬八路',-1,9.927],['荷花池 · 北侧车道',1,7.379]]){
+   const points=paths[name],east=name[1]==='五',north=name[0]==='荷'
+   let d=0,at=3.204+(s>0?1.223:0)
+   for(let j=1;j<points.length-6;j++){
+    let [p,q]=points[j-1],[x,z]=points[j],dl=hypot(x-p,z-q)
+    d+=dl
+    if(d<at)continue
+    i++;at+=spacing+.513*sin(i*1.97)
+    const offset=s*((east?5.334:5.683)+.381*sin(i*2.611))
+    const X=x-(z-q)*offset/dl,Z=z+(x-p)*offset/dl
+    if(!east&&!north&&(Z<740||s>0&&abs(Z-770.833)<5.107)||east&&s<0&&abs(Z-783.515)<4.992)continue
+    const c=east||north?'#729545':['#809c43','#729646','#69883b','#799342','#638138'][i%5]
+    place(X,Z,(east?6.478:north?6.723:7.965)+1.149*sin(i*2.54),(east||north?2.548:3.302)+.493*cos(i*4.761),c,.912)
+   }
+  }
+  // Continue the tree row through the gap between the forecourt and
+  // the open grass. The walk to the fountain crosses the row at an angle.
+  for(let [x,z,h,r] of [
+    [858.955,714.551,7.861,3.737],[857.486,722.249,8.134,3.214],[855.808,731.554,7.822,3.142],[854.768,738.013,7.919,3.168],
+    [872.413,711.441,7.591,3.103],[870.936,718.734,7.917,3.413],[868.095,726.671,7.547,3.046],[867.061,733.023,7.935,3.325],[865.23,740.154,7.133,3.09],
+    [881.902,698.476,7.655,2.877],[889.189,701.276,8.496,3.161],[895.279,702.956,8.268,3.319],[900.446,704.858,7.973,3.365],[906.347,707.24,7.889,3.261],[912.742,710.794,8.765,3.129],[918.966,714.314,7.394,2.984],[925.473,717.066,7.765,3.188],[931.881,720.201,6.967,2.99],
+    [880.032,710.901,7.882,3.647],[886.993,713.034,7.044,3.081],[893.012,715.246,8.138,3.561],
+    [907.404,695.985,4.962,1.883],[902.782,694.775,3.438,1.71],[899.69,695.22,3.912,1.331],[903.357,698.214,4.514,1.548],[916.227,697.99,3.734,1.291],[917.053,703.573,3.954,1.462],[921.11,705.234,3.84,1.252],[925.877,706.891,3.69,1.554],
+    [899.321,684.258,6.362,2.894],[893.218,689.438,7.592,3.571],[919.528,686.724,4.557,2.758],[936.662,692.626,8.879,3.331],[934.031,695.715,6.622,2.891],[939.117,689.292,10.756,3.497],[942.017,691.185,9.054,3.937],[943.876,695.863,9.796,4.358],[947.848,691.161,11.989,4.688],[940.916,698.315,8.988,3.772],[935.818,701.945,7.267,2.894],
+    [789.7,752.113,5.271,2.477],[804.232,747.01,6.653,2.931],[796.366,712.414,6.862,3.891],[815.316,707.276,7.676,3.77],[817.98,711.293,7.992,3.265],[822.157,715.67,6.269,3.647],
+    [837.694,780.514,4.283,1.628],[808.096,793.061,3.719,1.366],[829.794,792.148,5.651,2.529],[852.997,723.627,8.969,4.084],[848.818,727.928,7.654,3.409],[842.272,725.174,7.239,3.415],[832.771,717.148,7.151,3.679],[837.896,718.388,6.84,3.137],[858.859,718.676,8.658,3.731],[848.481,710.394,8.128,3.367],[827.521,712.617,7.998,3.782],[831.396,715.844,8.425,3.574],[834.916,711.95,8.229,3.565],[846.138,717.023,9.431,4.093],[843.883,711.653,7.103,3.525],[824.726,714.063,7.683,3.606],[870.114,743.087,6.533,2.769],[877.871,733.54,5.31,2.794],[886.734,727.787,4.18,2.418],[887.926,736.794,6.897,2.506],[911.521,739.277,5.116,2.658],[915.327,746.274,3.797,1.814],[867.835,788.349,4.719,2.326],[883.217,820.93,7.671,3.802],[913.323,818.125,6.936,3.287],[919.704,820.289,8.295,3.758],[909.286,820.856,6.148,2.436]])place(x,z,h,r)
+ })
+ f.finish(555)
+ const cedar=redwoods17(929,691,0,'草坪弯径东侧 · 深色树冠')
+ frame(929,691,0,()=>{
+  for(let [x,z,h,r] of [[-1.97,-.534,10.914,4.136],[-.071,2.018,11.02,3.663],[4.186,1.35,10.286,4.053],[1.286,-1.37,11.823,3.391],[3.971,-2.002,9.113,3.312],[-3.606,3.119,7.231,2.951]]){
+   cedar.plant(x,z,h,r,.026,1.135)
+  }
+ })
+ cedar.finish(526)
+}
+
+function lotusGrove17(paths){
+ let hue=0
+ const walk=(k,p,w=1.424)=>paths[k]=branchWalk17(p,w,.039+.0015*(hue++),true,false,'#cec5ae')
+ const loop=Array.from({length:97},(_,i)=>[971.974-29.318*cos(i*pi/48),828.184-29.318*sin(i*pi/48)])
+ walk('大师林 · 草坪外环',loop,1.795)
+ walk('大师林 · 西入口',[[934.104,829.992],[938.313,829.723],[942.814,829.397]],1.947)
+ walk('大师林 · 西北林荫小径',[[936.271,783.015],[943.844,785.72],[948.983,788.154],[950.877,793.563],[951.959,796.809],[957.639,799.784],[958.991,801.678]])
+ walk('大师林 · 南侧弯道',[[961.425,855.502],[960.343,860.37],[956.827,866.05],[956.557,874.976],[954.393,880.385],[953.582,887.688],[954.393,891.204],[952.5,895.261],[949.524,898.778],[947.631,900.4]])
+ walk('草坪东缘',[[1000.382,821.436],[1002.851,820.801],[1006.1888,820.0901]],1.193)
+ walk('大师林 · 走向韶华大道',[[994.384,809.207],[995.1134,806.9943]],1.135)
+ walk('大师林 · 东南林下径',[[1045.8105,813.3049],[1048.518,823.586],[1042.297,831.7],[1033.912,843.331],[1024.716,850.904],[1014.168,853.609],[1006.053,855.502],[996.316,860.37],[991.448,860.37],[986.309,861.993]],1.117)
+ walk('大师林 · 东南支路',[[983.063,855.231],[986.309,862.805],[984.145,869.837],[980.899,874.705],[978.465,879.574],[975.76,885.254],[971.162,895.802],[968.187,902.023],[966.143,908.336],[964.624,913.864],[960.442,916.381],[952.571,918.944]])
+}
+
+// The satellite plan has a small round lawn to the east. Keep its
+// centre free and concentrate shade in the branching grove to its north.
+function groveShade17(paths){
+ const g=planeGrove17(984,815,0,'荷花池东侧 · 大师林',.039)
+ const f=fixture17('林下的灌木花径',984,815,0,.048)
+ const shrub=borderPlant17(f)
+ let m=1496821
+ const R=()=>((m=Math.imul(m,1664525)+1013904223>>>0)/4294967296)
+ const branches=Object.values(paths).flat()
+ const garden=[[[978.8575,727.0788],[974.7965,728.5893],[969.5149,726.2089],[963.5553,722.4387],[961.6074,718.2319],[956.851,721.1797],[952.812,725.4961],[946.309,726.5993],[940.2834,731.9725]],[[961.4672,718.5418],[963.3458,727.3199],[966.3667,735.2352],[971.0342,739.249],[974.3587,741.74],[974.626,745.773],[978.8371,750.4708],[988.0398,755.2513],[996.9962,757.3876],[1005.0504,762.3577],[1012.5237,767.36]],[[1004.0109,735.3681],[1006.7108,742.4516],[1009.9103,746.4249],[1010.1423,749.5809],[1008.7613,754.6491],[1010.9815,759.6713],[1013.1083,767.9015]],[[1012.592,767.4017],[1017.094,766.3567],[1026.1733,768.7412],[1030.7112,774.6228],[1033.1128,789.0452],[1035.5204,799.4694],[1040.4,806.973],[1045.813,813.308]],[[1012.5935,767.405],[1012.5493,769.8139],[1008.7697,776.6236],[1008.0017,782.3668],[1004.1282,790.7467],[1000.0754,799.3765],[995.1134,806.9943]],[[1012.5493,769.8139],[1016.3091,775.82],[1017.1229,783.2169],[1018.6524,791.3699],[1016.7069,801.1249],[1012.4837,811.5296],[1006.1888,820.0901]]]
+ for(let p of garden)branches.push(...samplePath17(p,.783))
+ const trunks=[]
+ // Keep foliage and the dark footprints clear of both paths and kerbs.
+ function free(x,z,r=1.9){
+  if(x<942||x>1045||z<739||z>912||hypot(x-971.974,z-828.184)<31.602)return false
+  if(z>825&&z>2209-1.336*x||z>842&&x<944+(z-842)*.22||z<776&&x<947+(776-z)*.115)return false
+  if(z<749&&x>997||z<733+(x-944)*.467&&z<757)return false
+  if(hypot(x-958.945,z-776.928)<5.492)return false
+  for(let [a,b] of branches)if(abs(a-x)<r&&abs(b-z)<r&&hypot(a-x,b-z)<r)return false
+  return !trunks.some(([a,b])=>hypot(x-a,z-b)<2.686)
+ }
+ const tints=['#456b39','#658044','#4b7532','#5e813a','#79933c','#426331','#729043','#6e8442','#406236','#648149']
+ frame(984,815,0,()=>{
+  for(let [x,z,r,n,height] of [[960,754,10,11,9],[956,765,8.33,8,9],[965,778,8,8,8],[949,773,6.256,4,6.4],[973,772,9,8,10],[983,769,8,6,8],[987,787,10,6,8],[956,792,3.661,3,5.5],[965,795,7,5,6.1],[949,802,4.64,3,7],[1025,812,7,6,7.9],[1014,835,8.5,7,8],[1027,829,5.963,3,6.7],[1002,852,4.19,3,5.3],[977,866,8,5,7.35],[962,875,8.07,5,7.65],[950,864,4,2,5],[964,897,6.716,4,7.3]]){
+   for(let k=0,count=0;k<n*11&&count<n;k++){
+    let a=R()*2*pi,d=Math.sqrt(R())*r
+    let px=x+cos(a)*d,pz=z+sin(a)*d
+    if(!free(px,pz,2.573))continue
+    let h=height*(.683+R()*.529),w=(.291+R()*.139)*h
+    g.plant(px-984,pz-815,h,w,.015,tints[Math.floor(10*R())])
+    trunks.push([px,pz]);count++
+   }
+  }
+  for(let [x,z,r,n] of [[948,767,5,7],[961,770,4,5],[962,779,5,8],[953,787,6,7],[966,795,6,5],[982,783,8,6],[1008,817,4,4],[1026,824,7,5],[988,856,5,4],[975,875,6,4],[951,874,4,3]]){
+   for(let i=0;i<n*2;i++){
+    const a=R()*6.28,k=r*Math.sqrt(R()),u=x+cos(a)*k,v=z+sin(a)*k
+    let w=.52+R()*.841
+    if(!free(u,v,w+.988))continue
+    shrub(u-984,v-815,w,.387+.363*R(),14,i%8===0?1:2)
+    shade(u,v,w*1.511,.431)
+    if(w>.892)f.solid(u-984,v-815,w,w)
+   }
+  }
+ })
+ g.finish(594);f.finish(223)
+}
+
+// Two colours visible in the 00:56 to 01:01 pass along the north side.
+// These are parked coaches. No inference about fleet, registration or route.
+function pondCoaches17(){
+ const trims='#262b2f',rubber='#14181a',metal='#c5c6c3',chrome='#a0aab2',white='#e9ece5'
+ const shells={}
+ function mould(bands){
+  let pts=[],idx=[]
+  for(let i=0;i<bands.length;i++){
+   let [y,x,z,width,r]=bands[i],n=40
+   for(let j=0;j<n;j++){
+    let side=Math.floor(j/10),a=(side+(j%10)/9)*pi*.5
+    let X=side===0||side===3?z-r:x+r,Z=side<2?width-r:r-width
+    pts.push(X+r*cos(a),y,Z+r*sin(a))
+    if(i){
+     let p=i*n+j,q=i*n+(j+1)%n
+     idx.push(p-n,p,q,q,q-n,p-n)
+    }
+   }
+   if(!i||i===bands.length-1)for(let j=1;j<n-1;j++){
+    let k=i*n
+    if(i)idx.push(k,k+j+1,k+j)
+    else idx.push(k,k+j,k+j+1)
+   }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+  g.setIndex(idx);g.computeVertexNormals()
+  return g
+ }
+ shells.body=mould([[.299,-5.465,5.314,1.032,.234],[.352,-5.587,5.431,1.117,.254],[.528,-5.636,5.48,1.154,.267],[1.124,-5.64,5.477,1.151,.293],[1.423,-5.581,5.458,1.144,.337],[1.512,-5.527,5.433,1.125,.326]])
+ shells.front=mould([[1.149,-5.611,5.464,1.132,.321],[1.46,-5.639,5.469,1.169,.308],[1.758,-5.622,5.475,1.186,.337],[2.76,-5.473,5.447,1.174,.438],[2.952,-5.394,5.428,1.153,.431],[3.047,-5.278,5.411,1.129,.429]])
+ shells.top=mould([[2.973,-5.331,5.433,1.167,.482],[3.118,-5.183,5.389,1.144,.451],[3.186,-5.028,5.322,1.041,.441],[3.217,-4.926,5.287,.837,.319]])
+ shells.roofbox=mould([[3.212,-1.95,1.918,.825,.233],[3.356,-1.755,1.812,.818,.173],[3.407,-1.648,1.714,.754,.239]])
+ shells.tyre=new T.TorusGeometry(.385,.135,9,30)
+ shells.trim=new T.TorusGeometry(.526,.038,7,29,pi)
+ const glass=new T.MeshStandardMaterial({color:0xffffff,roughness:.176,metalness:.318})
+ glass.customProgramCacheKey=()=> 'coach-glass-17'
+ glass.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 env=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+   float t=env.x-env.z*.811;
+   float ridge=.161+.101*sin(39.*t)*cos(8.*t)+.029*sin(166.*t)*cos(81.*t);
+   float sky=smoothstep(-.061,.069,env.y-ridge);
+   float sunlit=max(.017,hemisphereLights[0].skyColor.g);
+   float edge=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),2.);
+   outgoingLight=outgoingLight*.56+mix(vec3(.018,.027,.022),vec3(.091,.142,.178),sky)*sunlit*(.722+edge*.848);
+   #include <opaque_fragment>`)
+ }
+ function parked(x,z,a,paint,band){
+  const f=fixture17('路旁客车 · 弧面前风挡与行李舱',x,z,a,.048)
+  Object.assign(f.shapes,shells)
+  f.mats.coach=glass
+  const {B,rail,put,O}=f
+  f.solid(-.069,0,11.186,2.319)
+  frame(x,z,a,()=>{
+   for(let i=-8;i<=8;i++)shade(...xy(i*.573,0),1.321,.261)
+  })
+  put('body',0,0,0,1,1,1,paint,'s')
+  put('front',0,0,0,1,1,1,'#162328','coach')
+  put('top',0,0,0,1,1,1,paint,'s')
+  put('roofbox',0,0,0,1,1,1,white,'s')
+  for(let u of [-3.492,3.898]){
+   B(u,3.239,0,.854,.048,.869,'#a2a8a5')
+   B(u,3.271,0,.838,.042,.806,white)
+  }
+  for(let u of [-1.076,0,1.059]){
+   f.C(u,3.417,0,.369,.033,'#474c4c')
+   f.C(u,3.438,0,.16,.024,'#8b9293')
+   for(let j=0;j<6;j++)B(u,3.445,.0,.742,.012,.022,'#889191','m',j*30)
+  }
+  B(0,.299,0,9.97,.179,1.764,trims)
+  for(let s of [-1,1]){
+   for(let d of [-1,1])B(s*5.236,1.718,d*.91,.082,1.674,.052,'#181f23','m',d*s*17)
+   B(-5.665,.421,.819*s,.036,.058,.198,'#c3c8c7','s')
+   B(-5.293,.842,1.154*s,.073,.774,.021,chrome,'s')
+   B(-4.923,1.739,s*1.194,.119,2.419,.025,trims,'s',0,0,7)
+   B(5.035,2.185,s*1.16,.224,1.59,.041,trims)
+   B(.027,1.672,s*1.211,9.941,.039,.028,metal,'s')
+   for(let u of [-1.388,-.43,.531,1.492]){
+    B(u,.397,s*1.155,.916,.041,.023,band)
+   }
+  }
+  B(-5.609,.871,0,.072,.333,1.18,'#35454c','s')
+  B(-5.691,.894,0,.033,.057,1.326,metal,'s')
+  B(-5.647,.587,0,.034,.154,1.259,rubber)
+  B(-5.701,.598,0,.023,.162,.426,'#9d8734')
+  B(5.493,.639,0,.038,.16,.421,'#b19731')
+  for(let k=0;k<7;k++)B(5.489,.81+.053*k,0,.012,.027,1.537,trims)
+  B(5.48,2.706,0,.029,.046,.809,'#9d1d14')
+  B(-5.578,1.157,0,.116,.067,1.641,trims)
+  for(let s of [-1,1]){
+   // Broad passenger windows with separate reveals and a narrow top rail.
+   B(.039,1.437,s*1.199,9.985,.573,.02,paint,'s')
+   B(.049,1.126,s*1.187,10.322,.073,.048,band,'s')
+   B(.16,1.762,s*1.197,9.827,.081,.035,trims)
+   B(.129,2.941,s*1.169,9.974,.09,.046,trims)
+   B(.094,2.779,s*1.192,9.815,.019,.02,'#545d5e','s')
+   for(let j=0;j<8;j++){
+    let X=-3.956+1.237*j
+    B(X,2.347,s*1.183,.065,1.237,.034,trims)
+    B(X+.038,2.323,s*1.204,.009,1.087,.009,'#647573')
+    if(j<7)for(let k=0;k<3;k++)B(X+.077+.041*k,2.288,s*1.188,.038,.963,.009,k%2?'#475557':'#334044')
+   }
+   for(let u of [-2.892,3.219]){
+    put('c',u,.581,s*1.082,.548,.246,.548,rubber,'m',0,90)
+    put('tyre',u,.583,s*1.146,1,1,1,'#25282b')
+    put('trim',u,.582,s*1.213,1.04,1.041,1.038,paint,'s')
+    put('c',u,.583,s*1.189,.311,.109,.31,chrome,'s',0,90)
+    put('c',u,.583,s*1.249,.155,.032,.155,metal,'s',0,90)
+    for(let j=0;j<9;j++){
+     let t=j*pi*2/9
+     put('c',u+.239*cos(t),.583+.239*sin(t),s*1.251,.035,.019,.035,rubber,'m',0,90)
+     put('c',u+.103*cos(t),.583+.103*sin(t),s*1.269,.016,.021,.016,'#656a6c','s',0,90)
+    }
+   }
+   for(let i=-2;i<3;i++){
+    let t=i*.962+.231
+    B(t,.733,s*1.161,.026,.733,.013,'#565850')
+    B(t+.389,.927,s*1.174,.131,.037,.028,trims)
+   }
+   for(let j=0;j<8;j++)B(4.48,.529+j*.068,s*1.157,1.091,.028,.012,'#404b4c')
+   for(let u of [-4.768,-1.924,1.467,4.884])B(u,.506,s*1.168,.104,.041,.019,'#e3a155')
+   B(-5.591,.877,s*.826,.126,.251,.415,'#566068','s',s*9)
+   for(let k=0;k<2;k++)put('c',-5.691,.872,s*(.719+.181*k),.069,.043,.069,'#e4eaea','s',0,0,90)
+   B(-5.613,.671,s*.861,.077,.058,.283,'#e3aa49')
+   B(5.479,1.098,s*.91,.081,.968,.183,'#a52a1e','s')
+   B(5.527,1.133,s*.913,.021,.161,.116,'#ebd0b2')
+   rail(-4.979,2.873,s*1.176,-5.563,2.754,s*1.461,.047,trims)
+   rail(-5.563,2.754,s*1.461,-5.611,2.427,s*1.47,.041,trims)
+   B(-5.606,2.316,s*1.486,.129,.47,.171,trims,'m',-s*22,-s*5)
+   B(-5.525,2.307,s*1.475,.026,.401,.14,'#829295','s',-s*22)
+   rail(-5.686,1.27,.384*s,-5.693,1.815,.624*s,.013,trims)
+   rail(-5.708,1.772,.114*s,-5.696,1.824,.782*s,.019,trims)
+   B(-5.341,2.974,s*.798,.069,.046,.116,'#ce972f')
+  }
+  for(let x of [-4.414,2.062]){
+   B(x,1.531,-1.227,.873,2.286,.043,trims)
+   for(let s of [-1,1]){
+    B(x+s*.207,1.753,-1.254,.358,1.658,.033,'#17282e','coach')
+    B(x+s*.207,.675,-1.26,.346,.39,.039,paint,'s')
+   }
+   B(x,1.573,-1.273,.038,2.211,.047,rubber)
+   B(x,.426,-1.254,.877,.067,.047,metal,'s')
+  }
+  f.finish(411)
+ }
+ parked(884.5873,703.8095,16.192,'#dfd9cc','#57705c')
+ parked(910.6677,713.5763,26.136,'#5eacb4','#d6ebde')
+}
+
+function lotus17(){let paths={};lotusShore17();lotusLeaves17();lotusPlant17();lotusLanes17(paths);lotusGrove17(paths);groveShade17(paths);pondCoaches17();return paths}
+lotus17()
 finishCars17()
 // Field markings from the 00:37–00:43 fly-by. Surface art has a separate
 // high-resolution UV plane so lines stay sharp at eye level.
@@ -26432,7 +26951,7 @@ function margins17(){
   const h=H*.318
   const partSet=fixture17('柳岸',X,Z,angle)
   const {C,O,rail}=partSet
-  if(Z>939)partSet.solid(0,0,.437,.478)
+  if(Z>939||X>862&&X<927&&Z>734&&Z<823)partSet.solid(0,0,.437,.478)
   C(0,-.438,0,.327,1.476,'#4b412b')
   rail(0,-.313,0,.355,h,.188,.226,'#4e422a','m')
   for(let k=0;k<11;k++){
@@ -26473,6 +26992,16 @@ function margins17(){
  list.splice(dayN).forEach((mat,i)=>t.setMatrixAt(i,mat))
  t.computeBoundingSphere();t.receiveShadow=true
  world.add(t);furnishings17.push([t,771,1059,412])
+ // Split draw ranges so the southern willows are not culled by distance
+ // from the library. No visible trunk is left outside the occlusion map.
+ finishDetail(()=>{
+  for(let [x,z,h] of [[871.184,773.438,7.42],[873.994,760.611,6.948],[883.718,751.696,6.144],[892.492,742.071,7.138],[895.758,739.156,8.651],[906.61,741.366,6.355],[919.973,754.245,7.867],[922.329,761.16,6.448],[915.45,779.59,7.523],[914.26,800.476,6.41],[902.777,809.219,5.994],[875.816,805.808,7.977],[872.442,793.473,5.873]])willowAt(x,z,h,z*7.618)
+ })
+ const trees10=new T.InstancedMesh(foliage,m,list.length-dayN)
+ list.splice(dayN).forEach((mat,i)=>trees10.setMatrixAt(i,mat))
+ trees10.computeBoundingSphere();trees10.receiveShadow=true
+ world.add(trees10);furnishings17.push([trees10,896,776,465])
+
  const trees=new T.InstancedMesh(foliage,m,list.length)
  list.forEach((t,k)=>trees.setMatrixAt(k,t))
  trees.computeBoundingSphere()
@@ -26737,7 +27266,9 @@ function groundPlate17(){
  for(const ring of shoreRings17){
   campus.holes.push(new T.Path(ring.map(v=>pt(...v))))
   const surface=new T.ShapeGeometry(new T.Shape(ring.map(([x,z])=>new T.Vector2(x,-z))))
-  surface.rotateX(-pi/2);waters.push(surface)
+  surface.rotateX(-pi/2)
+  if(ring===shoreRings17[1])surface.translate(0,lotusBed17-lakeLevel17,0)
+  waters.push(surface)
  }
  const bowl=Array.from({length:192},(_,i)=>pt(...polar(8.697,i*360/192)))
  campus.holes.push(new T.Path(bowl))
@@ -26750,6 +27281,7 @@ function groundPlate17(){
 function revetments17(){
  const positions=[],shades=[],index=[],uvs=[]
  for(const loop of shoreRings17){
+  if(loop===shoreRings17[1])continue
   const N=loop.length
   let last=0,distance=0
   for(let i=0;i<=N;i++){
@@ -26933,7 +27465,7 @@ const shadeWater17=(()=>{
  g.scale(size/1450,size/1450);g.translate(-100,65)
  g.fillStyle='#fff';g.fillRect(100,-65,1450,1450)
  g.lineJoin='round'
- for(let r of shoreRings17){
+ for(let r of [...shoreRings17,lotusIsle17]){
   g.beginPath()
   for(let [x,z] of r)g.lineTo(x,z)
   g.closePath()
@@ -26973,10 +27505,16 @@ let water=new T.Mesh(mergeGeometries(waters),new T.ShaderMaterial({
  void main(){
  vec2 uv=pos.xy/pos.w*.5+.5;
  vec2 coord=surface*vec2(.48,2.3);float n=noise(coord)*.62+.38*noise(2.3*coord);
- vec3 color=texture2D(ref,uv+vec2(.009,.029)*(n-.5)).rgb;
+ float pond=step(873.,surface.x)*step(surface.x,920.)*step(740.,surface.y)*step(surface.y,812.);
+  vec3 color=texture2D(ref,uv+vec2(.009,.029)*(n-.5)*(1.-.62*pond)).rgb;
  vec3 outc=mix(tint*vec3(.827,.915,.718)*(.55+.32*noise(surface*.041)+.294*n),color,.457);
  outc+=light*(smoothstep(.74,.98,n)*.117);
- vec3 V=normalize(cameraPosition-vec3(surface.x,-2.719,surface.y));
+ vec3 V=normalize(cameraPosition-vec3(surface.x,mix(-2.719,-.923,pond),surface.y));
+  if(pond>.5){
+   float reflectance=.487+.367*pow(1.-max(V.y,0.),1.53);
+   vec3 body=vec3(.136,.196,.108)*light*(.596+.262*n+.164*noise(surface*.23));
+   outc=mix(body,color,reflectance);
+  }
  vec3 N=normalize(vec3((noise(surface*vec2(1.13,4.37))-.5)*.11,1.,(n-.5)*.162));
  vec3 R=reflect(-V,N);float d=length(R-reflectSun17);
  float falloff=smoothstep(0.,.13,V.y);
@@ -27438,7 +27976,8 @@ function draw(){
  basin15.visible=false;glows.visible=false;water.visible=land.visible=border.visible=false;world.scale.y=-1;skyDome.scale.y=-skyDome.scale.y
  let reflectAt17=walking&&abs(player.x-793.194)<47&&abs(player.z-662.402)<28&&abs(archLocal17(player.x,player.z)[0])>6
  if(reflectAt17)reflectGallery17(true)
- else {hallMirrorOn17.value=0;world.position.y=2*lakeLevel17}
+ else {hallMirrorOn17.value=0;let blend=1-blend17(46,94,hypot(cam.position.x-896,max(0,abs(cam.position.z-776)-18)))
+  world.position.y=2*(lakeLevel17+(lotusBed17-lakeLevel17)*blend)}
  if(!reflectAt17)moonGlint17()
  const cupView=cupReflection17(reflectAt17)
  let shadow=renderer.shadowMap.needsUpdate;renderer.shadowMap.needsUpdate=false;renderer.setRenderTarget(mirror);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.shadowMap.needsUpdate=shadow

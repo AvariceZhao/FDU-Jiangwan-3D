@@ -58,7 +58,23 @@ const lakeAngles17={
  seats:['弧形看台',[765.3333,973.2203,.0052,7,75.362,7.79,59.43]],
  water:['望向南岸',[745.8735,1065.4244,4.8509,91,282.476,-2.15,51.4]]
 }
+
+const pondAngles17={
+ south:['南岸',[896,776,1.9,39,96,1.4,41]],
+ road:['经三路',[882.7058,704.833,2.0076,13,171.192,-1.4,43]],
+ grove:['大师林',[971,807,1.67,102,71,37,44]],
+ lawn:['大草坪',[853,771,1.478,96,133.476,26.847,47.324]]
+}
 function localCard17(i){
+ if(i===10){
+  const bar=el('related17');bar.replaceChildren();bar.hidden=false
+  for(let [name,q] of Object.values(pondAngles17)){
+   const b=document.createElement('button')
+   b.textContent=name;b.onclick=()=>{stop();move(q.slice(),860)}
+   bar.append(b)
+  }
+  card.scrollTop=0;return
+ }
  if(i===8){
   const bar=el('related17');bar.replaceChildren();bar.hidden=false
   for(let [name,q] of [...Object.values(lakeAngles17),['体育馆',null]]){
@@ -91,6 +107,8 @@ function selectFacade15(i){
  el('angles15').firstElementChild.textContent=i===17?'南庭':i===46?'楼群':isGate16(i)?'外侧':[3,8,9,10,11,16,17,31,32,33].includes(i)?'主视角':'正面'
 }
 function angleView15(i,ix){
+ if(i===10&&ix===1)return [886.566,761.099,1.249,121.744,145.284,16.328,46.807]
+ if(i===10&&ix===2)return [898,777,1,148.484,92.528,71.391,42.315]
  if(i===29&&ix===1)return [923.398,957.3458,4.066,53.492,37.833,15.816,43.007]
  if(i===29&&ix===2)return [918.2252,951.6259,2.876,61.275,107.741,66.581,41.173]
  if(i===30&&ix===1)return [819.39,1067.431,5.739,43.423,304.861,11.27,39.826]
@@ -500,6 +518,10 @@ if(/^#(E4006|13-lab)$/i.test(location.hash)||(!location.hash&&false)){
 
  if(/^#8-(stone|seats|water)$/.test(location.hash)){
   flight=null;view=lakeAngles17[location.hash.split('-')[1]][1].slice()
+ }
+
+ if(/^#10-(south|road|grove|lawn)$/.test(location.hash)){
+  flight=null;view=pondAngles17[location.hash.split('-')[1]][1].slice()
  }
  draw();project();el('load').hidden=true;requestAnimationFrame(tick)
 setTimeout(()=>el('hint').style.opacity='0',6300)
