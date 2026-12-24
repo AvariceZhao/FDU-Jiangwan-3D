@@ -500,8 +500,10 @@ for(let [i,b] of [...el('level17').children].entries()){
 let previousLab17=performance.now()
 initWalk();initRooms();resize();view=home(0);lighting(0);stop();dock.firstChild.setAttribute('aria-pressed',true)
 let [first15,focus16]=location.hash.slice(1).split("-").map(Number);if(first15>0&&sites[first15]){pickSite(first15);flight=null;view=home(first15);if([1,2,3].includes(focus16)){choose15(focus16);view=angleView15(first15,focus16)}}
-if(/^#(E4006|13-lab)$/i.test(location.hash)||(!location.hash&&false)){
-  flight=null;setMinute17(20*60+21);visitLab17(true)
+if(/^#(E4006(-window|-fridge)?|13-lab)$/i.test(location.hash)||(!location.hash&&false)){
+  const side=location.hash.toLowerCase().split('-')[1],angle=side==='window'?2:side==='fridge'?3:1
+  flight=null;setMinute17(angle===1?20*60+21:14*60+7);visitLab17(true)
+  if(angle>1)room.showLab(angle)
  }
  if(/^#(20|6|45)-hall$/i.test(location.hash)){
   flight=null;wingStand17(Number(location.hash.slice(1).split('-')[0]),0,true)

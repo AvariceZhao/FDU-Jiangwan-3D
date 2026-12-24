@@ -148,14 +148,14 @@ function carrel17(info){
  const sceneHall=new T.Scene(),root=new T.Group(),bins=new Map(),bound=[],shade=[]
  const tall=4.2,bay=10.24
  const nums=(...a)=>a,zero=[0,0,0,0]
- const styles={paint:0,stone:1,metal:2,oak:3,lit:4,tile:5,cloth:6,image:7,text:8,glass:9,sign:10,sky:11,off:12,linoleum:13,foil:14,window:15,monitor:16,curtain:17,mesh:18,seal:19,leaves:20,enamel:21}
+ const styles={paint:0,stone:1,metal:2,oak:3,lit:4,tile:5,cloth:6,image:7,text:8,glass:9,sign:10,sky:11,off:12,linoleum:13,foil:14,window:15,monitor:16,curtain:17,mesh:18,seal:19,leaves:20,enamel:21,report:22,paperInk:23,workSurface:24,netting:25,screenMatte:26,fluted:27,polymer:28}
  const shapes={b:new T.BoxGeometry(1,1,1),c:new T.CylinderGeometry(1,1,1,20),f:new T.CylinderGeometry(1,1,1,54),t:new T.CylinderGeometry(1,.717,1,14),o:new T.SphereGeometry(1,12,8),leaf:new T.SphereGeometry(1,7,5),plane:new T.PlaneGeometry(1,1),band:new T.TorusGeometry(1,.031,6,36)}
  const pads=canvas(2048,2048),g=pads.getContext('2d'),signed=new Map()
  const labRoot=new T.Group(),pivot=new T.Group()
  root.add(labRoot,pivot)
  const labX=15.352,labZ=-4.776,labY=3*tall,labWidth=13.348,labFront=5.887,labBack=-13.51
  pivot.position.set(15.195,labY,-8.034)
- let basis=null,groupKey='',ordinal=0,scaleDoor=0,focusLab=0,shotLab=0
+ let deskAtlas17=null,basis=null,groupKey='',ordinal=0,scaleDoor=0,focusLab=0,shotLab=0
  let labText=''
  sceneHall.add(root);sceneHall.background=new T.Color(0xf0e5d7)
  let left=8,top=8,rowH=0
@@ -992,6 +992,834 @@ function carrel17(info){
   })
 
 
+  // A single generated atlas. The upper rows store soft contact shadows in bench and
+  // floor coordinates. The other cells are anonymous screens and printed material.
+  const atlas=canvas(2048,2048),pen=atlas.getContext('2d')
+  const paperMap=(x,y,w,h)=>[(x+.5)/2048,(y+h-.5)/2048,(w-1)/2048,(1-h)/2048]
+  const reportUV=paperMap(8,1052,1472,848),assetUV=paperMap(1504,370,530,238)
+  const coverUV=paperMap(1504,648,518,732),powerUV=paperMap(1516,1416,489,281)
+  pen.fillStyle='#fff';pen.fillRect(0,0,2048,2048)
+  deskAtlas17=new T.CanvasTexture(atlas)
+  deskAtlas17.flipY=false;deskAtlas17.anisotropy=6
+  function groundShade17(x,z,w,d,opacity=.48,a=0,isFloor=false){
+   let m=basis.elements,xw=m[0]*x+m[8]*z+m[12]-labX,zw=m[2]*x+m[10]*z+m[14]-labZ
+   const [sx,sz,px,py,rw,rh]=isFloor?[110,110,0,372,1473,648]:[240,240,-559,-453,2048,350]
+   pen.save()
+   pen.beginPath();pen.rect(0,isFloor?372:0,rw,rh);pen.clip()
+   pen.translate(px+xw*sx,py+zw*sz)
+   pen.rotate(Math.atan2(m[2],m[0])+a*D)
+   const aa=w*sx,bb=d*sz
+   function halo(r,alpha){
+    pen.save()
+    pen.scale(aa*.5+r,bb*.5+r)
+    let grd=pen.createRadialGradient(0,0,0,0,0,1)
+    for(let [k,v] of [[0,1],[.49,.86],[.83,.25],[1,0]])grd.addColorStop(k,'rgba(13,9,7,'+alpha*v+')')
+    pen.fillStyle=grd;pen.fillRect(-1,-1,2,2)
+    pen.restore()
+   }
+   halo((isFloor?17:4)+.19*Math.sqrt(aa*bb),opacity*.708)
+   halo(isFloor?5:2,opacity*.887)
+   pen.restore()
+  }
+  const deskAO=(x,z,w,d,alpha,a)=>groundShade17(x,z,w,d,alpha,a)
+  const floorAO=(x,z,w,d,alpha=.396,a=0)=>groundShade17(x,z,w,d,alpha,a,true)
+  function memo17(uv,x,y,z,w,h,a=0,pitch=0,tag='paperInk',ink='#fff'){
+   put('plane',x,y,z,w,h,1,ink,tag,a,pitch,0,null,uv)
+  }
+  {
+   let s=70413
+   const rand=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
+   function box(x,y,w,h,c){pen.fillStyle=c;pen.fillRect(x,y,w,h)}
+   function rule(x,y,w,h,c='#867269'){box(x,y,w,h,c)}
+   function line(t,x,y,px,c,font='Arial',weight=400,align='center'){
+    pen.font=weight+' '+px+'px "'+font+'",sans-serif';pen.fillStyle=c
+    pen.textAlign=align;pen.textBaseline='middle';pen.fillText(t,x,y)
+   }
+   // No transcribed content. Column widths, line breaks, toolbar, margins and paper tint.
+   pen.save();pen.translate(8,1052)
+   const glow=pen.createLinearGradient(0,70,1421,541)
+   glow.addColorStop(0,'#f8d7cb');glow.addColorStop(.51,'#ffe7e6');glow.addColorStop(1,'#ffe8f5')
+   box(0,0,1472,848,glow);box(0,36,1472,2,'#dbbbbf')
+   for(let j=0;j<2;j++){
+    let offset=j*746
+    box(offset+6,6,21,20,j?'#a66d89':'#bd8567')
+    for(let i=0;i<9;i++)box(offset+46+i*42,12,12+rand()*23,4,'#c9989a')
+    for(let i=0;i<8;i++)box(offset+520+i*24,10,9,9,'#c6a6af')
+    let yy=62
+    for(let t=0;t<8&&yy<794;t++){
+     let ln=3+Math.floor(rand()*8)
+     if(j===1||t%3===0){rule(offset+88,yy,65+rand()*205,6,'#ae8886');yy+=21}
+     for(let i=0;i<ln&&yy<811;i++){
+      let end=i===ln-1?rand()*406+182:649-rand()*16
+      let x=offset+88+(i===0?21:j===1&&t%2?27:0)
+      while(x<offset+end-8){
+       let len=rand()*9+3
+       rule(x,yy,len,1.16+rand()*1.73,j?'#c29eab':'#ad8681')
+       rule(x,yy+4,len*.91,1+rand()*.68,j?'#d5aebe':'#bc9999')
+       x+=len+2+rand()*4
+      }
+      yy+=j?18:15
+     }
+     yy+=18
+    }
+    rule(offset,824,732,2,'#debbbf')
+    for(let i=0;i<12;i++)box(offset+12+i*15,830,9,9,['#ac7771','#cba797','#adb096','#b68191'][i%4])
+   }
+   box(733,0,4,848,'#d7afb2');box(727,29,5,789,'#dcbcb8')
+   box(294,5,78,17,'#835946');box(311,11,44,3,'#ffe6ba')
+   pen.restore()
+   pen.save();pen.translate(1504,370)
+   box(0,0,530,238,'#edeeee')
+   line('设备标识',153,41,28,'#4b4e56','Microsoft YaHei',600)
+   rule(26,71,258,4,'#626368')
+   for(let k=0;k<4;k++)rule(27,91+k*22,90+rand()*160,7,'#878a8d')
+   for(let k=0;k<39;k++)rule(35+k*6,197,1+rand()*3,21,'#464951')
+   // A decorative checker, without a machine-readable code or serial number.
+   for(let i=0;i<21;i++)for(let j=0;j<21;j++)if(rand()>.494)box(318+8*i,32+8*j,8,8,'#23242b')
+   pen.restore()
+   pen.save();pen.translate(1504,648)
+   box(0,0,518,732,'#f6a72c');box(0,0,9,732,'#da801d');box(10,0,4,732,'#ffbf50')
+   const bronze='#5a301f'
+   pen.lineWidth=2.1;pen.strokeStyle=bronze
+   for(let r of [15,21,25]){pen.beginPath();pen.arc(65,53,r,0,2*pi);pen.stroke()}
+   for(let j=0;j<24;j++)box(64+18*cos(j*pi/12),53+18*sin(j*pi/12),1.6,1.6,bronze)
+   line('复',65,54,21,bronze,'SimSun',600)
+   line('复 旦 大 学',264,147,32,bronze,'KaiTi',500)
+   line('硕士研究生培养手册',264,211,29,bronze,'SimSun',500)
+   for(let [k,t] of ['院　系','专　业','学　号','姓　名'].entries()){
+    line(t,118,438+42*k,14,bronze,'SimSun');rule(158,447+42*k,244,1.3,bronze)
+   }
+   line('复旦大学研究生院',264,668,14,bronze,'SimSun')
+   pen.restore()
+   pen.save();pen.translate(1516,1416)
+   box(0,0,489,281,'#eae9e2');box(0,0,489,78,'#28789e')
+   line('ENERGY',95,41,30,'#fff','Arial',600)
+   for(let i=0;i<5;i++)box(27,106+i*31,135+51*i,24,['#218361','#76ac61','#d9b852','#e89446','#b94e42'][i])
+   pen.restore()
+  }
+
+  // Furniture details are in metres with the top of the bench as the local floor.
+  const shell17='#303237',trim17='#17191e',graphite17='#222632',plastic17='#191b1f'
+  const tableMark17=(t,x,y,z,w,h,c,bg,weight=500,face='Microsoft YaHei')=>put('plane',x,y,z,w,h,1,'#fff','text',0,-90,0,null,record(t,w,h,c,bg,weight,face))
+  function softBox17(r){
+   const q=new T.Shape(),k=.5-r
+   q.moveTo(-k,-.5);q.lineTo(k,-.5);q.quadraticCurveTo(.5,-.5,.5,-k);q.lineTo(.5,k)
+   q.quadraticCurveTo(.5,.5,k,.5);q.lineTo(-k,.5);q.quadraticCurveTo(-.5,.5,-.5,k)
+   q.lineTo(-.5,-k);q.quadraticCurveTo(-.5,-.5,-k,-.5)
+   return new T.ExtrudeGeometry(q,{depth:.876,bevelSegments:1,bevelThickness:.062,bevelSize:.0025,curveSegments:3}).translate(0,0,-.438)
+  }
+  shapes.edge17=softBox17(.022)
+  shapes.flex17=softBox17(.21)
+  const thin17=(x,y,z,w,h,d,c,k='paint',a=0,p=0,r=0)=>put('edge17',x,y,z,w,h,d,c,k,a,p,r)
+  const pad17=(x,y,z,w,d,h,c,k='paint',a=0,p=0)=>thin17(x,y,z,w,d,h,c,k,a,-90+p)
+  const lead17=(q,c='#202025',r=.00267,n=14)=>wire(q,r,c,'polymer',n)
+  function monitor17(x,z,a,style={}){
+   const {w=.616,h=w*.575,y=.397,brand='AOC',mode=0,base=0,u=0,tag=true,leads=true,back='#34373c'}=style
+   subframe(x,u,z,a,()=>{
+    if(base!==-1){
+     if(base===0){
+      C(0,.009,-.014,.119,.018,'#1d1e22','polymer')
+      C(0,.021,-.014,.105,.008,'#313135','polymer')
+      C(0,.023,-.014,.067,.006,'#1c1d21','polymer')
+     }else if(base===1){
+      pad17(0,.012,-.008,.235,.177,.021,'#2b2c32','polymer')
+      pad17(0,.024,-.021,.199,.117,.003,ink)
+     }else for(let s of [-1,1]){
+      tube(0,.028,-.073,s*.184,.009,.073,.021,back,'polymer',true)
+      tube(0,.028,-.073,s*.058,.012,-.116,.021,back,'polymer',true)
+     }
+     if(u<.014){
+      deskAO(0,-.012,.283,.212,.69)
+      deskAO(0,0,w*1.19,.313,.237)
+     }
+     B(0,y*.48,-.071,.054,y*.934,.044,base===1?'#2c2e32':'#64656a','polymer')
+     pad17(0,.024,-.071,.076,.074,.036,iron,'polymer')
+     B(0,y*.523,-.094,.043,.59*y,.006,'#25262b','polymer')
+     slab17(0,y-.025,-.055,.107,.111,.045,'#242528','polymer')
+     for(let s of [-1,1])put('small',.027*s,y-.05,-.083,.007,.006,.007,grey,'metal',0,90)
+     if(leads)lead17([[.016,y-.078,-.068],[.054,.154,-.088],[.062,.055,-.082],[.129,.012,-.095],[.17,.009,-.084]],'#1f2124',.0034)
+    }
+    thin17(0,y,-.018,w*.934,h*.909,.035,back,'fluted')
+    thin17(0,y,-.002,w,h,.027,'#16171a','polymer')
+    thin17(0,y+.005,.012,w-.011,h-.02,.002,'#1a1b20')
+    if(mode===1)memo17(reportUV,0,y+.005,.01362,w-.013,h-.022,0,0,'report')
+    else put('plane',0,y+.005,.01362,w-.013,h-.022,1,mode===2?'#28282e':'#1a1b1c','screenMatte',0,0,0,null,[0,0,1,1])
+    B(0,y-h/2+.008,.013,w-.006,.014,.0035,'#202125','polymer')
+    if(brand)label(brand,0,y-h/2+.008,.0153,.009*brand.length+.008,.0083,'#a5a5a6',0,'',600,'Arial')
+    B(w*.432,y-.5*h+.005,.015,.004,.0018,.002,mode===1?'#e4eedf':'#645647',mode===1?'lit':'paint')
+    subframe(0,y,0,180,()=>{
+     thin17(0,-h*.267,.027,w*.932,h*.321,.043,'#27292c','polymer')
+     B(0,-.112*h,.048,w*.918,.002,.004,'#757579','polymer')
+     if(brand)label(brand,0,h*.239,.0365,.028*brand.length+.016,.033,'#919196',0,'',700,'Arial')
+     if(tag)memo17(assetUV,(brand==='AOC'?-.331:.319)*w,.294*h,.0369,.09,.044)
+     for(let s of [-1,1]){
+      B(.392*w*s,-.289*h,.049,.029,.007,.0024,'#111218')
+      for(let i=0;i<12;i++)B(s*(.062+i*.0093),-.398*h,.05,.003,.011,.0015,'#141416')
+     }
+     B(.117,-.335*h,.049,.063,.025,.001,'#131519')
+     for(let j=0;j<3;j++)B(.116,-.335*h+.006*j-.006,.053-j*.006,.0015,.0012,'#9d9da0')
+    })
+   })
+  }
+  // A chamfered keycap with a narrower crown and an independent number block.
+  {
+   const p=[],idx=[]
+   for(let [s,h] of [[.5,-.5],[.444,.34],[.334,.5]])
+    for(let [x,z] of [[-1,-1],[-1,1],[1,1],[1,-1]])p.push(x*s,h,z*s)
+   for(let r of [0,4])for(let j=0;j<4;j++){
+    let a=j+r,b=(j+1)%4+r;idx.push(a,b,b+4,a,b+4,a+4)
+   }
+   idx.push(8,9,10,8,10,11)
+   let gk=new T.BufferGeometry()
+   gk.setAttribute('position',new T.Float32BufferAttribute(p,3))
+   gk.setAttribute('uv',new T.Float32BufferAttribute(Array(24).fill(0),2))
+   gk.setIndex(idx);gk.computeVertexNormals();shapes.key17=gk
+  }
+  function keys17(x,z,a=0,white=false,rest=false,small=false,u=0){
+   let w=small?.324:.445
+   subframe(x,u,z,a,()=>{
+    const top=white?'#d1d4d5':'#2b2b30',shell=white?'#ddddde':'#18191d'
+    deskAO(0,.003,w*1.23,.188,.653)
+    pad17(0,.009,0,w,.142,.018,shell,'polymer')
+    pad17(0,.017,.001,w-.009,.131,.004,white?'#8a8b8e':'#101112')
+    if(rest){
+     slab17(0,.013,.11,w*.976,.07,.024,'#25262b','polymer',0,-86)
+     deskAO(0,.101,w*1.19,.121,.57)
+    }
+    const pitch=.01905
+    function key(i,j,count=1,dy=1){
+     let y=.025-j*.00056,X=-w/2+.012+pitch*(i+count*.5),Z=-.061+.019*(j+dy*.5)+(j>0?.008:0)
+     put('key17',X,y,Z,count*pitch-.0012,.013,dy*.019-.0011,top,'polymer')
+     if(j!==5&&count<2)B(X-.0029,y+.0066,Z-.002,.0026+(((i+j)*7)%5)*.0005,.0006,.0012,white?'#7e8589':'#9ea2ad')
+    }
+    key(0,0)
+    for(let c=0;c<3;c++)for(let j=0;j<4;j++)key(1.79+c*4.56+j,0)
+    for(let [j,list] of [[1,[1,...Array(12).fill(1),2]],[2,[1.5,...Array(12).fill(1),1.5]],[3,[1.75,...Array(11).fill(1),2.25]],[4,[2.25,...Array(10).fill(1),2.75]],[5,[1.25,1.25,1.25,6.25,1.25,1.25,1.25,1.25]]]){
+     let n=0;for(let count of list){key(n,j,count);n+=count}
+    }
+    if(!small){
+     for(let i=0;i<3;i++)for(let j of [0,1,2,5])key(15.21+i,j)
+     key(16.21,4)
+     for(let i=0;i<4;i++)for(let j=1;j<6;j++){
+      if((i===3&&(j===3||j===5))||(j===5&&i===1))continue
+      key(18.36+i,j,i===0&&j===5?2:1,i===3&&(j===2||j===4)?2:1)
+     }
+     for(let j=0;j<3;j++)B(.156+j*.013,.02,-.054,.003,.002,.002,j===1?'#6d914e':grey)
+    }
+   })
+  }
+  function mouse17(x,z,a=0,c='#e2e1da',base='#adb0b3',y=.001){
+   subframe(x,y,z,a,()=>{
+    deskAO(0,.002,.091,.151,.716)
+    O(0,.016,0,.036,.017,.058,base,'polymer')
+    O(0,.023,.006,.035,.018,.05,c,'polymer')
+    for(let s of [-1,1])O(s*.016,.022,-.023,.017,.013,.032,c,'polymer')
+    wire([[0,.025,-.052],[0,.035,-.035],[0,.039,-.016],[0,.04,-.004]],.00073,'#333334','polymer',5)
+    O(0,.036,-.021,.0046,.006,.011,'#38393b','polymer')
+    for(let i of [0,1])B(-.034,.026,.007-.018*i,.002,.003,.014,base)
+   })
+  }
+  function laptop17(x,z,a,h=.093,blue=false){
+   subframe(x,0,z,a,()=>{
+    deskAO(0,0,.418,.323,.671)
+    if(blue){
+     pad17(.013,.011,.012,.327,.248,.021,'#375299','paint',-8)
+     pad17(-.014,.031,-.026,.291,.224,.021,'#173981','paint',5)
+    }
+    let lift=blue?.044:.002
+    pad17(0,lift+.006,.009,.3,.206,.011,'#232629','polymer')
+    for(let s of [-1,1])for(let other of [-1,1])tube(.124*s,lift+.014,.081*other,.124*s,h-.01,-.081*other,.013,'#292b2f','polymer',true)
+    pad17(0,h+.003,0,.314,.217,.012,'#191b20','polymer',0,7)
+    pad17(0,h+.016,.002,.317,.216,.011,'#34373b','polymer',0,7)
+    B(-.154,h+.014,.006,.015,.007,.022,'#141417','paint',0,7)
+    B(.106,h+.036,-.069,.034,.001,.005,'#636669','paint',0,7)
+    lead17([[-.163,h+.015,.008],[-.185,h+.01,-.037],[-.19,.012,-.108],[-.08,.01,-.161],[.02,.017,-.129]],ink,.0025,14)
+   })
+  }
+
+  // The profile of the push-on lid, inset and lip remain visible looking down.
+  shapes.drink17=new T.LatheGeometry([[.003,.004],[.034,.004],[.037,.008],[.042,.124],[.046,.157],[.046,.165],[.048,.166],[.049,.171],[.049,.175],[.047,.177],[.043,.18],[.041,.188],[.039,.19],[.035,.188],[.034,.181],[.003,.181]].map(p=>new T.Vector2(...p)),32)
+  function travel17(x,z,accent=false){
+   subframe(x,0,z,0,()=>{
+    deskAO(0,0,.128,.126,.71)
+    if(!accent){
+     put('drink17',0,-.003,0,1,1,1,'#f9f6ef','polymer')
+     C(0,.178,0,.034,.002,'#e7e2d6','polymer')
+     C(0,.161,0,.0468,.0024,'#cbc6be')
+     C(0,.163,0,.0477,.0029,ivory)
+     O(.002,.184,.031,.012,.002,.004,'#7e7871')
+     pad17(.001,.183,-.007,.022,.049,.007,'#fff9ef','polymer',-4)
+     B(.001,.188,.021,.029,.004,.007,'#dcd7cd')
+     C(-.014,.18,-.016,.002,.002,ink)
+    }else{
+     C(0,.079,0,.047,.151,'#ece4c8','enamel')
+     C(0,.022,0,.0476,.039,'#e8e4dd','polymer')
+     for(let i=0;i<36;i++)peg(.047*cos(i*pi/18),.095,.047*sin(i*pi/18),.0014,.108,'#d7cda7','enamel')
+     C(0,.16,0,.049,.015,'#cebe9b','enamel')
+     C(0,.17,0,.047,.016,'#fff2ce','enamel')
+     C(.018,.179,-.011,.017,.003,'#40362e')
+     O(-.016,.181,.023,.009,.007,.009,'#cfa852','metal')
+     B(-.009,.175,.001,.013,.009,.026,'#f4dfb6','enamel',8)
+    }
+   })
+  }
+  function hub17(x,z,a,plugs=2){
+   subframe(x,0,z,a,()=>{
+    deskAO(0,0,.276,.088,.661)
+    slab17(0,.017,0,.23,.056,.033,'#ebebed','polymer',0,-90)
+    for(let i=0;i<4;i++){
+     let u=.076-.048*i
+     if(i<plugs){
+      thin17(u,.056,0,.036,.045,.036,i===1?'#f5f4ee':ink,'polymer')
+      C(u,.083,0,.006,.017,i===1?dry:ink)
+      lead17([[u,.081,0],[u+.007,.113,-.009],[u-.055,.085,-.023],[u-.085,.011,-.045],[u-.161,.009,.052]],i===1?ivory:ink,.00228)
+     }else{
+      for(let s of [-1,1])B(u+.008*s,.034,.003,.002,.001,.011,iron,'paint',17*s)
+      B(u,.034,-.012,.004,.001,.01,iron)
+     }
+    }
+    B(-.095,.034,0,.018,.008,.022,'#b04f48','enamel')
+    lead17([[-.113,.013,0],[-.175,.008,-.01],[-.186,.009,.071],[-.241,.01,.054]],'#dbd7d1',.003)
+   })
+  }
+  function dossier17(x,z,a){
+   subframe(x,0,z,a,()=>{
+    deskAO(0,0,.272,.352,.752)
+    pad17(0,.017,0,.214,.304,.007,'#da9228')
+    pad17(.001,.025,-.001,.211,.302,.012,'#ece2cc')
+    pad17(0,.0313,0,.214,.304,.0011,'#e9a33c')
+    memo17(coverUV,0,.0322,0,.214,.304,0,-90)
+    B(-.106,.025,0,.002,.014,.304,'#e19526')
+   })
+  }
+  function coil17(x,z,light=true){
+   subframe(x,0,z,0,()=>{
+    const c=light?'#e5e3de':'#26272c'
+    deskAO(0,0,.233,.112,.296)
+    let q=[]
+    for(let j=0;j<=36;j++){
+     let t=j*.439
+     q.push([.076*cos(t)+.006*sin(t*.51),.0032+.0036*j/15,.046*sin(t)+.009*cos(t*1.33)])
+    }
+    lead17(q,c,.00187,45)
+    lead17([q[0],[.092,.003,-.05],[.127,.007,-.059],[.176,.026,-.04]],c,.002,8)
+    lead17([q[36],[-.098,.006,.009],[-.132,.007,.026],[-.157,.006,.018]],c,.002,7)
+    B(-.16,.005,.018,.023,.008,.013,c)
+    B(-.173,.006,.018,.011,.005,.009,tin,'metal')
+   })
+  }
+  function packet17(x,y,z,w,d,a,c){
+   subframe(x,y,z,a,()=>{
+    pad17(0,.007,0,w,d,.012,c,'polymer')
+    for(let s of [-1,1])B(s*w*.492,.004,0,.009,.002,d,c,'enamel',0,0,-46*s)
+    O(-w*.085,.014,-.001,w*.221,.0021,d*.32,'#f1d8b6','enamel')
+    B(w*.071,.016,0,.023,.002,.005,'#8a3c44','paint',8)
+   })
+  }
+  function satchel17(x,z,a){
+   subframe(x,0,z,a,()=>{
+    const cloth='#292a2f',fold='#404147',tape='#121315'
+    deskAO(0,0,.572,.468,.889)
+    put('flex17',0,.077,0,.424,.403,.124,cloth,'cloth',0,-90)
+    put('flex17',-.004,.149,-.018,.383,.349,.083,'#2b2d32','cloth',0,-87,-7)
+    for(let s of [-1,1]){
+     wire([[.183*s,.078,-.105],[.234*s,.057,-.146],[.257*s,.038,.053],[.221*s,.007,.17],[.147*s,.017,.208]],.018,fold,'cloth',12)
+     wire([[.119*s,.104,.127],[.133*s,.099,.179],[.184*s,.091,.168],[.206*s,.106,.102],[.217*s,.108,-.021],[.192*s,.122,-.154],[.109*s,.147,-.178]],.0064,tape,'mesh',15)
+     O(.173*s,.113,.01,.053,.05,.123,cloth,'mesh',-8*s)
+    }
+    slab17(.013,.086,.171,.251,.083,.062,'#2b2c2f','cloth',-6,14)
+    wire([[-.117,.033,.162],[-.079,.03,.213],[.009,.021,.243],[.102,.031,.197],[.136,.062,.146]],.012,'#191a1e','mesh',13)
+    for(let h of [.102,.125,.167]){
+     let f=h>.15?.86:1
+     wire([[-.179*f,h,-.162],[-.188*f,h-.011,-.09],[-.172*f,h-.015,.094],[-.124*f,h+.012,.153],[.016,h+.002,.167],[.137*f,h-.007,.147],[.181*f,h+.003,.119],[.193*f,h,-.026],[.161*f,h,-.154]],.0048,h===.102?'#52545e':tape,'mesh',22)
+    }
+    wire([[-.118,.182,.066],[-.096,.201,-.082],[.006,.201,-.129],[.107,.207,-.054],[.139,.193,.065],[.067,.191,.109],[-.061,.187,.097],[-.118,.182,.066]],.0032,tape,'mesh',18)
+    for(let j of [-1,1]){
+     thin17(-.16+.013*j,.151,.095,.011,.009,.026,tin,'metal',18*j)
+     lead17([[-.16+.013*j,.155,.087],[-.148+.018*j,.167,.12],[-.143+.022*j,.165,.142]],'#9e3d40',.003,7)
+    }
+    B(.063,.195,.075,.033,.004,.006,'#842e2b','cloth',-13)
+    put('rim',-.164,.122,.152,.019,.019,.018,'#8e9493','metal',-19,24)
+    for(let j=0;j<4;j++)O(-.163+j*.009,.139,.146+.011*j,.01,.011,.007,['#769191','#d3ac37','#6b9359','#cecdc6'][j],'polymer')
+    for(let j=0;j<2;j++)B(-.142+.014*j,.102,.179,.004,.048,.008,'#93887e','metal',21,17,-21+j*14)
+   })
+  }
+  function detailBench17(){
+   subframe(0,.75,2.613,0,()=>{
+    deskAO(6.598,0,11.994,.163,.485)
+    for(let [x,z] of [[2.589,.59],[3.453,.43],[6.347,.233],[9.76,.345],[10.55,.232]]){
+     pad17(x,.004,z,.159,.091,.007,'#d6cec0','cloth',-3)
+     thin17(x-.013,.015,z,.105,.011,.065,'#272831','polymer',9)
+    }
+    // The white workstation at the wall end.
+    hub17(3.326,.376,7,1)
+    hub17(2.684,.187,79,1)
+    coil17(2.717,.541,true)
+    B(2.728,.011,.599,.151,.012,.027,'#f2efec','polymer',-14)
+    pad17(3.516,.012,.201,.112,.179,.022,'#4d6a9b','paint',-8)
+    tube(3.441,.014,.473,3.566,.007,.53,.004,'#5fa5dc','polymer')
+    for(let q of [[3.571,.096],[4.041,.161],[4.729,.173],[5.608,.119],[7.919,.354],[9.381,.318],[10.051,.147]]){
+     let [x,z]=q
+     lead17([[x-.115,.003,z],[x-.064,.07,z-.065],[x+.012,.067,z+.014],[x+.072,.009,z+.067],[x+.112,.028,z-.027],[x+.058,.013,z-.05]],ink,.00331,18)
+    }
+    // Desk mat, adapter, a pinched loop of white charge cable, power brick.
+    for(let j=0;j<23;j++){
+     let x=4.213+.057*cos(j)*sin(j*.31),z=.5+.141*cos(j*.77)
+     O(x,.0061,z,.0023+.002*cos(j),.00049,.0024,'#ccbf92')
+    }
+    for(let i of [0,1])O(4.196+.401*i,.0062,.544-.149*i,.024,.00068,.022,i?'#779cbb':'#bd966a')
+    for(let [x,z,a] of [[4.028,.336,9],[4.831,.164,-8],[5.316,.522,8]]){
+     pad17(x,.022,z,.127,.064,.037,'#222325','polymer',a)
+     deskAO(x,z,.18,.103,.65)
+    }
+    satchel17(4.818,.506,-11)
+    pad17(4.608,.037,.686,.146,.053,.031,'#282a2f','mesh',12)
+    lead17([[4.551,.111,.629],[4.52,.078,.655],[4.523,.027,.683],[4.622,-.051,.732],[4.678,-.033,.756],[4.714,.025,.629]],ink,.008,16)
+    lead17([[4.91,.124,.659],[5.013,.048,.698],[5.087,.024,.733],[5.16,.008,.601]],ink,.009,13)
+    for(let k=0;k<4;k++){
+     let x=5.732+.036*k
+     lead17([[x,.222,.225],[x-.052,.127,.154],[x-.008,.052,.163],[x+.04,.024,.316],[x-.033,.022,.353],[x-.139,.024,.334],[x-.16,.033,.284]],k===3?'#737780':ink,.00261,19)
+    }
+    coil17(5.14,.617)
+    lead17([[5.183,.029,.552],[5.22,.047,.548],[5.25,.027,.529],[5.255,.013,.584]],'#e6e3d8',.0025,7)
+    // File envelope against the spine. No personal name plates or photographed print.
+    thin17(5.587,.159,.049,.223,.263,.019,'#d9c481','cloth',6,8)
+    B(5.587,.259,.052,.221,.029,.004,'#c3ae78','paint',6,8)
+    label('资 料 袋',5.583,.221,.074,.113,.028,'#4a3f31',6,'',600,'KaiTi')
+    hub17(5.788,.122,9,2)
+    pad17(6.381,.011,.243,.19,.077,.018,'#c49d6a','oak',-7)
+    packet17(6.389,.021,.242,.133,.057,-9,'#e3c598')
+    pad17(6.467,.012,.376,.098,.143,.014,'#223657','paint',8)
+    travel17(6.442,.486,true)
+    // Documents and cans, then the long wooden display riser.
+    for(let j=0;j<3;j++){
+     pad17(6.696+j*.017,.009+.014*j,.582-j*.006,.216,.247,.015,['#735942','#e0d5ad','#eeeedf'][j],'paint',j*6-3)
+    }
+    thin17(6.963,.079,.355,.091,.157,.066,'#e6a346','paint',-9)
+    B(6.963,.087,.392,.083,.083,.005,'#29325d','paint',-9)
+    memo17(assetUV,6.972,.091,.398,.046,.03,-9)
+    pad17(6.955,.16,.352,.084,.062,.004,'#fac770','paint',-9)
+    bottle(6.785,0,.365,'#d8af49')
+    deskAO(7.376,.223,.975,.38,.617)
+    pad17(7.367,.087,.208,.802,.286,.021,'#55372a','oak')
+    for(let s of [-1,1])B(7.366+.387*s,.05,.214,.021,.091,.267,'#42271c','oak')
+    for(let [x,c] of [[7.063,'#a9911a'],[7.151,'#465144']]){
+     thin17(x,.038,.339,.079,.076,.068,c,'polymer',4)
+     pad17(x,.078,.337,.081,.072,.009,'#bfaf60','polymer',5)
+     B(x,.041,.375,.036,.023,.003,ice,'paint',4)
+    }
+    C(7.219,.034,.368,.02,.066,'#f8f7f1','polymer')
+    C(7.219,.07,.368,.016,.012,'#f2efe9')
+    C(7.219,.082,.368,.021,.015,'#faf9f3','fluted')
+    for(let i=0;i<5;i++)packet17(7.285+i*.05,.002+i*.01,.331+.013*(i%3),.121,.078,24-i*12,['#b75567','#cb6a37','#ef9731','#c25894','#234399'][i])
+    for(let i=0;i<8;i++)O(7.581+.011*i,.024+.008*cos(i),.353+.012*sin(i*4),.011,.007,.012,['#bc8d1d','#587aaf','#ceb7c9','#8b539a'][i%4],'metal')
+    packet17(7.67,.057,.281,.116,.088,3,'#4266a7')
+    thin17(7.686,.12,.293,.119,.039,.087,'#f5f0ed','paint',-6)
+    pad17(7.684,.14,.299,.081,.077,.002,'#629dd0','paint',-6)
+    // The top edge of the booklet overlaps the keyboard, the fore-edge lies on the desk.
+    dossier17(7.164,.561,-9)
+    travel17(7.469,.639)
+    // A few loose slips, USB sticks and foil wrappers on the timber ledge.
+    pad17(7.085,.099,.236,.181,.128,.002,'#9c7838','paint',-7)
+    pad17(7.131,.102,.211,.118,.095,.003,'#e7ca76','paint',15)
+    for(let j=0;j<3;j++)packet17(7.536+.039*j,.105+.009*j,.31-.013*j,.066,.043,31-j*11,['#2a56a1','#8c2d64','#b8872f'][j])
+    pad17(7.632,.11,.145,.087,.064,.005,'#d0d896','paint',-11)
+    pad17(7.053,.106,.201,.052,.021,.008,'#194257','polymer',-22)
+    memo17(assetUV,7.671,.141,.297,.063,.042,-5,-90)
+    for(let i=0;i<3;i++)O(7.614+.022*i,.133,.349,.012,.007,.009,['#284ea8','#a0842c','#6e548e'][i],'polymer')
+    // Trailing cables enter the underside of the display rather than ending in space.
+    lead17([[7.635,.233,.201],[7.649,.166,.111],[7.735,.119,.072],[7.806,.087,.038],[7.873,.04,.127],[7.928,.016,.301]],'#1b1d1e',.0031,16)
+    lead17([[7.73,.031,.27],[7.654,.062,.302],[7.588,.042,.333],[7.516,.02,.361],[7.511,.011,.426]],'#272529',.003,14)
+    for(let x of [7.197,7.26,7.441]){
+     let z=.234+.097*sin(13*x)
+     pad17(x,.105,z,.098,.026,.013,'#23262e','polymer',-8)
+    }
+    tube(8.042,.006,.343,8.184,.006,.523,.004,'#9c3d47','enamel')
+    tube(8.075,.006,.385,8.173,.006,.51,.005,'#f3c7ba','enamel')
+    hub17(8.146,.134,2,2)
+    coil17(8.311,.373,false)
+    B(8.232,.288,.027,.12,.072,.009,'#edede8')
+    label('E4006',8.232,.288,.032,.084,.019,'#525659')
+    for(let j=0;j<4;j++)B(9.242+.026*j,.103,.134,.023,.184,.179,['#b66063','#71928a','#ccc4a1','#9a7a58'][j],'cloth',0,0,-j*2)
+    for(let j=0;j<3;j++)packet17(9.296+.021*j,.121+j*.022,.237,.113,.074,-6+j*6,['#a35962','#e2ab4a','#bb8384'][j])
+    hub17(9.549,.424,13,2)
+    coil17(9.517,.226,false)
+    pad17(9.388,.016,.508,.172,.071,.032,'#a02d61','polymer',-4)
+    cup(9.507,.002,.585,dry,1.171)
+    bottle(10.442,0,.105,'#477268')
+    cup(10.585,.006,.582,'#d1c5af')
+    bunch(10.661,0,.219,.76)
+    for(let j=0;j<8;j++){
+     let x=2.761+j*1.086
+     lead17([[x,.007,-.071],[x+.091,.026,-.216],[x+.018,.009,-.299],[x+.167,.008,-.351],[x+.23,.008,-.242]],j%3?ink:dry,.0025,12)
+    }
+   })
+  }
+
+  // Curved two-sided fabric, a floating headrest and an independent moulded frame.
+  function sculpt17(name,nx,ny,at){
+   let p=[],uv=[],index=[]
+   for(let face=0;face<=1;face++){
+    let o=p.length/3
+    for(let i=0;i<=ny;i++)for(let j=0;j<=nx;j++){
+     let u=j/nx,v=i/ny,P=at(u*2-1,v)
+     p.push(...P);uv.push(u,v)
+     if(i===ny||j===nx)continue
+     let a=o+i*(nx+1)+j,b=a+1,c=a+nx+1,d=c+1
+     if(face)index.push(a,c,b,b,c,d)
+     else index.push(a,b,c,b,d,c)
+    }
+   }
+   let geo=new T.BufferGeometry()
+   geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
+   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(index);geo.computeVertexNormals()
+   shapes[name]=geo
+  }
+  function lumbar17(k,t){
+   const q=.145+.093*Math.pow(Math.max(.0,sin(pi*t)),.37)+.027*t
+   return [k*q,.513+.535*t+.019*k*k*(1.-2*t),-.25-.092*t+.064*k*k+.043*sin(t*pi*1.77)]
+  }
+  function neck17(k,t){
+   let s=sin(t*pi)
+   return [k*(.114+.068*Math.pow(max(0,s),.44)),1.089+.192*t+k*k*(.014-.033*t),-.327+.053*k*k-.028*sin(t*pi*1.19)]
+  }
+  function seat17(k,t){
+   let u=k*(.147+.105*Math.pow(max(0,sin(pi*t)),.32))
+   return [u,.477+.017*k*k+.012*cos(t*pi*2)-.023*Math.pow(t,6),.235-.488*t]
+  }
+  sculpt17('meshBack17',18,14,lumbar17);sculpt17('meshNeck17',14,9,neck17);sculpt17('meshSeat17',14,10,seat17)
+  shapes.cast17=new T.CylinderGeometry(1,1,1,11)
+  function seatEdge17(at,r,c){
+   for(let k of [-1,1]){
+    let q=[]
+    for(let i=0;i<=9;i++)q.push(at(k,i/9))
+    wire(q,r,c,'polymer',10)
+   }
+   for(let t of [0,1])wire([-1,-.5,0,.5,1].map(k=>at(k,t)),r,c,'polymer',6)
+  }
+  function taskSeat17(x,z,a,tallSeat=false,jacket=false){
+   const skin='#1e2024',rim='#17191f'
+   subframe(x,0,z,a,()=>{
+    floorAO(0,-.041,.915,.81,.491)
+    C(0,.192,0,.043,.161,skin,'polymer')
+    C(0,.311,0,.025,.126,tin,'metal')
+    C(0,.364,0,.043,.068,rim,'polymer')
+    C(0,.141,0,.064,.058,rim,'polymer')
+    for(let j=0;j<5;j++)subframe(0,0,0,14+72*j,()=>{
+     tube(0,.148,0,.217,.119,0,.041,skin,'polymer',true)
+     tube(.199,.118,0,.307,.074,0,.036,rim,'polymer',true)
+     C(.302,.073,0,.023,.058,skin)
+     for(let s of [-1,1]){
+      put('cast17',.319,.032,s*.017,.032,.021,.032,'#131418','polymer',0,90)
+      put('cast17',.319,.032,s*.029,.022,.005,.022,'#222326','polymer',0,90)
+     }
+     floorAO(.314,0,.108,.084,.856)
+    })
+    put('flex17',0,.416,.002,.471,.478,.057,rim,'polymer',0,-90)
+    put('flex17',0,.456,0,.489,.474,.058,'#23252a','mesh',0,-90)
+    put('meshSeat17',0,.008,0,1,1,1,'#292b30','netting',0,0,0,null,[0,0,1,1])
+    put('meshBack17',0,0,0,1,1,1,tallSeat?'#45464b':'#34363c','netting',0,0,0,null,[0,0,1,1])
+    seatEdge17(lumbar17,.0135,rim)
+    thin17(0,.39,-.022,.196,.065,.253,rim,'polymer')
+    tube(.079,.398,-.061,.199,.364,.082,.007,ink,'metal')
+    slab17(.201,.36,.085,.057,.021,.042,skin,'polymer')
+    for(let s of [-1,1]){
+     wire([[.09*s,.413,-.071],[.169*s,.423,-.253],[.16*s,.535,-.278],[.192*s,.683,-.257],[.232*s,.824,-.253],[.231*s,.941,-.315],[.194*s,1.02,-.337]],.0165,skin,'polymer',14)
+     wire([[.15*s,.426,-.008],[.252*s,.453,-.011],[.269*s,.51,-.019],[.269*s,.644,-.036]],.019,skin,'polymer',9)
+     B(.267*s,.575,-.028,.036,.103,.057,rim,'polymer',0,-6)
+     slab17(.263*s,.669,-.014,.072,.257,.035,'#292b30','polymer',0,-89)
+     slab17(.264*s,.653,-.012,.055,.201,.021,rim,'polymer',0,-89)
+    }
+    wire([[-.181,.59,-.25],[-.096,.695,-.341],[0,.693,-.364],[.096,.695,-.341],[.181,.59,-.25]],.022,rim,'polymer',12)
+    wire([[-.223,.86,-.271],[-.117,.803,-.382],[0,.789,-.401],[.117,.803,-.382],[.223,.86,-.271]],.016,skin,'polymer',13)
+    if(tallSeat){
+     B(0,1.018,-.394,.054,.265,.032,skin,'polymer',0,-11)
+     slab17(0,.986,-.404,.072,.154,.049,rim,'polymer',0,-11)
+     put('meshNeck17',0,0,0,1,1,1,'#44454b','netting',0,0,0,null,[0,0,1,1])
+     seatEdge17(neck17,.012,skin)
+     wire([[-.157,1.155,-.297],[-.116,1.114,-.389],[.004,1.104,-.42],[.116,1.114,-.389],[.157,1.155,-.297]],.013,skin,'polymer',11)
+    }
+    if(jacket)parka17()
+   })
+   blockAt(x,z,.517,.479)
+  }
+  // A quilted winter coat draped over a chair, sleeve falling past the arm.
+  function parka17(){
+   // The backing joins the quilted sections so the garment folds over the shoulder.
+   put('flex17',-.005,.805,-.294,.555,.613,.215,'#262830','mesh',-6,-14,-3)
+   wire([[-.16,1.01,-.253],[-.227,.93,-.139],[-.27,.768,-.043],[-.297,.548,-.021],[-.308,.388,.073]],.079,'#24272d','mesh',18)
+   const coal=['#27282e','#20232a','#31343c','#23262d']
+   for(let j=0;j<7;j++){
+    let y=.537+.083*j,dy=.023*cos(j*2)
+    O(.003+dy,y,-.224-.027*j,.26+.013*sin(j*2),.068,.103,coal[j%4],'polymer',3*sin(j),5*cos(j*3))
+    O(.06,y,-.263-.037*j,.234,.063,.103,coal[(j+1)%4],'polymer',-2,j)
+    O(-.24-.015*j,.976-.102*j,-.248+.046*j,.082,.097,.086,coal[(j+2)%4],'polymer',5,13)
+   }
+   O(-.323,.302,.052,.066,.094,.075,'#1a1e22','cloth',15,20)
+   for(let j=0;j<4;j++)O(-.156+j*.111,.531,.017+.051*sin(j),.11,.065,.21,coal[j],'polymer',17*cos(j))
+   wire([[-.042,1.074,-.236],[-.057,.917,-.226],[-.016,.72,-.156],[.043,.552,-.117],[.074,.597,.187]],.005,ink,'metal',17)
+   O(.031,1.059,-.352,.211,.088,.154,'#25292e','mesh')
+  }
+  function labSeats17(){
+   for(let p of [[3.346,3.573,202],[4.869,3.539,165],[7.579,3.523,215,true],[8.833,3.644,159],[10.386,3.648,134,false,true]])taskSeat17(...p)
+   for(let p of [[3.324,1.52,-12],[4.399,1.536,21],[5.926,1.484,-5],[7.534,1.475,17],[8.594,1.581,-4],[10.211,1.542,11]]){
+    chair(...p,2);floorAO(p[0],p[1],.902,.886,.625)
+   }
+  }
+
+  function cabinetEnds17(){
+   // Cabinet at the refrigerator end. The front is open between the cyan rails
+   // so the patch leads have visible parallax when walking past the door.
+   subframe(0,0,0,-90,()=>{
+    subframe(-4.564,0,.389,3,()=>{
+     floorAO(0,0,1.01,.931,.796)
+     thin17(0,.625,-.052,.728,1.167,.56,'#191b20','polymer')
+     B(0,.645,.234,.615,1.038,.019,'#0f1114')
+     for(let h of [.061,1.197])B(0,h,0,.778,.079,.728,'#24262a','polymer')
+     for(let s of [-1,1]){
+      B(.351*s,.631,.308,.067,1.173,.12,'#171b1f','polymer')
+      B(.314*s,.641,.368,.014,1.054,.008,'#548da2','enamel')
+      B(.331*s,.623,.37,.014,.202,.01,s===-1?'#26272a':'#676b70','polymer')
+      for(let i=0;i<27;i++)B(.302*s,.144+i*.037,.302,.009,.013,.013,'#424850')
+     }
+     for(let k=0;k<11;k++){
+      const y=.186+k*.077
+      B(0,y,.268,.581,.072,.063,k>7?'#515458':k%2?'#28292c':'#181a1e','fluted')
+      B(0,y+.024,.312,.581,.006,.024,'#777779','metal')
+      for(let i=0;i<13;i++){
+       const x=-.244+.04*i
+       B(x,y+.004,.303,.027,.017,.017,k>7?'#1a1c20':'#844221')
+       if(k>0&&k<7){
+        let z=.329+.009*sin(i*1.35+k*7.1),c=['#ae5e2c','#d07435','#92552b','#d58547'][i%4]
+        lead17([[x,y+.002,.311],[x-.004,y-.006,z],[x-.034,y-.036,z+.008],[x-.024,y-.066,.311]],c,.0047,5)
+       }else if(k>7&&i%5===0)B(x+.005,y+.014,.313,.006,.004,.002,'#89b678','lit')
+      }
+     }
+     for(let y of [1.014,1.066])lead17([[-.248,y,.278],[-.198,y-.021,.336],[.114,y-.027,.337],[.276,y+.028,.309]],y>1.02?'#b9c8b5':'#758465',.0054,9)
+     for(let j=0;j<3;j++){
+      lead17([[-.346,.118,-.121],[-.469,.083,.048],[-.432,.442,.066],[-.401,.809,.019],[-.38,.974,-.052]],j%2?'#42677a':'#24272b',.007,11)
+     }
+     subframe(.047,1.237,0,-2,()=>{
+      monitor17(.027,-.013,6,{w:.407,h:.421,y:.298,base:1,brand:'',leads:false})
+      cup(-.207,.004,.057,'#356859',1.024)
+      lead17([[.071,.155,-.079],[-.041,.03,-.076],[-.248,.015,-.297],[-.32,-.235,-.375]],ink,.005)
+     })
+    })
+    // Folded tripod and cable basket.
+    subframe(-5.296,0,.375,-9,()=>{
+     floorAO(0,0,.817,.708,.631)
+     C(0,.194,-.099,.147,.36,'#34363b','polymer')
+     C(0,.379,-.099,.161,.032,'#426782','polymer')
+     for(let j=0;j<3;j++){
+      let a=j*pi*2/3
+      tube(.171*cos(a),.037,.192+.166*sin(a),.035*cos(a),.739,.122,.018,'#8f9497','metal')
+      tube(.172*cos(a),.008,.193+.165*sin(a),.14*cos(a),.158,.174+.141*sin(a),.023,ink,'polymer')
+     }
+     C(0,.762,.114,.05,.093,ink)
+     B(-.011,.829,.12,.143,.069,.063,'#171b21','polymer')
+     lead17([[.112,.63,.164],[-.076,.62,.206],[-.176,.367,.209],[.097,.271,.241],[.193,.448,.221],[.112,.63,.164]],ink,.008,19)
+    })
+    subframe(-3.949,0,.352,-17,()=>{
+     floorAO(0,0,.65,.791,.703)
+     C(0,.946,0,.026,1.841,'#884b32','oak')
+     C(0,.031,0,.206,.045,'#673424','oak')
+     for(let i=0;i<5;i++){
+      const a=i*2.27,d=.188
+      tube(0,1.512-i*.11,0,d*cos(a),1.72-i*.11,d*sin(a),.017,'#915337','oak')
+      O(d*cos(a),1.72-i*.11,d*sin(a),.023,.023,.023,'#8f4c2b','oak')
+     }
+     O(.041,1.488,.113,.148,.119,.08,'#5f1f2d','cloth',-17,7)
+     for(let j=0;j<7;j++){
+      const x=.048+(j-3)*.039,z=.156+.042*cos(3*j)
+      O(x,.973,z,.071,.641+.025*sin(j*4),.064,['#611f2f','#72253b','#4c1927','#802c39'][j%4],'cloth',0,-4+j*.63)
+     }
+     wire([[.134,1.567,.166],[.027,1.467,.238],[.061,1.133,.226],[.144,.809,.247],[.169,.488,.201]],.018,'#8a3842','cloth',16)
+    })
+    // Brushed satin faces with slim dark seams, small control strip and corner sticker.
+    for(let [y,h] of [[1.442,.839],[.806,.382],[.306,.573]]){
+     thin17(-3.272,y,.636,.676,h,.026,'#ccc2b2','enamel')
+     B(-3.272,y-h/2+.011,.651,.644,.009,.004,'#bbafa2','polymer')
+    }
+    thin17(-3.272,1.607,.653,.036,.228,.009,'#b9b3a8','metal')
+    B(-3.281,1.617,.659,.009,.166,.002,'#f4f1e9','enamel')
+    memo17(powerUV,-3.032,1.777,.652,.084,.061)
+    B(-3.126,1.512,.652,.111,.041,.006,'#8d9895')
+    B(-3.151,1.512,.656,.044,.034,.004,'#2c637d')
+    floorAO(-3.276,.349,.972,.98,.687)
+    // Stationery and a dark laptop by the magnetic board.
+    thin17(.249,.771,.372,.763,.044,.513,'#a89884','oak')
+    B(.232,.406,.292,.459,.733,.347,'#b8ae9e','oak')
+    pad17(.279,.812,.343,.368,.226,.042,'#323747','polymer',-6)
+    thin17(.279,.943,.204,.362,.217,.018,'#30384c','polymer',-6,-8)
+    B(.282,.932,.218,.058,.017,.014,'#dad49e')
+    floorAO(.192,.249,.968,.829,.499)
+   })
+   for(let p of [[.392,4.669,.773,.789],[.411,5.317,.763,.51],[.326,3.934,.55,.498],[.385,-.232,.555,.823]])blockAt(...p)
+   // Low multi-function printer with raised document feed and paper drawer.
+   subframe(1.837,0,1.983,9,()=>{
+    floorAO(0,0,.963,.989,.633)
+    for(let y of [.123,.311,.499]){
+     thin17(0,y,.326,.521,.172,.047,'#2e3033','polymer')
+     B(0,y+.038,.352,.224,.019,.015,'#16171c')
+    }
+    B(0,.768,.063,.545,.082,.428,'#252628','polymer')
+    B(0,.798,.28,.492,.052,.033,'#111214')
+    pad17(0,.828,-.048,.603,.421,.036,'#48494b','polymer')
+    thin17(.018,.876,-.065,.473,.075,.267,ink,'polymer')
+    pad17(.048,.921,-.124,.291,.181,.008,'#d7d7d2','paint',-4,9)
+    pad17(.047,.945,-.065,.308,.193,.018,'#202224','polymer',0,6)
+    B(-.129,.836,.24,.142,.055,.027,'#25272f','polymer',0,-19)
+    B(-.129,.839,.259,.094,.033,.005,'#7ea4bd','enamel',0,-19)
+   })
+   whiteShelf17()
+  }
+  function whiteShelf17(){
+   // The blank return wall is lined with off-white double doors. Keep the
+   // walkway between the door pulls and the chair backs free.
+   for(let j=0;j<8;j++){
+    const x=1.668+j*.962
+    B(x,.059,5.686,.939,.112,.301,'#868681')
+    B(x,.991,5.688,.958,1.784,.369,dry,'enamel')
+    for(let s of [-1,1]){
+     thin17(x+.238*s,.986,5.486,.472,1.743,.027,'#e7e7df','enamel')
+     B(x+.041*s,.962,5.463,.016,.162,.016,'#959695','metal')
+     for(let y of [.895,1.031])B(x+.041*s,y,5.479,.016,.011,.028,tin,'metal')
+    }
+    floorAO(x,5.64,1.468,.654,.511)
+    blockAt(x,5.687,.966,.417)
+   }
+   // Window end. Open shelf, taped cartons, loose clothing and another screen.
+   subframe(12.369,0,3.636,90,()=>{
+    const white='#f2f1eb'
+    for(let [k,y] of [[0,.062],[1,.636],[2,1.198]])B(0,y,0,2.051,.044,.483,white,'enamel')
+    for(let u of [-1.004,0,1.004])B(u,.606,-.013,.041,1.173,.453,white,'enamel')
+    B(0,.633,-.237,2.041,1.069,.024,'#bec2bf')
+    for(let j=0;j<3;j++)subframe(-.617+.61*j,0,.126+(j%2)*.179,-5+9*j,()=>{
+     const y=j===0?.088:.003,w=.542,h=.428-j*.023
+     thin17(0,y+h*.5,.093,w,h,.411,['#ab9066','#baa077','#a68256'][j])
+     B(0,y+h,.09,w*.978,.006,.388,'#c4a577')
+     for(let d of [-1,1])B(.107*d,y+h+.001,.087,.129,.003,.416,'#b99b68','paint',0,0,d*1.5)
+     B(0,y+h+.005,.086,.064,.003,.411,'#d4be96','enamel')
+     B(0,y+h-.056,.299,.064,.113,.002,'#c9af82')
+     if(j!==1)memo17(assetUV,-.131,y+.159,.301,.194,.081)
+     floorAO(0,0,.766,.951,.715)
+    })
+    for(let i=0;i<6;i++){
+     let x=-.691+.082*i,y=.716+.016*(i%3)
+     O(x,y,.015,.201,.095,.147,['#60646b','#2d2f34','#303338','#4b494b','#d28f37','#efa426'][i],'mesh',18*sin(i),17*cos(i))
+    }
+    wire([[-.298,.838,.133],[-.412,.93,.081],[-.628,.863,.183],[-.713,.763,.228],[-.709,.682,.318]],.051,'#35393c','mesh',14)
+    for(let u of [.264,.564,.777])pile(u,.667,.018,Math.round(u*10))
+    subframe(0,1.221,0,0,()=>{
+     monitor17(-.675,.033,-4,{w:.532,y:.34,base:1,brand:'',leads:false})
+     pad17(-.11,.015,.139,.227,.036,.025,'#384da9','polymer',-13)
+     put('flex17',.414,.1,.01,.514,.309,.318,'#533630','cloth',11,0,-7)
+     wire([[.242,.096,.17],[.282,.256,.044],[.459,.282,.006],[.593,.093,.156],[.473,.046,.207],[.262,.014,.212]],.024,'#242428','mesh',19)
+     lead17([[-.05,.031,.106],[-.073,.008,.275],[-.063,-.107,.261],[-.041,-.197,.269]],ink,.0032,12)
+    })
+    floorAO(0,0,2.855,1.214,.731)
+   })
+   blockAt(12.195,3.622,1.002,2.056)
+   // Loose belongings on the cabinet top replace the simple coloured pile.
+   subframe(0,Hcab,0,0,()=>{
+    for(let j=0;j<3;j++)bottle(7.848+.208*j,.003,-.174,j===1?'#cc4d40':'#98b39e')
+    slab17(9.104,.061,-.05,.383,.203,.112,'#52433e','cloth',2,-85)
+    slab17(9.101,.121,-.079,.352,.198,.048,'#6a5750','mesh',1,-83)
+    for(let s of [-1,1])wire([[9.095+s*.123,.096,-.025],[9.103+s*.167,.035,.048],[9.105+.147*s,-.164,.081],[9.098+.143*s,-.257,.064]],.009,'#423833','cloth',10)
+    B(10.402,.209,-.015,.14,.413,.154,'#744031','oak')
+    C(10.402,.426,-.008,.073,.04,'#826149','enamel')
+    bunch(10.671,.006,-.18,.821,1)
+   })
+   for(let [x,c] of [[10.419,'#c4d585'],[11.14,'#afae91'],[11.409,'#f5eddb']])B(x,.916,-.091,.12,.2,.181,c,'paint',2,0,5)
+  }
+
+
+  function fridgeBench17(){
+   const front=(x,build)=>subframe(x,.75,2.613,0,build)
+   const rear=(x,build)=>subframe(x,.75,2.613,180,build)
+   // White keyboard, then a dark desk mat and a soft bag.
+   front(3.084,()=>{
+    monitor17(-.069,.237,-9,{w:.59,y:.383,base:2,brand:'AOC'})
+    keys17(-.035,.533,3,true,false,true);mouse17(.22,.509,13)
+    lead17([[-.04,.019,.469],[-.05,.012,.373],[-.001,.008,.252],[.116,.01,.177],[.221,.015,.064]])
+    bottle(-.514,.001,.213,'#95adc9')
+   })
+   front(4.478,()=>{
+    monitor17(.039,.218,6,{w:.668,y:.399,base:1,brand:'DELL'})
+    pad17(.073,.0029,.461,.841,.42,.005,'#343446','cloth',2)
+    deskAO(0,.45,.976,.49,.318)
+    keys17(-.067,.49,-3,false,false,true,.005)
+    mouse17(.218,.472,3,ink,grey,.006)
+    bunch(-.499,.003,.171,.647,2)
+   })
+   // Wide two-page display and a tilted, closed notebook to the left.
+   front(5.994,()=>{
+    monitor17(0,.228,-2,{w:.724,h:.412,y:.412,brand:'AOC',mode:1})
+    keys17(-.003,.454,-3,false,true)
+    mouse17(.363,.524,6,'#27282e','#2663a7')
+    laptop17(-.525,.336,-17,.128,true)
+    lead17([[-.021,.016,.415],[-.052,.019,.347],[-.019,.019,.303],[-.076,.032,.204],[-.312,.011,.206],[-.411,.019,.236]])
+    lead17([[-.179,.201,.172],[-.194,.054,.176],[-.119,.029,.309],[-.201,.016,.354],[-.262,.012,.239],[-.145,.012,.106],[-.179,.014,.027]],ink,.0031,22)
+    lead17([[.353,.02,.473],[.322,.007,.378],[.372,.022,.274],[.306,.014,.235],[.127,.031,.241],[.046,.026,.118]])
+   })
+   front(7.36,()=>{
+    monitor17(.039,.263,2,{w:.712,y:.323,u:.098,brand:'AOC',base:1})
+    keys17(-.029,.482,0,false,false,true)
+    slab17(.489,.0022,.516,.254,.268,.004,'#1e1e24','cloth',0,-90)
+    deskAO(.49,.527,.323,.36,.401)
+    mouse17(.49,.491,8,ivory,grey,.005)
+    laptop17(.558,.231,7,.097,false)
+    lead17([[.481,.023,.443],[.442,.011,.397],[.576,.009,.368],[.623,.009,.435],[.689,.012,.405],[.668,.02,.317],[.731,.011,.193]],ink,.0022,23)
+    lead17([[.013,.121,.176],[.16,.014,.118],[.403,.009,.091],[.483,.021,.017],[.754,.009,.141]])
+   })
+   // The next screen is angled back into its own workstation. The person at the
+   // adjacent desk sees its vented back and the label on its right-hand side.
+   front(8.771,()=>{
+    monitor17(-.274,.345,-71,{w:.608,y:.332,brand:'MSI',base:1,mode:0})
+    keys17(.098,.508,-7,false,false,true)
+    mouse17(.409,.501,-15,'#35383c','#27292c')
+    pile(.462,.001,.196,2)
+    bunch(-.532,.001,.08,.656,2)
+   })
+   front(10.076,()=>{
+    monitor17(-.188,.193,6,{w:.61,y:.403,base:2,brand:'PHILIPS'})
+    monitor17(.257,.25,51,{w:.27,h:.464,y:.371,base:1,brand:'AOC',mode:1})
+    pad17(-.048,.003,.511,.639,.286,.005,'#26242c','cloth')
+    keys17(-.146,.534,1,true,false,true,.005)
+    mouse17(.129,.511,-2,ice,'#929698',.006)
+    pile(.475,.002,.416,3)
+   })
+   for(let [j,x] of [3.097,4.496,5.895,7.293,8.692,10.091].entries()){
+    rear(x,()=>{
+     monitor17([.144,-.091,.067,-.095,-.03,.167][j],.162,[7,-8,2,-9,3,-8][j],{w:[.63,.604,.652,.715,.596,.672][j],y:[.384,.412,.392,.419,.385,.421][j],brand:['DELL','AOC','AOC','MSI','AOC','DELL'][j],base:j%3,mode:j===1?1:0})
+     keys17(.041,.505,2*j-6,j%5===0,false,true)
+     mouse17(.338,.513,2-j*4,j%2?ice:shell17,grey)
+     if(j%2===0)cup(-.5,.002,.43,ivory)
+     if(j===5||j===3)pile(-.49,.001,.214,j)
+     if(j===2)bottle(.471,0,.225)
+     if(j===4)bunch(.518,0,.196,.761)
+    })
+    for(let s of [-1,1]){
+     const dx=(.474+.029*(j%3))*s*(j===2?-1:1),v=2.613+s*.29
+     if((j+s+3)%3===0){
+      B(x+dx,.315,v,.311,.528,.457,'#b7b9b8','enamel')
+      for(let k=0;k<3;k++){
+       B(x+dx,.143+.171*k,v+.24*s,.306,.163,.025,'#d5d3cf','enamel')
+       B(x+dx,.187+.171*k,v+.253*s,.081,.014,.011,'#313235')
+      }
+     }else {
+      thin17(x+dx,.287,v,.201,.506,.42,'#23262b','polymer')
+      B(x+dx,.274,v+.213*s,.182,.445,.011,'#303338','fluted')
+      for(let n of [0,1])B(x+dx,.439+.032*n,v+.221*s,.141,.017,.009,plastic17)
+      B(x+dx+.066,.392,v+.222*s,.006,.006,.006,'#5d97af',j===2?'lit':'enamel')
+     }
+     floorAO(x+dx,v,.41,.624,.62)
+    }
+   }
+   detailBench17()
+   labSeats17()
+  }
+
   // West wall, photographed over the silver fridge, low sideboard and pin board.
   subframe(0,0,0,-90,()=>{
    // Local +Z points into the lab. X now runs towards the back.
@@ -1000,9 +1828,6 @@ function carrel17(info){
     B(-3.272,y,.607,.679,m,.047,'#9e9686','enamel')
     B(-3.272,y-.503*m,.598,.642,.013,.049,'#363738')
    }
-   imageLab('labSteel',-3.272,1.447,.637,.657,.816)
-   B(-3.398,1.577,.645,.061,.207,.011,'#363b3c','glass')
-   B(-3.213,1.523,.644,.131,.047,.009,'#53676c')
    B(-1.728,.434,.218,2.29,.822,.44,'#b9ad95','oak')
    B(-1.728,.862,.224,2.32,.036,.492,'#e0d6ba','oak')
    for(let j=0;j<4;j++){
@@ -1151,9 +1976,9 @@ function carrel17(info){
   for(let [row,z] of [2.613,-1.944,-6.354,-10.764].entries()){
    let stretch=1.399,x0=xStart+.02
    const span=6*stretch,cx=x0+span/2
-   B(cx,.726,z,span,.048,1.389,'#e2e0d8','enamel')
+   B(cx,.726,z,span,.048,1.389,row===0?'#faf9ef':'#e2e0d8',row===0?'workSurface':'enamel')
    B(cx,.411,z,.088,.683,1.238,grey)
-   B(cx,row===0?.915:.928,z,span-.013,row===0?.341:.367,.036,'#a7a8a6','cloth')
+   B(cx,row===0?.915:.928,z,span-.013,row===0?.341:.367,.036,row===0?'#858785':'#a7a8a6','cloth')
    B(cx,row===0?1.098:1.123,z,span,.022,.047,trim,'metal')
    blockAt(cx,z,span,1.391)
    for(let i=0;i<=6;i++){
@@ -1165,6 +1990,14 @@ function carrel17(info){
      // Open worktop between neighbouring seats. No upright dividers across the row.
     }
     if(i===6)continue
+    if(row===0){
+     if(i===0){
+      fridgeBench17()
+      // Preserve the chair locations in the other rows.
+      for(let j=0;j<42;j++)rng()
+     }
+     continue
+    }
     for(let s of [1,-1]){
      let k=12*row+2*i+(s===-1?1:0),u=x+stretch*.5
      let paired=k%3===0||k===13||k===4||k===2
@@ -1205,6 +2038,7 @@ function carrel17(info){
   B(1.811,.765,1.939,.541,.048,.454,iron)
   B(1.824,.795,1.931,.459,.013,.393,'#242326')
   blockAt(1.836,1.979,.603,.648)
+  cabinetEnds17()
   chair(.716,.024,48,4)
   chair(11.829,1.964,129,3)
   for(let j=0;j<3;j++){
@@ -1238,10 +2072,17 @@ function carrel17(info){
   dirty=true
  }
  function dropLens(){focusLab=0}
+ // Two unrolled, hand-held views down the same bench. Normal walking uses the standard eye height.
+ const labViews17=[
+  [6.001,4.0966,-137.593,-1.462,1.625,.71505,'冰箱方向全景'],
+  [.917,3.5043,-50.8275,-.303,1.625,.71505,'入口方向全景'],
+  [6.945,3.754,-33.74,-30.88,1.578,.836,'面向窗边'],
+  [6.826,3.875,-155.15,-25.07,1.648,.783,'面向冰箱']
+ ]
  function showLab(which=1){
   clearKeys()
   shotLab=which
-  const [x,z,a,p]=which===0?[6.001,4.0966,-137.593,-1.462]:[.917,3.5043,-50.8275,-.303]
+  const [x,z,a,p]=labViews17[which]
   player={x:labX+x,z:labZ+z,level:labY,yaw:a,pitch:p}
   focusLab=1;dirty=true
  }
@@ -1251,21 +2092,22 @@ function carrel17(info){
   dirty=true
  }
  function labFov17(r){
-   if(inLab())return focusLab?clamp(2*Math.atan(.71505/r)/D,39.05,98):clamp(2*Math.atan(1.054/r)/D,58.592,96)
+   if(inLab())return focusLab?clamp(2*Math.atan(labViews17[shotLab][5]/r)/D,shotLab>=2?(shotLab===2?66.3:62.5):39.05,98):clamp(2*Math.atan(1.054/r)/D,58.592,96)
    return r<.89?92:r<1.52?77.17:67.412
  }
  function reportLab(){
   const inside=inLab(),near=nearLabDoor(),floor=onFourth()
-  let what=inside?'i':near?'n':floor?'f':'a'
+  let what=inside?'i'+(focusLab?shotLab:''):near?'n':floor?'f':'a'
   if(labText===what)return
   labText=what
+  document.body.classList.toggle('deskLens17',inside&&!!focusLab&&shotLab>=2)
   el('labBtn17').textContent=inside?'回廊':'E4006'
   el('labBtn17').title=inside?'返回四楼门外':'直达四楼 E4006 实验室'
-  el('field17').title=inside?'切换两处实验室实拍机位':'切换三处中庭实拍机位'
+  el('field17').title=inside?'切换四处实验室机位':'切换三处中庭实拍机位'
   const mob=touch()
   if(inside){
    el('status').querySelector('strong').textContent=mob?'拖动环顾 · 箭头行走':'WASD 行走　V 换机位　E 回到门外'
-   el('lookHint').textContent=mob?'点「照片机位」换角度':'朝深红色门走可返回四楼回廊'
+   el('lookHint').textContent=focusLab?labViews17[shotLab][6]+'　'+((shotLab+3)%4+1)+' / 4'+(!mob&&shotLab>=2?'　H 隐藏界面':''):mob?'点「照片机位」换角度':'朝深红色门走可返回四楼回廊'
   }else if(floor){
    el('status').querySelector('strong').textContent=mob?'拖动环顾 · 点击快速前往':'WASD 行走　5 直达 E4006'
    el('lookHint').textContent=near?'靠近自动开门，向前走进实验室':'沿东侧回廊寻找蓝色 E4006 门牌'
@@ -1365,7 +2207,7 @@ function usable(x,z,l){
 
  let fieldPhoto=0
  function framePhoto(){
-   if(inLab())return showLab(1-shotLab)
+   if(inLab())return showLab((shotLab+1)%labViews17.length)
    clearKeys();dropLens()
    const [x,z,l,yaw,pitch]=[[-1.961,16.043,0,-56.124,-1.8],[-2.868,14.791,0,-130.779,-1.74],[-10.506,-6.533,3,5.94,-25.62]][fieldPhoto]
    fieldPhoto=(fieldPhoto+1)%3
@@ -1376,10 +2218,10 @@ function usable(x,z,l){
  const paint=new T.CanvasTexture(pads)
  paint.colorSpace=T.SRGBColorSpace;paint.anisotropy=6
  const shadeRT=new T.WebGLRenderTarget(4,4,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,type:float17?T.HalfFloatType:T.UnsignedByteType})
- const maps={material17:{value:album17},detail17:{value:patinaMap},roomLetters:{value:paint},paneReflection:{value:null},
+ const maps={deskMap17:{value:deskAtlas17},material17:{value:album17},detail17:{value:patinaMap},roomLetters:{value:paint},paneReflection:{value:null},
   marble17:{value:new T.Vector4(...photoRects17.marble17)},veins17:{value:new T.Vector4(...photoRects17.veins17)},
   dims17:{value:new T.Vector2()},floorMirror:{value:0},mirrored:{value:0},night:finishNight}
- const solids=new T.ShaderMaterial({uniforms:maps,vertexShader:"attribute float style;\nattribute vec4 uvRect;\nvarying vec3 point;\nvarying vec3 normal0;\nvarying vec3 pigment;\nvarying float finish;\nvarying vec2 st;\nvoid main(){\n vec4 q=instanceMatrix*vec4(position,1.);\n point=q.xyz;\n vec3 a=instanceMatrix[0].xyz,b=instanceMatrix[1].xyz,c=instanceMatrix[2].xyz;\n normal0=normalize(a*(normal.x/dot(a,a))+b*(normal.y/dot(b,b))+c*(normal.z/dot(c,c)));\n pigment=instanceColor;\n finish=style;\n st=uvRect.xy+uv*uvRect.zw;\n gl_Position=projectionMatrix*modelViewMatrix*q;\n}\n",fragmentShader:"uniform sampler2D material17;\nuniform sampler2D detail17;\nuniform sampler2D roomLetters;\nuniform sampler2D paneReflection;\nuniform vec4 marble17;\nuniform vec4 veins17;\nuniform vec2 dims17;\nuniform float floorMirror,mirrored,night;\nvarying vec3 point,normal0,pigment;\nvarying float finish;\nvarying vec2 st;\nfloat salt(vec2 a){\n vec3 p=fract(a.xyx*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);\n}\nfloat sq(float a){return a*a;}\nfloat band(float w,float d,float aa){return 1.-smoothstep(w-aa,w+aa,d);}\nfloat ramp(float a,float b,float d){return smoothstep(a,b,d);}\nfloat lineJoin(vec2 q,float t){\n vec2 pd=abs(fract(q+.5)-.5);\n vec2 aa=max(vec2(.0002),fwidth(q)*.55);\n vec2 m=(1.-smoothstep(vec2(t)-aa,vec2(t)+aa,pd))*min(vec2(1.),vec2(t*1.75)/aa);\n return max(m.x,m.y);\n}\nfloat vein(vec2 uv,vec4 r){\n vec3 t=textureLod(material17,r.xy+(abs(fract(uv*.5)*2.-1.)-vec2(0.,1.))*r.zw,.762).rgb;\n return dot(t,vec3(.27,.57,.16));\n}\nvec3 trimFloor(vec3 p,vec2 pos,vec3 ink,float aa){\n float x=abs(pos.x),z=pos.y;\n float stripe=max(band(.121,abs(x-4.43),aa),band(.118,abs(z-10.32),aa));\n // Marble circles around the two round column bases.\n float radius=length(vec2(x-4.43,z-10.32));\n stripe=max(stripe,band(.84,radius,aa));\n float axis=abs(x-7.72);\n float crossMarks=max(band(.076,abs(axis-.195),aa),band(.079,abs(abs(z+1.74)-.207),aa));\n float landing=band(.078,abs(abs(z-3.65)-.229),aa);\n float near=band(.079,abs(abs(z-12.83)-.204),aa);\n float entrance=band(.089,abs(abs(z-15.17)-.22),aa);\n stripe=max(stripe,max(crossMarks,max(entrance,near)));\n float frame=max(band(.071,abs(x-11.48),aa),band(.105,abs(x-13.85),aa));\n stripe=max(stripe,frame);\n if(x>10.22&&z>3.18&&z<10.67){\n   float lane=abs(fract((z-.248)/1.517+.5)-.5)*1.517;\n   stripe=max(stripe,max(band(.087,lane,aa),landing));\n }\n if(pos.y< -5.8){\n   stripe=max(stripe,band(.133,abs(z+6.22),aa));\n   stripe=max(stripe,band(.11,abs(z+15.73),aa));\n   if(point.y>7.9)stripe=max(stripe,max(band(.086,abs(abs(pos.x+3.16)-.222),aa),band(.127,abs(x-1.636),aa)));\n }\n return mix(p,ink,stripe);\n}\nvoid main(){\n vec3 p=point,n=normalize(normal0);\n if(mirrored>.5 && p.y<floorMirror+.008)discard;\n int tag=int(finish+.5);\n vec3 color=pigment;\n vec3 v=normalize(cameraPosition-p);\n float face=clamp(dot(v,n),0.,1.);\n float x=abs(p.x), z=p.z;\n float level=floor((p.y+.024)/4.2);\n float ht=p.y-4.2*level;\n float edge=1.-smoothstep(.0,.5,ht);\n float nearSide=smoothstep(7.2,11.7,x);\n float ground=1.-smoothstep(4.1,4.23,p.y);\n float lobby=smoothstep(2.4,9.17,z);\n float high=1.-ground;\n float atrium=(1.-smoothstep(7.72,10.54,x))*(1.-smoothstep(2.1,6.,z));\n float ceiling=1.-smoothstep(.0,.63,abs(ht-3.853));\n float ambient=1.-.174*edge-.12*ceiling;\n float bounce=.50+.33*(.5+.5*n.y)+.07*n.z+.027*n.x;\n vec3 light=vec3(1.149,1.003,.856)*(.976-.247*night);\n light+=vec3(.042,.058,.081)*(1.-night);\n light+=vec3(.059,.062,.063)*high;\n float portal=exp(-sq((z-12.25)*.514))*smoothstep(6.,10.,x);\n float cold=max(portal,exp(-sq((z-1.74)*.52))*nearSide);\n float outstrip=nearSide*(.318+.48*high);\n float skylight=atrium*(.16+.47*(1.-night))*(.24+.72*ramp(3.,16.51,p.y));\n light+=vec3(.72,.903,1.136)*cold*(.873-.109*night);\n light+=vec3(.69,.877,1.)*(skylight+outstrip*.79);\n light+=vec3(.441,.514,.634)*(1.-night)*exp(-sq((z-17.21)*.34));\n light*=bounce*ambient*(.942-.373*high);\n float underGrille=(1.-smoothstep(4.75,9.315,x))*lobby*ground;\n light*=1.-.141*underGrille;\n light*=1.-.142*smoothstep(.68,2.624,ht)*(1.-nearSide);\n // Separate sources along the lift sash and the recessed wall washers.\n float bay=1.-smoothstep(.0,2.26,abs(x-12.64));\n float washer=exp(-sq((ht-2.894)*1.22)-sq((fract((z-.4)/2.13+.5)-.5)*3.23));\n light+=vec3(1.08,1.017,.845)*(bay*.729*washer);\n light+=vec3(1.06,1.,.945)*.336*washer*nearSide;\n vec2 uv=abs(n.x)>abs(n.z)?vec2(p.z,p.y):p.xy;\n if(abs(n.y)>.62)uv=p.xz;\n if(tag==1){\n  float joint=lineJoin(uv/vec2(1.24,.78),.0018);\n  float mottled=vein(uv*vec2(.312,.656)+vec2(.104,.273),marble17);\n  float marbling=vein(vec2(uv.x*.43+uv.y*.18,uv.y*.86-uv.x*.29),veins17);\n  float luma=clamp(.978+.49*(mottled-.48)+.323*(marbling-.45),.739,1.195);\n  color*=luma*(1.-joint*.263)*(.997-.157*high);\n }\n if(tag==2){\n  float brushed=texture2D(detail17,uv*vec2(.61,3.77)).g;\n  color*=.86+.219*brushed+.023*sin(uv.y*310.);\n }\n if(tag==3){\n  float grain=texture2D(detail17,uv*vec2(3.041,.158)).r;\n  float fibre=.063*sin(uv.x*182.+grain*8.34+.46*sin(uv.y*4.66));\n  color*=.793+.398*grain+fibre;\n }\n if(tag==6)color*=.921+.149*texture2D(detail17,uv*3.51).r;\n if(tag==7){color*=texture2D(material17,st).rgb;light=mix(light,vec3(1.),.42);}\n if(tag==8){\n  vec4 a=texture2D(roomLetters,st);if(a.a<.306)discard;\n  color=a.rgb*pigment;light=mix(light,vec3(1.),.645);\n }\n if(tag==9){\n   float obs=pow(1.-face,3.);\n   color*=vec3(.807,.892,1.139);\n   color+=vec3(.117,.13,.149)*obs;\n }\n vec3 lit=color*light;\n if(tag==1||tag==2||tag==3||tag==9){\n  vec3 r=reflect(-v,n);\n  vec3 rj=abs(r);\n  float strip=pow(max(.0,1.-abs(r.y-.08)),12.);\n  float gleam=pow(max(.0,1.-abs(r.x*.28+r.z*.129-.07)),12.);\n  float rim=pow(1.-face,2.9);\n  float spec=(.16+.84*gleam)*strip;\n  vec3 gloss=vec3(.89,.932,1.)*(.02*spec+.175*rim*(.341+spec));\n  if(tag==2||tag==9)gloss+=vec3(.58,.75,.91)*(.22*(.079+spec)+.271*rim);\n  if(tag==2)gloss+=vec3(.073,.067,.061)*(.46+.45*cos((r.z+r.x)*25.361));\n  if(tag==3)gloss*=.615;\n  lit+=gloss;\n if(tag==1)lit+=.103*pow(max(0.,1.-abs(r.y-.247)),68.)*pow(max(.0,1.-abs(sin(11.3*r.x))),11.)*vec3(1.001,.926,.813);\n }\n if(tag==4){\n  lit=pigment*vec3(4.25,4.19,4.09);\n }else if(tag==10){\n  lit=pigment*(1.26-.397*night);\n }else if(tag==11){\n  lit=pigment*vec3(2.164,2.421,2.726)*(1.-.951*night);\n }else if(tag==12){\n   vec2 pos=p.xy*vec2(1.033,.97);\n   float grain=texture2D(detail17,pos*.45).r;\n   lit=pigment*(.826+.21*grain+.16*face+.079*sin(p.x*.746))*(1.0-.127*lineJoin(pos,.003));\n  }else if(tag==5){\n  vec2 uv=p.xz;\n  vec2 tile=uv/.8;\n  float flow=texture2D(detail17,uv*.312).g;\n  float pat=vein(tile*vec2(.135,.433),veins17);\n  vec3 body=color*(.938+.044*flow+.053*salt(floor(tile))+.062*(pat-.452));\n  vec3 ink=vec3(.059,.033,.026)*(1.+.426*(flow-.47)+1.164*(pat-.42));\n  float aa=max(max(fwidth(uv.x),fwidth(uv.y))*.43,.0006);\n  if(ground>.5||x>7.41||z> -6.5)body=trimFloor(body,uv,ink,aa);\n  else{\n   float f=max(band(.091,abs(abs(p.x+2.81)-.205),aa),band(.104,abs(z+11.214),aa));\n   f=max(f,band(.15,abs(z+6.85),aa));f=max(f,band(.076,abs(x-4.1),aa));\n   body=mix(body,ink,f);\n  }\n  float join=lineJoin(tile,.0035);\n  float edgeAO=1.-.33*(1.-smoothstep(.0,.28,abs(x-10.17)))*.6;\n  float pillarAO=smoothstep(.619,1.278,length(vec2(x-4.43,z-10.32)));\n  edgeAO*=mix(.57,1.,pillarAO)*(.793+.207*smoothstep(.0,.617,abs(z+6.4)));\n  lit=body*light*edgeAO;\n  lit*=.964+.034*cos(1.392*p.x)*cos(.652*p.z);\n  float fr=pow(1.-face,3.47);\n  if(mirrored<.5&&abs(p.y-floorMirror)<.018){\n    vec2 screen=gl_FragCoord.xy/dims17;\n    vec2 w=(texture2D(detail17,uv*.33).rg-.5)*.0034;\n    w+=.00065*(vec2(salt(floor(tile)),salt(15.+floor(tile)))-.5);\n    vec3 reflectance=textureLod(paneReflection,screen+w,1.147+fr*.746).rgb;\n    reflectance+=.171*textureLod(paneReflection,screen+w,2.07).rgb;\n    float strength=mix(.104,.49,fr);\n    lit=mix(lit,reflectance,strength);\n  }\n  lit*=1.-.376*join;\n }\n  // Cold, linear uplighting, a muted reflection on the resilient floor, and spill\n // from the windows. All lights react to the existing manual sky control.\n if(p.x>15.314 && p.y>12.541){\n  vec3 q=p-vec3(15.352,12.6,-4.776);\n  float py=clamp(q.y,.0,4.14);\n  float ux=abs(fract((q.x-1.05)*.348+.5)-.5)*2.87;\n  float uz=abs(fract((q.z-4.713)/3.291+.5)-.5)*3.291;\n  float dy=3.95-py;\n  float pool=1./(1.+2.57*(ux*ux+sq(max(.0,uz-.56))+.65*dy*dy));\n  float roomOccl=1.-.193*(1.-smoothstep(.0,.417,py));\n  roomOccl*=.89+.11*smoothstep(.0,.426,min(min(q.x,13.348-q.x),min(5.887-q.z,q.z+13.51)));\n  float df=clamp(.54+.292*n.y+.063*n.x+.028*n.z,.172,1.);\n  float lambert=(.837+.138*py+.077*cos(q.z*1.48))*(.612+.388*df);\n  float wd=exp(-sq(.248*(q.x-13.6)))*(1.-night);\n  vec3 labL=vec3(1.028,1.013,1.)*(lambert*(.667-.217*night)+.57*pool)*roomOccl;\n  labL+=wd*vec3(.315,.373,.459)*(.79-.51*n.x);\n  labL+=vec3(.201,.192,.181)*exp(-sq(q.x*.866)-sq((q.z+2.64)*.544));\n  float dotL=smoothstep(.04,.691,py);\n  if(tag==7||tag==8)labL=mix(labL,vec3(.937),tag==7?.374:.945);\n  vec3 detail=texture2D(detail17,uv*vec2(.931,1.637)).rgb;\n  vec3 refl=reflect(-v,n);\n  float r=sqrt(max(.0001,1.-face));\n  float gl=pow(max(0.,1.-abs(refl.z*.197+refl.x*.39-.058)),17.);\n  float lightbar=pow(max(.0,1.-abs(refl.y-.424)),3.)*(.173+.827*gl);\n  float dust=detail.y-.46;\n  if(tag!=4&&tag!=12){\n   lit=color*labL*(.983+.035*dust);\n   if(tag==2||tag==9||tag==21)lit+=vec3(.8,.94,1.)*((.009+.057*lightbar)*(.723+.37*r)+.048*pow(1.-face,3.))*(tag==21?.426:1.);\n   if(tag==13){\n    float ao=1.;\n    for(int i=0;i<4;i++){\n     float off=float(i)*4.405;\n     vec2 a=abs(vec2(q.x-6.595,q.z-2.613+off))-vec2(4.23,.657);\n     float seat=length(max(a,vec2(.0)));\n     ao*=.511+.489*smoothstep(.0,.917,seat);\n     if(i!=3){\n      vec2 b=abs(vec2(q.x-7.276,q.z+.181+off))-vec2(4.937,.176);\n      ao*=.56+.44*smoothstep(.0,.28,length(max(b,vec2(.0))));\n     }\n    }\n    lit*=ao*(1.+dust*.078)*(.982+.018*smoothstep(.0,.036,abs(fract(q.z*.5+.5)-.5)));\n    if(mirrored<.5 && abs(p.y-floorMirror)<.02){\n      vec2 w=gl_FragCoord.xy/dims17;\n      vec3 bounce17=textureLod(paneReflection,w,2.833).rgb;\n      lit=mix(lit,bounce17,.042+.118*pow(1.-face,3.1));\n    }\n   }\n   if(tag==14){\n    vec3 tex=st.x>0.?texture2D(material17,st).rgb:vec3(.92);\n    float hv=texture2D(detail17,uv*vec2(2.24,5.839)).r-.41;\n    float weave=(.16*sin(uv.x*321.+uv.y*159.)+.16*cos(uv.y*331.))*clamp(1.-length(v)*.1,.15,1.);\n    lit=color*(labL*.83+.108)*tex*(.974+.61*hv+.117*weave);\n    lit+=vec3(.38,.392,.41)*(.092+.549*pool+.316*lightbar+.147*hv);\n   }\n   if(tag==15){\n    vec3 look=normalize(p-cameraPosition);\n    vec2 at=p.zy+look.zy*(38./max(.18,look.x));\n    vec2 pane=at/vec2(2.92,3.816);\n    vec2 edge=abs(fract(pane)-.5);\n    float front=(1.-smoothstep(.265,.29,edge.x))*(1.-smoothstep(.272,.29,edge.y));\n    float top=smoothstep(25.,25.31,at.y);\n    float h=salt(floor(pane));\n    vec3 farWall=mix(vec3(.396,.384,.351),vec3(.14,.21,.29)*(.77+.34*h),front);\n    vec3 dayLab=mix(farWall,vec3(.51,.69,.83),top);\n    vec3 lateLab=vec3(.012,.013,.019)+vec3(.512,.422,.334)*front*step(.91,h)*(1.-top);\n    lit=mix(dayLab,lateLab,night)+vec3(.052,.057,.065)*(.22+gl*.227+r*r*.331);\n    lit+=vec3(.133,.121,.118)*(1.-smoothstep(.026,.039,abs(refl.y-.284)))*gl;\n   }\n   if(tag==16){\n    lit=vec3(.875,.648,.531)*(.839+.128*st.x+.087*dot(n,v));\n    lit+=.084*vec3(.62,.75,.81)*cos(q.x*9.);\n   }\n   if(tag==17){\n    lit*=st.x>0.?texture2D(material17,st).rgb*1.486:vec3(.763+.073*dust);\n   }\n   if(tag==18){\n    float thread=sin(uv.x*765.)*cos(uv.y*844.);\n    lit=pigment*(.9+.16*thread+.17*dust)*labL+vec3(.004,.005,.006)*r;\n   }\n   if(tag==19){\n    lit=lit*(.766+.237*sin(uv.x*19.77))+.086*r+.24*pow(lightbar,.74)+.082*pow(.5+.5*refl.x,12.);\n   }\n   if(tag==20)lit+=color*vec3(.043,.091,.021)*.827;\n  }\n }\n\n\n gl_FragColor=vec4(max(vec3(.0),lit),1.);\n}\n"})
+ const solids=new T.ShaderMaterial({uniforms:maps,vertexShader:"attribute float style;\nattribute vec4 uvRect;\nvarying vec3 point;\nvarying vec3 normal0;\nvarying vec3 pigment;\nvarying float finish;\nvarying vec2 st;\nvoid main(){\n vec4 q=instanceMatrix*vec4(position,1.);\n point=q.xyz;\n vec3 a=instanceMatrix[0].xyz,b=instanceMatrix[1].xyz,c=instanceMatrix[2].xyz;\n normal0=normalize(a*(normal.x/dot(a,a))+b*(normal.y/dot(b,b))+c*(normal.z/dot(c,c)));\n pigment=instanceColor;\n finish=style;\n st=uvRect.xy+uv*uvRect.zw;\n gl_Position=projectionMatrix*modelViewMatrix*q;\n}\n",fragmentShader:"uniform sampler2D material17;\nuniform sampler2D detail17;\nuniform sampler2D roomLetters;\nuniform sampler2D deskMap17;\nuniform sampler2D paneReflection;\nuniform vec4 marble17;\nuniform vec4 veins17;\nuniform vec2 dims17;\nuniform float floorMirror,mirrored,night;\nvarying vec3 point,normal0,pigment;\nvarying float finish;\nvarying vec2 st;\nfloat salt(vec2 a){\n vec3 p=fract(a.xyx*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);\n}\nfloat sq(float a){return a*a;}\nfloat band(float w,float d,float aa){return 1.-smoothstep(w-aa,w+aa,d);}\nfloat ramp(float a,float b,float d){return smoothstep(a,b,d);}\nfloat lineJoin(vec2 q,float t){\n vec2 pd=abs(fract(q+.5)-.5);\n vec2 aa=max(vec2(.0002),fwidth(q)*.55);\n vec2 m=(1.-smoothstep(vec2(t)-aa,vec2(t)+aa,pd))*min(vec2(1.),vec2(t*1.75)/aa);\n return max(m.x,m.y);\n}\nfloat vein(vec2 uv,vec4 r){\n vec3 t=textureLod(material17,r.xy+(abs(fract(uv*.5)*2.-1.)-vec2(0.,1.))*r.zw,.762).rgb;\n return dot(t,vec3(.27,.57,.16));\n}\nvec3 trimFloor(vec3 p,vec2 pos,vec3 ink,float aa){\n float x=abs(pos.x),z=pos.y;\n float stripe=max(band(.121,abs(x-4.43),aa),band(.118,abs(z-10.32),aa));\n // Marble circles around the two round column bases.\n float radius=length(vec2(x-4.43,z-10.32));\n stripe=max(stripe,band(.84,radius,aa));\n float axis=abs(x-7.72);\n float crossMarks=max(band(.076,abs(axis-.195),aa),band(.079,abs(abs(z+1.74)-.207),aa));\n float landing=band(.078,abs(abs(z-3.65)-.229),aa);\n float near=band(.079,abs(abs(z-12.83)-.204),aa);\n float entrance=band(.089,abs(abs(z-15.17)-.22),aa);\n stripe=max(stripe,max(crossMarks,max(entrance,near)));\n float frame=max(band(.071,abs(x-11.48),aa),band(.105,abs(x-13.85),aa));\n stripe=max(stripe,frame);\n if(x>10.22&&z>3.18&&z<10.67){\n   float lane=abs(fract((z-.248)/1.517+.5)-.5)*1.517;\n   stripe=max(stripe,max(band(.087,lane,aa),landing));\n }\n if(pos.y< -5.8){\n   stripe=max(stripe,band(.133,abs(z+6.22),aa));\n   stripe=max(stripe,band(.11,abs(z+15.73),aa));\n   if(point.y>7.9)stripe=max(stripe,max(band(.086,abs(abs(pos.x+3.16)-.222),aa),band(.127,abs(x-1.636),aa)));\n }\n return mix(p,ink,stripe);\n}\nvoid main(){\n vec3 p=point,n=normalize(normal0);\n if(mirrored>.5 && p.y<floorMirror+.008)discard;\n int tag=int(finish+.5);\n vec3 color=pigment;\n vec3 v=normalize(cameraPosition-p);\n float face=clamp(dot(v,n),0.,1.);\n float x=abs(p.x), z=p.z;\n float level=floor((p.y+.024)/4.2);\n float ht=p.y-4.2*level;\n float edge=1.-smoothstep(.0,.5,ht);\n float nearSide=smoothstep(7.2,11.7,x);\n float ground=1.-smoothstep(4.1,4.23,p.y);\n float lobby=smoothstep(2.4,9.17,z);\n float high=1.-ground;\n float atrium=(1.-smoothstep(7.72,10.54,x))*(1.-smoothstep(2.1,6.,z));\n float ceiling=1.-smoothstep(.0,.63,abs(ht-3.853));\n float ambient=1.-.174*edge-.12*ceiling;\n float bounce=.50+.33*(.5+.5*n.y)+.07*n.z+.027*n.x;\n vec3 light=vec3(1.149,1.003,.856)*(.976-.247*night);\n light+=vec3(.042,.058,.081)*(1.-night);\n light+=vec3(.059,.062,.063)*high;\n float portal=exp(-sq((z-12.25)*.514))*smoothstep(6.,10.,x);\n float cold=max(portal,exp(-sq((z-1.74)*.52))*nearSide);\n float outstrip=nearSide*(.318+.48*high);\n float skylight=atrium*(.16+.47*(1.-night))*(.24+.72*ramp(3.,16.51,p.y));\n light+=vec3(.72,.903,1.136)*cold*(.873-.109*night);\n light+=vec3(.69,.877,1.)*(skylight+outstrip*.79);\n light+=vec3(.441,.514,.634)*(1.-night)*exp(-sq((z-17.21)*.34));\n light*=bounce*ambient*(.942-.373*high);\n float underGrille=(1.-smoothstep(4.75,9.315,x))*lobby*ground;\n light*=1.-.141*underGrille;\n light*=1.-.142*smoothstep(.68,2.624,ht)*(1.-nearSide);\n // Separate sources along the lift sash and the recessed wall washers.\n float bay=1.-smoothstep(.0,2.26,abs(x-12.64));\n float washer=exp(-sq((ht-2.894)*1.22)-sq((fract((z-.4)/2.13+.5)-.5)*3.23));\n light+=vec3(1.08,1.017,.845)*(bay*.729*washer);\n light+=vec3(1.06,1.,.945)*.336*washer*nearSide;\n vec2 uv=abs(n.x)>abs(n.z)?vec2(p.z,p.y):p.xy;\n if(abs(n.y)>.62)uv=p.xz;\n if(tag==1){\n  float joint=lineJoin(uv/vec2(1.24,.78),.0018);\n  float mottled=vein(uv*vec2(.312,.656)+vec2(.104,.273),marble17);\n  float marbling=vein(vec2(uv.x*.43+uv.y*.18,uv.y*.86-uv.x*.29),veins17);\n  float luma=clamp(.978+.49*(mottled-.48)+.323*(marbling-.45),.739,1.195);\n  color*=luma*(1.-joint*.263)*(.997-.157*high);\n }\n if(tag==2){\n  float brushed=texture2D(detail17,uv*vec2(.61,3.77)).g;\n  color*=.86+.219*brushed+.023*sin(uv.y*310.);\n }\n if(tag==3){\n  float grain=texture2D(detail17,uv*vec2(3.041,.158)).r;\n  float fibre=.063*sin(uv.x*182.+grain*8.34+.46*sin(uv.y*4.66));\n  color*=.793+.398*grain+fibre;\n }\n if(tag==6)color*=.921+.149*texture2D(detail17,uv*3.51).r;\n if(tag==7){color*=texture2D(material17,st).rgb;light=mix(light,vec3(1.),.42);}\n if(tag==8){\n  vec4 a=texture2D(roomLetters,st);if(a.a<.306)discard;\n  color=a.rgb*pigment;light=mix(light,vec3(1.),.645);\n }\n if(tag==9){\n   float obs=pow(1.-face,3.);\n   color*=vec3(.807,.892,1.139);\n   color+=vec3(.117,.13,.149)*obs;\n }\n vec3 lit=color*light;\n if(tag==1||tag==2||tag==3||tag==9){\n  vec3 r=reflect(-v,n);\n  vec3 rj=abs(r);\n  float strip=pow(max(.0,1.-abs(r.y-.08)),12.);\n  float gleam=pow(max(.0,1.-abs(r.x*.28+r.z*.129-.07)),12.);\n  float rim=pow(1.-face,2.9);\n  float spec=(.16+.84*gleam)*strip;\n  vec3 gloss=vec3(.89,.932,1.)*(.02*spec+.175*rim*(.341+spec));\n  if(tag==2||tag==9)gloss+=vec3(.58,.75,.91)*(.22*(.079+spec)+.271*rim);\n  if(tag==2)gloss+=vec3(.073,.067,.061)*(.46+.45*cos((r.z+r.x)*25.361));\n  if(tag==3)gloss*=.615;\n  lit+=gloss;\n if(tag==1)lit+=.103*pow(max(0.,1.-abs(r.y-.247)),68.)*pow(max(.0,1.-abs(sin(11.3*r.x))),11.)*vec3(1.001,.926,.813);\n }\n if(tag==4){\n  lit=pigment*vec3(4.25,4.19,4.09);\n }else if(tag==10){\n  lit=pigment*(1.26-.397*night);\n }else if(tag==11){\n  lit=pigment*vec3(2.164,2.421,2.726)*(1.-.951*night);\n }else if(tag==12){\n   vec2 pos=p.xy*vec2(1.033,.97);\n   float grain=texture2D(detail17,pos*.45).r;\n   lit=pigment*(.826+.21*grain+.16*face+.079*sin(p.x*.746))*(1.0-.127*lineJoin(pos,.003));\n  }else if(tag==5){\n  vec2 uv=p.xz;\n  vec2 tile=uv/.8;\n  float flow=texture2D(detail17,uv*.312).g;\n  float pat=vein(tile*vec2(.135,.433),veins17);\n  vec3 body=color*(.938+.044*flow+.053*salt(floor(tile))+.062*(pat-.452));\n  vec3 ink=vec3(.059,.033,.026)*(1.+.426*(flow-.47)+1.164*(pat-.42));\n  float aa=max(max(fwidth(uv.x),fwidth(uv.y))*.43,.0006);\n  if(ground>.5||x>7.41||z> -6.5)body=trimFloor(body,uv,ink,aa);\n  else{\n   float f=max(band(.091,abs(abs(p.x+2.81)-.205),aa),band(.104,abs(z+11.214),aa));\n   f=max(f,band(.15,abs(z+6.85),aa));f=max(f,band(.076,abs(x-4.1),aa));\n   body=mix(body,ink,f);\n  }\n  float join=lineJoin(tile,.0035);\n  float edgeAO=1.-.33*(1.-smoothstep(.0,.28,abs(x-10.17)))*.6;\n  float pillarAO=smoothstep(.619,1.278,length(vec2(x-4.43,z-10.32)));\n  edgeAO*=mix(.57,1.,pillarAO)*(.793+.207*smoothstep(.0,.617,abs(z+6.4)));\n  lit=body*light*edgeAO;\n  lit*=.964+.034*cos(1.392*p.x)*cos(.652*p.z);\n  float fr=pow(1.-face,3.47);\n  if(mirrored<.5&&abs(p.y-floorMirror)<.018){\n    vec2 screen=gl_FragCoord.xy/dims17;\n    vec2 w=(texture2D(detail17,uv*.33).rg-.5)*.0034;\n    w+=.00065*(vec2(salt(floor(tile)),salt(15.+floor(tile)))-.5);\n    vec3 reflectance=textureLod(paneReflection,screen+w,1.147+fr*.746).rgb;\n    reflectance+=.171*textureLod(paneReflection,screen+w,2.07).rgb;\n    float strength=mix(.104,.49,fr);\n    lit=mix(lit,reflectance,strength);\n  }\n  lit*=1.-.376*join;\n }\n  // Cold, linear uplighting, a muted reflection on the resilient floor, and spill\n // from the windows. All lights react to the existing manual sky control.\n if(p.x>15.314 && p.y>12.541){\n  vec3 q=p-vec3(15.352,12.6,-4.776);\n  float py=clamp(q.y,.0,4.14);\n  float ux=abs(fract((q.x-1.05)*.348+.5)-.5)*2.87;\n  float uz=abs(fract((q.z-4.713)/3.291+.5)-.5)*3.291;\n  float dy=3.95-py;\n  float pool=1./(1.+2.57*(ux*ux+sq(max(.0,uz-.56))+.65*dy*dy));\n  float roomOccl=1.-.193*(1.-smoothstep(.0,.417,py));\n  roomOccl*=.89+.11*smoothstep(.0,.426,min(min(q.x,13.348-q.x),min(5.887-q.z,q.z+13.51)));\n  float df=clamp(.54+.292*n.y+.063*n.x+.028*n.z,.172,1.);\n  float lambert=(.837+.138*py+.077*cos(q.z*1.48))*(.612+.388*df);\n  float wd=exp(-sq(.248*(q.x-13.6)))*(1.-night);\n  vec3 labL=vec3(1.028,1.013,1.)*(lambert*(.667-.217*night)+.57*pool)*roomOccl;\n  labL+=wd*vec3(.315,.373,.459)*(.79-.51*n.x);\n  labL+=vec3(.201,.192,.181)*exp(-sq(q.x*.866)-sq((q.z+2.64)*.544));\n  // Diffuse ceiling fill over the first aisle, with neutral light from the window.\n  float bench=1.-smoothstep(2.91,5.38,abs(q.z-2.887));\n  labL+=bench*(.177+.183*max(0.,n.y))*(.91-.416*night)*vec3(.978,1.,1.056);\n  float dotL=smoothstep(.04,.691,py);\n  if(tag==7||tag==8)labL=mix(labL,vec3(.937),tag==7?.374:.945);\n  vec3 detail=texture2D(detail17,uv*vec2(.931,1.637)).rgb;\n  vec3 refl=reflect(-v,n);\n  float r=sqrt(max(.0001,1.-face));\n  float gl=pow(max(0.,1.-abs(refl.z*.197+refl.x*.39-.058)),17.);\n  float lightbar=pow(max(.0,1.-abs(refl.y-.424)),3.)*(.173+.827*gl);\n  float dust=detail.y-.46;\n  if(tag!=4&&tag!=12){\n   lit=color*labL*(.983+.035*dust);\n   if(tag==2||tag==9||tag==21)lit+=vec3(.8,.94,1.)*((.009+.057*lightbar)*(.723+.37*r)+.048*pow(1.-face,3.))*(tag==21?.426:1.);\n   if(tag==13){\n    float ao=1.;\n    for(int i=0;i<4;i++){\n     float off=float(i)*4.405;\n     vec2 a=abs(vec2(q.x-6.595,q.z-2.613+off))-vec2(4.23,.657);\n     float seat=length(max(a,vec2(.0)));\n     ao*=.511+.489*smoothstep(.0,.917,seat);\n     if(i!=3){\n      vec2 b=abs(vec2(q.x-7.276,q.z+.181+off))-vec2(4.937,.176);\n      ao*=.56+.44*smoothstep(.0,.28,length(max(b,vec2(.0))));\n     }\n    }\n    if(q.z>.001)ao*=texture2D(deskMap17,vec2(110.*q.x,372.+110.*q.z)/2048.).r;\n    lit*=mix(vec3(1.),vec3(.977,1.105,.932),bench)*ao*(1.+dust*.078)*(.982+.018*smoothstep(.0,.036,abs(fract(q.z*.5+.5)-.5)));\n    if(mirrored<.5 && abs(p.y-floorMirror)<.02){\n      vec2 w=gl_FragCoord.xy/dims17;\n      vec3 bounce17=textureLod(paneReflection,w,2.833).rgb;\n      lit=mix(lit,bounce17,.042+.118*pow(1.-face,3.1));\n    }\n   }\n   if(tag==14){\n    vec3 tex=st.x>0.?texture2D(material17,st).rgb:vec3(.92);\n    float hv=texture2D(detail17,uv*vec2(2.24,5.839)).r-.41;\n    float weave=(.16*sin(uv.x*321.+uv.y*159.)+.16*cos(uv.y*331.))*clamp(1.-length(v)*.1,.15,1.);\n    lit=color*(labL*.83+.108)*tex*(.974+.61*hv+.117*weave);\n    lit+=vec3(.38,.392,.41)*(.092+.549*pool+.316*lightbar+.147*hv);\n   }\n   if(tag==15){\n    vec3 look=normalize(p-cameraPosition);\n    vec2 at=p.zy+look.zy*(38./max(.18,look.x));\n    vec2 pane=at/vec2(2.92,3.816);\n    vec2 edge=abs(fract(pane)-.5);\n    float front=(1.-smoothstep(.265,.29,edge.x))*(1.-smoothstep(.272,.29,edge.y));\n    float top=smoothstep(25.,25.31,at.y);\n    float h=salt(floor(pane));\n    vec3 farWall=mix(vec3(.396,.384,.351),vec3(.14,.21,.29)*(.77+.34*h),front);\n    vec3 dayLab=mix(farWall,vec3(.51,.69,.83),top);\n    dayLab=mix(dayLab,vec3(1.47,1.37,1.32),.898*smoothstep(-1.02,.382,q.z));\n    vec3 lateLab=vec3(.012,.013,.019)+vec3(.512,.422,.334)*front*step(.91,h)*(1.-top);\n    lit=mix(dayLab,lateLab,night)+vec3(.052,.057,.065)*(.22+gl*.227+r*r*.331);\n    lit+=vec3(.133,.121,.118)*(1.-smoothstep(.026,.039,abs(refl.y-.284)))*gl;\n   }\n   if(tag==16){\n    lit=vec3(.875,.648,.531)*(.839+.128*st.x+.087*dot(n,v));\n    lit+=.084*vec3(.62,.75,.81)*cos(q.x*9.);\n   }\n   if(tag==17){\n    lit*=st.x>0.?texture2D(material17,st).rgb*1.486:vec3(.763+.073*dust);\n   }\n   if(tag==18){\n    float thread=sin(uv.x*765.)*cos(uv.y*844.);\n    lit=pigment*(.9+.16*thread+.17*dust)*labL+vec3(.004,.005,.006)*r;\n   }\n   if(tag==19){\n    lit=lit*(.766+.237*sin(uv.x*19.77))+.086*r+.24*pow(lightbar,.74)+.082*pow(.5+.5*refl.x,12.);\n   }\n   if(tag==20)lit+=color*vec3(.043,.091,.021)*.827;\n   if(tag==22||tag==23){\n    vec3 base=texture2D(deskMap17,st).rgb;\n    vec3 printed=base*base*mix(vec3(.617),vec3(1.),base);\n    lit=printed*color*(tag==22?vec3(1.065,.88,.975):labL);\n    if(tag==22)lit+=.025*(1.+r)+.064*pow(1.-face,2.);\n   }\n   if(tag==24){\n    vec2 xy=(q.xz*240.-vec2(559.,453.))/2048.;\n    float contact=texture2D(deskMap17,xy).r;\n    float part=.55+.45*smoothstep(.0,.13,abs(q.z-2.613));\n    if(n.y>.8)lit*=part*contact*(1.059+.032*lightbar+.043*dust);\n    else lit*=.92;\n   }\n   if(tag==25){\n    vec2 knit=st*vec2(97.,231.);\n    vec2 aa=fwidth(knit);\n    float rib=sin(6.283*knit.x)*(1.-smoothstep(.244,.715,aa.x));\n    float crossbar=cos(6.283*knit.y)*(1.-smoothstep(.212,.659,aa.y));\n    lit=labL*color*(1.+.33*rib+.164*crossbar+.202*dust)+vec3(.028,.03,.036)*r*r;\n   }\n   if(tag==26){\n    float b=clamp(.29+st.y*.46+.32*(refl.x*.5+.5),0.,1.);\n    float reflection=pow(max(.0,refl.x),6.)*(1.-night);\n    lit=color*(.83+.12*dust+.19*face)+vec3(.011,.013,.017)*b;\n    lit+=vec3(.06,.072,.098)*(.327*r*r+reflection*.277)*b;\n   }\n   if(tag==27){\n    float wave=sin(1398.*q.y)*(1.-smoothstep(.001,.0041,fwidth(q.y)));\n    lit*=1.+.178*wave+.044*dust;\n    lit+=vec3(.011,.012,.015)*(.27+.68*r);\n   }\n   if(tag==28)lit+=vec3(.027,.03,.037)*(.116+.348*lightbar+.729*r*r+.053*dust);\n   if(tag!=22&&tag!=23&&tag!=24&&tag!=13&&tag!=15&&tag!=8&&bench>.01){\n    float shade=1.-.195*bench*(1.-smoothstep(.0,.051,abs(py-.75)));\n    float spill=exp(-sq((q.x-5.98)*3.8)-sq((q.z-2.97)*3.)-sq((py-1.1)*3.62));\n    lit=lit*shade+vec3(.044,.027,.036)*spill*(.333+.71*max(.0,-n.z));\n   }\n  }\n }\n\n\n gl_FragColor=vec4(max(vec3(.0),lit),1.);\n}\n"})
  for(let [k,list] of bins){
    let parent=root
    if(k[0]==='@'||k[0]==='!'){
@@ -1426,7 +2268,7 @@ function usable(x,z,l){
    labRoot.visible=nearLab;pivot.visible=true
    cam.fov=player.z>12.1&&player.level<.08?66:labFov17(cam.aspect)
    cam.near=.032;cam.far=88;cam.updateProjectionMatrix()
-   const eye=1.625+player.level,yaw=player.yaw*D,tilt=player.pitch*D
+   const eye=(focusLab&&inLab()?labViews17[shotLab][4]:1.625)+player.level,yaw=player.yaw*D,tilt=player.pitch*D
    cam.position.set(player.x,eye,player.z)
    cam.lookAt(player.x+cos(yaw)*cos(tilt),eye+sin(tilt),player.z+sin(yaw)*cos(tilt))
    cam.updateMatrixWorld()
@@ -1454,9 +2296,10 @@ function usable(x,z,l){
    downGlow17(sz,true);renderer.render(flat,flatCam15)
  }
  function dispose(){
+  document.body.classList.remove('deskLens17')
   root.traverse(m=>{if(m.isInstancedMesh)m.dispose()})
   Object.values(shapes).forEach(g=>g.dispose())
-  pane17.material.dispose();pane17.geometry.dispose();paint.dispose();solids.dispose();board.dispose();post.dispose();shadeRT.dispose()
+  deskAtlas17?.dispose();pane17.material.dispose();pane17.geometry.dispose();paint.dispose();solids.dispose();board.dispose();post.dispose();shadeRT.dispose()
   sceneHall.clear();flat.clear()
  }
  return {info,drawHall,floorAt,plot,dispose,mezz:true,atrium:true,lookIn17,stand,framePhoto,onFourth,inLab,labAt,gateNear,doorTick,showLab,leaveLab,nearLabDoor,reportLab,dropLens}
