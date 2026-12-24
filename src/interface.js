@@ -91,6 +91,10 @@ function selectFacade15(i){
  el('angles15').firstElementChild.textContent=i===17?'南庭':i===46?'楼群':isGate16(i)?'外侧':[3,8,9,10,11,16,17,31,32,33].includes(i)?'主视角':'正面'
 }
 function angleView15(i,ix){
+ if(i===29&&ix===1)return [923.398,957.3458,4.066,53.492,37.833,15.816,43.007]
+ if(i===29&&ix===2)return [918.2252,951.6259,2.876,61.275,107.741,66.581,41.173]
+ if(i===30&&ix===1)return [819.39,1067.431,5.739,43.423,304.861,11.27,39.826]
+ if(i===30&&ix===2)return [821.447,1073.967,3.837,56.202,73.138,62.329,44.737]
  if(i===41&&ix===1)return [1187.971,457.179,2.14,12.773,27,10,41]
  if(i===42&&ix===1)return [1189.62,455.245,1.879,11.675,68,15.73,46.922]
  if(i===8&&ix===1)return [714.15,944.771,6.09,119,91.228,3.867,26.33]
@@ -164,7 +168,7 @@ el('angles15').onclick=e=>{
  if(!e.target.hasAttribute('data-angle'))return
  stop();choose15(+e.target.dataset.angle);move(angleView15(current,which15),855)
 }
-for(let i of [19,24,29,30])sites[i][4]+=' 缺少完整外景实拍，外观为近似示意。'
+for(let i of [19,24])sites[i][4]+=' 缺少完整外景实拍，外观为近似示意。'
 
 
 function home(i){
