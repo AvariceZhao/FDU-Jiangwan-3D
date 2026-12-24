@@ -259,5 +259,5 @@ body.atrium17 #level17{display:flex}
  @media(max-width:760px){body.wing17 #floor{top:174px;font-size:11px;padding:7px}#wingBar17{top:211px;gap:0}#wingBar17 button{min-width:29px;font-size:11px;padding:0 6px}}
  @media(max-width:359px){#wingBar17{top:215px}}
  @media(max-height:510px){#wingBar17{top:128px}body.wing17 #floor{display:none}}
-
+#card #related17 button[data-place][aria-pressed="true"]{color:#134a75;background:#d7e7f6;border-radius:7px;font-weight:600}
 #retryMaps{position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:50;padding:10px 16px;background:#153a63;color:#fff;border-radius:14px;max-width:94vw;font-size:14px}

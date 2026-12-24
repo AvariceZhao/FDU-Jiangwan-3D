@@ -49,6 +49,7 @@ function inset15(){
  cam.setViewOffset(innerWidth,innerHeight,-horizontal,vertical,innerWidth,innerHeight)
 }
 function choose15(ix){
+ for(let tile of document.querySelectorAll('#related17 button[data-place]'))tile.setAttribute('aria-pressed','false')
  which15=ix
  for(let b of el('angles15').querySelectorAll('button[data-angle]'))b.setAttribute('aria-pressed',+b.dataset.angle===ix)
 }
@@ -65,7 +66,32 @@ const pondAngles17={
  grove:['大师林',[971,807,1.67,102,71,37,44]],
  lawn:['大草坪',[853,771,1.478,96,133.476,26.847,47.324]]
 }
-function localCard17(i){
+const streetViews17={"15-plaza":["红砖前庭",[1040.9302,489.5345,6.2242,26,64.8,-10.2,52]],"15-garden":["两侧庭院",[1027,462,4,146,348,58,45]],"15-both":["两楼俯瞰",[1020,458,2,219,244,75.3,40]],"16-stone":["题名石",[1010.4863,424.4973,3.2169,11,18.773,-8,61]],"16-court":["弧纹铺地",[1009.4429,419.9813,0.7441,29,6.773,25,52]],"16-both":["两楼俯瞰",[1020,458,2,219,244,75.3,40]],"45-street":["拱门前",[790.6831,669.5761,5.9241,19,111.099,-13,59]],"45-west":["智华楼梯",[789.2517,660.686,3.7311,6,23.099,-20,69]],"45-east":["A 楼梯",[797.3262,664.0769,3.3701,5,191.099,-20,71]],"45-sky":["看天井",[792.515,665.6564,6.8044,10,291.099,-31,66]]}
+ function streetFocus17(key,direct=false){
+  let aim=streetViews17[key]?.[1]
+  if(!aim)return
+  stop();choose15(0)
+  for(let el of document.querySelectorAll('#related17 button[data-place]'))el.setAttribute('aria-pressed',String(key===el.dataset.place))
+  for(let op of el('angles15').querySelectorAll('button[data-angle]'))op.setAttribute('aria-pressed','false')
+  if(direct){flight=null;view=aim.slice();dirty=true}
+  else move(aim.slice(),879)
+ }
+ function localCard17(i){
+  if([15,16,45].includes(i)){
+   const bar=el('related17');bar.replaceChildren();bar.hidden=false
+   for(let [key,[label]] of Object.entries(streetViews17)){
+    if(!key.startsWith(i+'-'))continue
+    const b=document.createElement('button')
+    b.dataset.place=key;b.textContent=label;b.onclick=()=>streetFocus17(key)
+    bar.append(b)
+   }
+   if(i!==45){
+    const alt=i===15?16:15
+    const b=document.createElement('button')
+    b.textContent=i===15?'生科楼':'物理楼';b.title=sites[alt][0];b.onclick=()=>pickSite(alt);bar.append(b)
+   }
+   card.scrollTop=0;return
+  }
  if(i===10){
   const bar=el('related17');bar.replaceChildren();bar.hidden=false
   for(let [name,q] of Object.values(pondAngles17)){
@@ -517,5 +543,7 @@ if(/^#(20|6|45)-hall$/i.test(location.hash)){
  if(/^#10-(south|road|grove|lawn)$/.test(location.hash)){
   flight=null;view=pondAngles17[location.hash.split('-')[1]][1].slice()
  }
+
+ if(Object.hasOwn(streetViews17,location.hash.slice(1)))streetFocus17(location.hash.slice(1),true)
  draw();project();el('load').hidden=true;requestAnimationFrame(tick)
 setTimeout(()=>el('hint').style.opacity='0',6300)
