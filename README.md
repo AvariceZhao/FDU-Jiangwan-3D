@@ -10,8 +10,11 @@
 
 - 站在 [中心广场喷泉边](https://avaricezhao.github.io/FDU-Jiangwan-3D/#32-3) 看图书馆的倒影。回到广场，沿环阶走向 [廖凯原法学楼](https://avaricezhao.github.io/FDU-Jiangwan-3D/#2)，可以经侧面坡道上台阶，也可以绕到 [楼后庭院](https://avaricezhao.github.io/FDU-Jiangwan-3D/#2-1)。
 - 从 [智华楼中庭](https://avaricezhao.github.io/FDU-Jiangwan-3D/#20-hall) 上楼，穿过 [三楼连廊](https://avaricezhao.github.io/FDU-Jiangwan-3D/#45-hall)，走到 [A 教学楼](https://avaricezhao.github.io/FDU-Jiangwan-3D/#6-hall)。拱门上方的环形天井能看见下方的道路。
+- 在 [A 教学楼二楼回廊](https://avaricezhao.github.io/FDU-Jiangwan-3D/#6-stairs) 走进楼梯间，左边上三楼，右边下一楼。
 - 在 [图书馆中庭](https://avaricezhao.github.io/FDU-Jiangwan-3D/#1-hall) 沿弧形台阶登上阅读平台，抬头看玻璃天窗和校徽圆窗。
 - 从 [二号交叉学科楼](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13) 走近中间的玻璃门，直接进入 [一层大厅](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-hall)。出门过草坪，到 [餐车木平台](https://avaricezhao.github.io/FDU-Jiangwan-3D/#41) 找斜对角的 [全家](https://avaricezhao.github.io/FDU-Jiangwan-3D/#43)。
+- 到 [二号交叉学科楼西院](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-yard) 找到沿墙转弯的银色管道。傍晚可以近看 [迷彩猫屋上的黑白猫](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=17:32#13-yard-cat)，再进侧门看看 [左手边的猫窝](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=17:03#13-yard-beds)。
+- 到 [南食堂](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=20:12#21-kfc) 看弧形大厅旁亮着灯的 [肯德基门面](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=20:12#21-shop)。
 - 从 [江湾北食堂](https://avaricezhao.github.io/FDU-Jiangwan-3D/#22-1) 旁的室外扶梯上二楼，或沿台阶进一楼。
 
 ## 漫游操作

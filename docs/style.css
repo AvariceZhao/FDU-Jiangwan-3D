@@ -257,7 +257,7 @@ body.atrium17 #level17{display:flex}
  #wingBar17 button{border-radius:10px;font-size:13px;min-width:36px;height:34px;padding:0 9px}
  #wingBar17 button[aria-pressed=true]{background:#165697;color:white}
  @media(max-width:760px){body.wing17 #floor{top:174px;font-size:11px;padding:7px}#wingBar17{top:211px;gap:0}#wingBar17 button{min-width:29px;font-size:11px;padding:0 6px}}
- @media(max-width:359px){#wingBar17{top:215px}}
+ @media(max-width:359px){#wingBar17{top:215px}#wingBar17 button{padding:0 4px;min-width:27px}body.walking.wing17 #mini{width:66px;height:66px;right:8px}}
  @media(max-height:510px){#wingBar17{top:128px}body.wing17 #floor{display:none}}
-#card #porticoViews17{display:flex;gap:4px;margin:6px 0 0}#card #detail15 #porticoViews17 button{height:28px;flex:1;font-size:12px;padding:0 2px;color:#244d71;background:#eef3f7}#card #detail15 #porticoViews17 button:hover{background:#e2edf7}#card.comparing15 #porticoViews17{display:none}#card #detail15 nav button[data-place][aria-pressed="true"]{color:#134a75;background:#d7e7f6;border-radius:7px;font-weight:600}
+#card #porticoViews17{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0 0}#card #porticoViews17 .yardTop17{grid-column:span 2;background:#e8f1f6;letter-spacing:.04em}#card #detail15 #porticoViews17 button{height:28px;flex:1;font-size:12px;padding:0 2px;color:#244d71;background:#eef3f7}#card #detail15 #porticoViews17 button:hover{background:#e2edf7}#card.comparing15 #porticoViews17{display:none}#card #detail15 nav button[data-place][aria-pressed="true"]{color:#134a75;background:#d7e7f6;border-radius:7px;font-weight:600}
 #retryMaps{position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:50;padding:10px 16px;background:#153a63;color:#fff;border-radius:14px;max-width:94vw;font-size:14px}
