@@ -529,8 +529,8 @@ for(let [i,b] of [...el('level17').children].entries()){
 }
 initWalk();initRooms();resize();view=home(0);lighting(0);stop();dock.firstChild.setAttribute('aria-pressed',true)
 let [first15,focus16]=location.hash.slice(1).split("-").map(Number);if(first15>0&&sites[first15]){pickSite(first15);flight=null;view=home(first15);if([1,2,3].includes(focus16)){choose15(focus16);view=angleView15(first15,focus16)}}
-if(/^#(20|6|45)-hall$/i.test(location.hash)){
-  flight=null;wingStand17(Number(location.hash.slice(1).split('-')[0]),0,true)
+if(/^#(20|6|45)-hall$|^#6-(relief|gallery|vault|arches)$/i.test(location.hash)){
+  flight=null;wingStand17(Number(location.hash.slice(1).split('-')[0]),({relief:4,gallery:1,vault:2,arches:5})[location.hash.split('-')[1]]||0,true)
  }
  if(/^#\d+-hall$/i.test(location.hash)&&![6,20,45].includes(first15)&&rooms.some(t=>t[0]===first15)){
   flight=null;autoVisit17=true;try{enterRoom(rooms.find(t=>t[0]===first15))}finally{autoVisit17=false}

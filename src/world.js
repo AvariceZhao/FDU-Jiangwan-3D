@@ -806,7 +806,7 @@ const interiorFloor17=[],hallReflection17={value:null},glassSize17={value:new T.
 function atriumFinish17(q,type=0){
  const {mats}=q
  const tLib=type===1
- for(let style of ['limestone','ledge','wood','enamel','bronze','insert','pavers','pave','mirror','linen','leaf','writing','tungsten']){
+ for(let style of ['limestone','ledge','wood','enamel','bronze','insert','pavers','pave','mirror','linen','leaf','writing','tungsten','brass','patina']){
   let mat=mats[style]=new T.MeshLambertMaterial()
   mat.customProgramCacheKey=()=> 'atrium-material-17-'+type+'-'+style
   mat.onBeforeCompile=s=>{
@@ -819,7 +819,7 @@ function atriumFinish17(q,type=0){
    s.uniforms.insideReflect17=hallReflection17
    s.uniforms.insideDim17=glassSize17
    s.uniforms.reflecting17=hallMirrorOn17
-   s.vertexShader='varying vec3 coord17;varying vec3 norm17;\n'+s.vertexShader.replace('#include <project_vertex>',`
+   s.vertexShader='varying vec3 coord17;varying vec3 norm17;varying vec3 sight17;\n'+s.vertexShader.replace('#include <project_vertex>',`
     #ifdef USE_INSTANCING
       coord17=(instanceMatrix*vec4(transformed,1.)).xyz;
       vec3 xx17=instanceMatrix[0].xyz,yy17=instanceMatrix[1].xyz,zz17=instanceMatrix[2].xyz;
@@ -828,11 +828,13 @@ function atriumFinish17(q,type=0){
       coord17=position;
       norm17=normal;
     #endif
+    sight17=(vec4(cameraPosition-(modelMatrix*vec4(coord17,1.)).xyz,0.)*modelMatrix).xyz;
     #include <project_vertex>`)
    s.fragmentShader=`
    #define HALL_${style} 1
    #define IN_LIBRARY ${tLib?'1':'0'}
    varying vec3 coord17;
+varying vec3 sight17;
 varying vec3 norm17;
 uniform sampler2D photo17;
 uniform vec4 stone17,vein17;
@@ -929,6 +931,16 @@ vec3 stoneBounce17(vec3 dye,vec3 solar){
     float d=ash17(floor(uv/.89));
     outp*=.981+.041*d;
     #if IN_LIBRARY==0
+    #if defined(HALL_mirror)
+     if(foot.y>0.){
+      float a=abs(abs(foot.x)-2.804),b=min(abs(foot.y-17.248),min(abs(foot.y-23.158),abs(foot.y-27.419)));
+      float e=length(vec2(a-.052,b*.405));
+      float bed=length(max(abs(foot-vec2(0.,31.97))-vec2(3.14,.693),vec2(0.)));
+      outp*=1.-.489*exp(-pow(max(e-.453,0.)*2.963,2.));
+      outp*=1.-.448*exp(-pow(bed*2.23,2.));
+      outp*=1.-.147*exp(-pow(abs(foot.y-20.771)*.33,2.))-.11*exp(-pow(abs(foot.y-31.3)*.615,2.));
+     }
+    #endif
     if(foot.y<0.)for(int i=0;i<2;i++){
       float a=abs(abs(foot.x)-3.051),b=abs(abs(foot.y)-14.186-float(i)*4.704);
       outp*=1.-.48*exp(-pow(max(0.,length(vec2(a*.762,b))-1.068)*2.56,2.));
@@ -963,6 +975,24 @@ vec3 stoneBounce17(vec3 dye,vec3 solar){
      outp=mix(outp,image*(.933+.177*sun),.12+.104*smoothstep(.043,.511,u.y));
    }
  #endif
+ #ifdef HALL_patina
+  vec2 panel=uv*vec2(3.16,4.34);
+  vec2 cell=floor(panel);
+  float patchVar=ash17(cell);
+  float tool=abs(sin(uv.x*79.+patchVar*3.))*.56+abs(sin(uv.y*112.+patchVar*9.))*.44;
+  float vein=veinValue17(uv*.63,vein17),age=veinValue17(uv*1.64,stone17);
+  outp*=clamp(.745+.37*vein+.23*age+(patchVar-.46)*.204+(tool-.51)*.169-.31*fineJoints17(panel,.012),.43,1.37);
+  outp+=dye*.262*(ash17(floor(uv*225.))-.55);
+ #endif
+ #ifdef HALL_brass
+  vec3 eye=normalize(sight17);
+  vec3 r=reflect(-eye,n);
+  float lantern=pow(max(0.,dot(r,normalize(vec3(-.62,.65,-.39)))),23.);
+  float edgeLight=pow(1.-clamp(abs(dot(eye,n)),0.,1.),3.);
+  float highLight=.66*smoothstep(.49,.86,r.y)+.44*(1.-smoothstep(.11,.35,abs(r.z+.036)));
+  float foil=.27+.309*max(n.y,0.)+.176*sin(r.z*7.+r.y*6.28)+.511*edgeLight+highLight;
+  outp=dye*(max(.187,foil)*(.631+.322*sun))+.204*outp+vec3(1.,.935,.783)*(lantern+.63*pow(highLight,5.));
+ #endif
  #ifdef HALL_wood
   float wood=veinValue17(uv*vec2(5.286,.404),vein17);
   outp*=.877+.247*wood+.061*sin(uv.x*177.+wood*8.);
@@ -976,6 +1006,24 @@ vec3 stoneBounce17(vec3 dye,vec3 solar){
  #ifdef HALL_leaf
   outp*=.938+.236*ash17(floor(uv*100.1));
  #endif
+ #if IN_LIBRARY==0
+ if(p.x>10.){
+   float hallA=0.5+0.5*cos(foot.y*1.5291);
+   float thru=smoothstep(3.8,6.43,outside);
+   outp*=mix(vec3(.894,.925,.982),vec3(1.086,1.106,1.153),thru);
+   outp*=.941+.167*thru*hallA;
+   #if defined(HALL_ledge) || defined(HALL_limestone)
+    outp*=1.+.134*(veinValue17(uv*vec2(.183,1.16),stone17)-.5)+.062*(ash17(floor(uv/vec2(.74,.41)))-.5);
+   #endif
+   #if defined(HALL_insert)
+    if(abs(p.z)>7.05&&p.y>1.94)outp+=dye*vec3(.779,.632,.61)*(.57+.43*sun);
+   #endif
+   #if defined(HALL_mirror)
+    float contact=length(max(vec2(0.),abs(foot-vec2(0.,21.05))-vec2(4.5,.911)));
+    outp*=1.-.077*exp(-.211*contact*contact);
+   #endif
+ }
+#endif
  return max(outp+fleck*.009,vec3(0.));
 }
 `+'\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
@@ -1780,17 +1828,19 @@ function linkCentre17(){
 
 // Metric layout shared by the staircase generator and walking controller.
 function wingLayout17(s){
- const end=s<0?29.279:36.018,start=s<0?10.012:10.904
+ const end=s<0?29.279:36.46,start=s<0?10.012:10.904
  const foot=end-8.36,L=3.516,landing=foot+L+1.15
  const stair=14.08,top=stair+7.964
- const pillars=s<0?4:6, col=start+2.28, last=end-1.562
+ const pillars=s<0?4:7, col=s>0?aCourt17.west:start+2.28, last=s>0?aCourt17.east:end-1.562
  const spacing=(last-col)/pillars
  return {s,end,start,foot,landing,L,col,last,spacing,pillars,stair,top,wall:7.866,F:1.742,Y:6.246,T:10.75,step:4.504/28}
 }
+// The two stacked bridges cross the long axis, leaving two open wells.
+const aCourt17={west:13.308,east:34.204,cross:20.771,half:1.159,panel:31.336,beds:[17.248,23.158,27.419],row:2.804}
 function makeStudyHalls17(){for(let s of [-1,1])makeWing17(s)}
 function makeWing17(s){
  const {start,end,foot,landing,L,col,wall,F,Y,T:third,step,stair,top}=wingLayout17(s)
- const q=atriumFinish17(abUnit17(s<0?'智华楼 · 玻璃天顶中庭':'A 教学楼 · 自习长廊',.62))
+ const q=atriumFinish17(abUnit17(s<0?'智华楼 · 玻璃天顶中庭':'A 教学楼 · 飞鸟浮雕中庭',.62))
  const {B,C,Q,put,rail,label,O}=q
  const bowl17=new T.LatheGeometry([[0,-.155],[.107,-.144],[.215,-.09],[.302,-.043],[.366,.054],[.371,.075],[.354,.079],[.322,.03],[.241,.011],[.118,.006],[0,.007]].map(p=>new T.Vector2(...p)),36)
  q.shapes.bowl=bowl17
@@ -1809,6 +1859,7 @@ function makeWing17(s){
  const post=(x,y,z,w=.044,ht=1.025,c=iron)=>b(x,y+ht*.5,z,w,ht,w,c,'bronze')
  const doorFace=s>0?90:-90
  function guard(x,y,z,u,h,v,count=0,ornate=true){
+  if(s>0&&ornate&&abs(h-y)<.01)return balustradeA(x,y,z,u,v,count)
   const dist=hypot(x-u,y-h,z-v),n=count||max(1,Math.round(dist/1.411))
   for(let [a,w,col] of [[.104,.032,iron],[.358,.018,iron],[.635,.019,iron],[.953,.024,iron],[1.034,.071,dark]])rod(x,y+a,z,u,h+a,v,w,col,'bronze',true)
   const p=(i,a=0)=>[x+(u-x)*i/n,y+(h-y)*i/n+a,z+(v-z)*i/n]
@@ -1858,18 +1909,19 @@ function makeWing17(s){
   }
  }
  function floorLamp(x,z,y=F,h=3.048){
-  const t=s*x,r=.255
+  const t=s*x,r=s>0?.226:.255
   put('t',t,y+.493,z,r,.986,r,iron,'bronze')
   put('f',t,y+.992,z,r+.014,.107,r+.014,'#261e1a','bronze')
   for(let i=0;i<4;i++){
    let a=i*pi/2+.678
    C(t+.093*cos(a),y+(h+1)/2,z+.093*sin(a),.016,h-.956,'#28201d','s')
   }
-  C(t,y+h*.483+.544,z,.071,h-1.109,'#e6ddc6','enamel')
+  if(s<0)C(t,y+h*.483+.544,z,.071,h-1.109,'#e6ddc6','enamel')
+  else C(t,y+1.843,z,.061,.697,'#dacfbb','enamel')
   for(let v of [1.186,h-.728,h-.221])C(t,y+v,z,.125,.037,iron,'s')
   put('f',t,y+h-.167,z,.112,.082,.112,iron,'bronze')
   put('bowl',t,y+h,z,1,1,1,'#d1c4a9','ledge')
-  C(t,y+h+.058,z,.323,.017,'#f9eed1','tungsten')
+  C(t,y+h+.058,z,.323,.017,'#f9eed1',s>0?'enamel':'tungsten')
  }
  function gardenSeat(t,z){
   const sign=z>0?1:-1
@@ -1885,7 +1937,306 @@ function makeWing17(s){
   seg(.816,.096*sign,1.492,.071,.504,'#514f46','ledge')
   seg(.853,.096*sign,1.431,.027,.444,'#485632','leaf')
   greenery(t,F+.851,z+.096*sign,2.71,.824,90,.124)
-  for(let a of [-1,1])floorLamp(t+a*1.629,z)
+  for(let a of [-1,1])floorLamp(t+a*1.629,z,F,s>0?3.256:3.048)
+ }
+
+
+ // Teaching A. A shallow stone arch carries each crossing. The same intervals
+ // used for the deck edges below are used by the walking and map code.
+ function balustradeA(x,y,z,u,v,count){
+  const d=hypot(u-x,v-z),length=count||Math.max(1,Math.round(d/1.203))
+  const w=d/length,a=Math.atan2(v-z,u-x)/D
+  const at=(f,h)=>[x+(u-x)*f/length,y+h,z+(v-z)*f/length]
+  for(let h of [.081,.967,1.044])rod(...at(0,h),...at(length,h),h>1?.056:.024,'#322b2a','bronze',true)
+  for(let j=0;j<=length;j++){
+   post(...at(j,0),.038,1.058,'#2c2625')
+   if(j===length)break
+   if(w>.87&&((j+Math.floor(length/2))%3===0||length===1)){
+    const margin=Math.max(.067,(w-.99)/2/w)
+    for(let t of [j+margin,j+1-margin]){
+     rod(...at(t,.017),...at(t,.977),.023,iron,'bronze',true)
+     rod(...at(t,.111),...at(2*j+1-t,.95),.019,iron,'bronze',true)
+     const b2=t+.05*(t<j+.5?-1:1)
+     rod(...at(b2,.016),...at(b2,.971),.019,iron,'bronze',true)
+     for(let h of [.194,.323,.453,.583,.714,.844])rod(...at(t,h),...at(b2,h),.018,iron,'bronze',true)
+    }
+    const rad=Math.min(.302,w*.271)
+    put('roundel',...at(j+.5,.529),rad,rad,rad,iron,'bronze',a)
+   }else{
+    for(let h of [.28,.498,.718])rod(...at(j,h),...at(j+1,h),.018,'#392e2d','bronze',true)
+   }
+  }
+ }
+ function bridgeA(left,right,h,faces){
+  const mid=.5*(left+right),span=right-left,wide=4.672
+  slab(left,right,-wide,wide,h,.336,'#ede8de','pave')
+  // One continuous parabolic soffit, with a much thinner arch moulding on both faces.
+  if(!q.shapes.spandrel){
+   function archShape(edge,inside){
+    const p=new T.Shape(),bottom=v=>-.381-.692*v*v
+    p.moveTo(-wide,edge?bottom(-1):-.059)
+    for(let i=1;i<=42;i++){
+     const v=i/21-1
+     p.lineTo(wide*v,edge?bottom(v):-.059)
+    }
+    for(let i=42;i>=0;i--){
+     const v=i/21-1
+     p.lineTo(wide*v,bottom(v)-(edge?.086:0))
+    }
+    p.closePath()
+    const arc=new T.ExtrudeGeometry(p,{depth:1,bevelEnabled:false,steps:1})
+    arc.translate(0,0,-.5);arc.rotateY(-pi/2)
+    return arc
+   }
+   q.shapes.spandrel=archShape(false)
+   q.shapes.trimA=archShape(true)
+  }
+  put('spandrel',mid,h,0,span-.042,1,1,'#f7f3ec','ledge')
+  for(let i of faces){
+   let t=i>0?right:left
+   put('spandrel',t,h,0,.117,1,1,'#dfd3c5','limestone')
+   put('trimA',t-i*.022,h,0,.142,1,1,'#be947e','ledge')
+   b(t,h-.021,0,.211,.114,9.343,'#f7f3e9','ledge')
+   b(t,h-.12,0,.132,.047,9.317,'#cabeb0','ledge')
+   guard(t,h,-4.633,t,h,4.633,8)
+   for(let j=-4;j<=4;j++){
+    const zv=j*.936
+    b(t+i*.061,h-.214,zv,.009,.139+.056*j*j,.012,'#aa998d','ledge')
+   }
+  }
+  if(span>2.1){
+   for(let j=-3;j<=3;j++){
+    const v=j*1.233
+    const hh=h-.41-.692*(v/wide)**2
+    C(mid,hh,v,.081,.039,'#c6bca9','ledge')
+    C(mid,hh-.024,v,.056,.014,'#f7f1db','tungsten')
+   }
+  }
+ }
+ function doorA(t,y,z,d){
+  // Timber door, fixed side light and divided transom. The corridor sees
+  // diffused light through the tall panes, not a row of identical black doors.
+  const jamb='#544036',glaze=(Math.floor(t*2)+Math.round(y))%3===1?'#dfcac7':'#d8e0df'
+  function p(a,h,w,H,c,m='wood',offset=.032,depth=.078){b(t+a*d,y+h,z-d*offset,w,H,depth,c,m)}
+  p(0,1.558,1.929,3.13,'#44332d','wood',.058,.137)
+  p(.361,1.175,1.074,2.298,'#644632','wood',.146)
+  p(.356,1.177,.952,2.179,'#745640','wood',.196,.024)
+  p(-.087,1.056,.09,.245,'#aa946c','s',.233)
+  p(-.105,1.102,.033,.176,'#ceb790','s',.291,.064)
+  p(-.595,1.513,.574,2.949,glaze,'insert',.145)
+  p(.328,2.704,1.065,.583,glaze,'insert',.145)
+  for(let i=0;i<3;i++)p(-.593,.69+i*.796,.629,.056,jamb,'bronze',.186)
+  p(-.571,1.51,.042,2.89,jamb,'bronze',.182)
+  p(.332,2.686,.046,.62,jamb,'bronze',.192)
+  p(.361,2.367,1.111,.076,jamb,'bronze',.181)
+  p(-.606,.368,.611,.649,'#543f33','wood',.192)
+  p(1.232,1.609,.305,.157,'#493b35','bronze',.098)
+  p(1.232,1.61,.191,.033,'#e0c591','enamel',.15,.014)
+  if(y===F&&t>23&&t<31){
+   p(1.431,.307,.31,.149,'#174334','bronze',.076)
+   p(1.431,.308,.247,.094,'#1c9465','l',.125,.015)
+   p(1.426,.314,.123,.026,'#d4fff3','l',.14,.012)
+  }
+ }
+ function wallEndsA(){
+  // A pair of recessed, glazed entry leaves is visible below the screen.
+  b(end+.129,(16.7+F)*.5,0,.261,16.7-F,wall*2.1,'#e9dfd3')
+  for(let side of [-1,1]){
+   b(end-.126,(16.514+F)*.5,side*3.874,.397,16.514-F,.558,'#e7dfd0')
+   b(end-.173,F+.43,side*3.874,.414,.872,.635,'#332b29','ledge')
+   for(let h of [F,Y,third])b(end-.611,h+.107,side*7.573,1.209,.214,.078,'#382b28','ledge')
+  }
+  for(let j=-3;j<=3;j++){
+   const v=j*.792
+   b(end-.102,F+1.524,v,.162,3.07,.789,'#4a3832','wood')
+   b(end-.197,F+1.61,v,.028,2.51,.711,'#526166','insert')
+   b(end-.222,F+2.352,v,.073,.082,.78,'#483831','bronze')
+   b(end-.222,F+.416,v,.077,.114,.78,'#44352e','bronze')
+   if(j!==0)b(end-.278,F+1.255,v-.311*Math.sign(j),.081,.827,.029,gold,'s')
+  }
+  b(end-1.088,F+.014,0,1.71,.019,5.634,'#a43e32','linen')
+  // Arched reveals in the far wall, visible around the bird screen.
+  for(let h of [Y,third])for(let k of [-1,1]){
+   const z=2.156*k
+   b(end-.039,h+.871,z,.093,1.766,3.262,'#685f57','ledge')
+   for(let j=-7;j<=7;j++){
+    let v=j*.215,H=1.764+Math.sqrt(Math.max(.001,1.637**2-v*v))
+    b(end-.128,h+H/2,z+v,.079,H,.217,'#4b4948','insert')
+   }
+   for(let j=0;j<30;j++){
+    const a=(j+.5)*pi/30
+    b(end-.194,h+1.745+1.719*sin(a),z+1.719*cos(a),.292,.194,.241,'#e2dacd','ledge',0,-a/D)
+   }
+   for(let j of [-1,1])b(end-.187,h+.872,z+j*1.74,.304,1.752,.248,'#f1e5d6','ledge')
+  }
+  for(let j=-1;j<=1;j++){
+   const z=2.733*j
+   b(start+.091,Y+1.734,z,.159,3.522,1.43,'#dbd3c6')
+   b(start+.193,Y+1.812,z,.09,2.428,.53,'#77929b','insert')
+   for(let p=-2;p<=2;p++)b(start+.256,Y+1.836+p*.37,z,.074,.034,.53,'#efede2','ledge')
+  }
+  // Head of the galleries, downlights, pale bevels around the glass roof.
+  for(let [a,c] of [[start,13.299],[34.208,end]]){
+   let t=(a+c)/2
+   b(t,15.931,0,c-a+.036,.921,9.524,'#efebe5','ledge')
+   for(let j=-3;j<=3;j++){
+    let k=j*1.284
+    b(t,15.462,k,1.273,.045,.256,'#fbf8f2','tungsten')
+    C(t,15.441,k-.518,.064,.034,'#fff9e9','tungsten')
+   }
+  }
+  for(let s of [-1,1]){
+   for(let [y,v,H,z,col] of [[15.97,4.633,.422,.492,'#f2e8df'],[16.223,4.572,.142,.644,'#d1c9bf'],[16.393,4.537,.174,.601,'#e9e7e6']]){
+    b(.5*(end+start),y,v*s,end-start,H,z,col,'ledge')
+   }
+  }
+ }
+
+ function teachingCourtA(){
+  const {west,east,cross,half,beds,row}=aCourt17
+  q.shapes.roundel=new T.TorusGeometry(1,.031,5,28)
+  const {col:first,spacing,pillars:N}=wingLayout17(1)
+  slab(start,end,-wall,wall,F,.083,'#e8e2d7','mirror')
+  const l=cross-half,r=cross+half
+  for(let z of [-1,1]){
+   longWall(z)
+   for(let v of [4.094,6.996])b(.5*(start+end),F+.001,z*v,end-start,.007,.064,'#423735','ledge')
+   const colZ=z*4.659
+   for(let j=0;j<=N;j++)upright(first+j*spacing,colZ)
+   for(let h of [Y,third]){
+    for(let [a,c,v] of [[start,stair,wall],[stair,top,5.919],[top,end,wall]]){
+     slab(a,c,Math.min(colZ,z*v),Math.max(colZ,z*v),h,.277,'#f2eade','pave')
+    }
+    for(let [a,c] of [[west,l],[r,east]]){
+     guard(a,h,colZ,c,h,colZ)
+     fascia(a,colZ,c,colZ,h,Math.max(1,Math.round((c-a)/spacing)))
+    }
+    b(start+.166,h+1.908,z*6.08,.331,4.337,3.472,'#ece2d2')
+    returnFlight(6.729*z,h-step*28)
+   }
+   b(start+.169,F+1.993,z*5.202,.344,4.375,5.203,'#e8ddd2')
+   b(start-.183,8.254,z*5.351,.37,4.768,4.964,stone)
+   for(let t of beds)gardenSeat(t,row*z)
+   for(let v of [3.66])b(21.974,F+.0012,z*v,17.963,.007,.216,'#cdbfa9','ledge')
+  }
+  for(let x of [12.973,20.432,21.666,29.945,34.418]){
+   b(x,F+.0021,0,.074,.009,15.356,'#443730','ledge')
+  }
+  for(let x of [13.373,19.951,22.101,29.568]){
+   b(x,F+.001,0,.221,.006,7.363,'#d1c3b1','ledge')
+  }
+  for(let h of [Y,third]){
+   bridgeA(h===Y?7.136:9.894,west,h,[1])
+   bridgeA(l,r,h,[-1,1])
+   bridgeA(east,end,h,[-1])
+  }
+  wallEndsA()
+  birdScreenA()
+ }
+
+
+ // The relief is an open-backed freestanding screen, not a picture on the end wall.
+ // Each wing is a thin folded metal sheet: individual folds break the highlights
+ // as the visitor moves along either gallery.
+ function birdScreenA(){
+  const x=aCourt17.panel,W=5.759,H=8.527,bottom=F+2.92,centre=bottom+H*.5
+  const ivory='#e5d8c4',oak='#926449',rim='#c7bca9',old='#77533f'
+  const fl=[ // normalised offsets across and up the bronze field, wingspan, cant
+   [.542,.829,.965,-6],[.353,.664,1.006,6],[.728,.64,.918,-8],
+   [.481,.544,1.026,-2],[.759,.524,.976,7],
+   [.872,.453,.925,-12],[.684,.432,.891,-4],[.439,.436,1.026,6],
+   [.25,.395,1.016,5],[.568,.393,1.116,-1],[.832,.364,1.157,6],
+   [.384,.286,1.117,5],[.619,.302,1.091,3],[.492,.248,1.026,1],
+   [.73,.23,1.269,10],[.225,.2,1.189,-4],[.45,.185,1.1,7],
+   [.81,.161,.888,9],[.586,.13,1.216,4],[.124,.123,1.083,-1],
+   [.902,.094,1.002,-1],[.727,.076,1.013,10],[.406,.088,1.139,-6],[.225,.071,1.199,1]
+  ]
+  const bronze='#a9874e'
+  function fold(){
+   const xyz=[]
+   const tri=(a,b,c)=>xyz.push(...a,...b,...c)
+   for(const k of [-1,1]){
+    // x is relief depth towards the spectator. The moving centre ridge catches the light.
+    const rows=[
+     [[-.042,.515,0],[-.133,.076,0],[-.039,-.373,0]],
+     [[-.077,.16,.032],[-.172,.067,.034],[-.066,-.285,.028]],
+     [[-.034,.071,.079],[-.147,.035,.082],[-.021,-.151,.093]],
+     [[-.039,.046,.164],[-.116,-.023,.182],[-.028,-.114,.18]],
+     [[-.085,.025,.255],[-.159,-.05,.269],[-.073,-.15,.257]],
+     [[-.048,-.064,.347],[-.109,-.13,.354],[-.031,-.233,.345]],
+     [[-.022,-.216,.411],[-.052,-.244,.43],[-.023,-.287,.41]],
+     [[-.012,-.317,.512],[-.015,-.325,.512],[-.009,-.327,.511]]
+    ].map(a=>a.map(([d,y,z])=>[d,y,k*z]))
+    for(let j=1;j<rows.length;j++)for(let i=0;i<2;i++){
+     const A=rows[j-1][i],B=rows[j][i],C=rows[j][i+1],L=rows[j-1][i+1]
+     if(k<0){tri(A,B,L);tri(B,C,L)}else{tri(A,L,B);tri(B,L,C)}
+    }
+   }
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+   g.computeVertexNormals()
+   return g
+  }
+  q.shapes.flightA=fold()
+  q.mats.brass.side=T.DoubleSide;q.mats.patina.side=T.DoubleSide
+  b(x+.112,centre,0,.289,H+.348,W+.391,old,'wood')
+  b(x-.036,centre,0,.114,H,W,'#856d52','patina')
+  for(let [i,[u,v,l,r]] of fl.entries()){
+   const z=W*(u-.5),h=bottom+H*v,c=['#c9ab72','#be9e62','#c7a475','#b99968','#d1aa66'][i%5]
+   const dx=.12+.019*(i%3)
+   put('flightA',x-.104,h-.043*l,z+.022,.063,l*.982,l*.979,'#634d38','patina',0,r)
+   put('flightA',x-dx,h,z,l*(.765+.117*sin(i*13.8)),l*(.957+.12*cos(i*19)),l*1.056,c,'brass',4*sin(i),r+4*sin(i*8.1),3.5*cos(i*18.8))
+  }
+  for(let k of [-1,1]){
+   for(let [p,w,d,c] of [[.013,.061,.169,'#a38e73'],[.092,.158,.33,ivory],[.201,.088,.368,'#e4dacc'],[.261,.061,.401,rim],[.292,.037,.336,'#e4d7c9']]){
+    b(x-.058,centre,k*(W*.5+p),d,H+2*p+w,w,c,'ledge')
+    b(x-.058,centre+k*(H*.5+p),0,d,w,W+2*p,c,'ledge')
+   }
+   // Through-cut timber side grids can be seen in profile from both galleries.
+   const z=k*(W*.5+.409),head=bottom+H+.377,postH=head-F,side=x+.676
+   for(let j=0;j<4;j++){
+    const p=x-.175+.584*j
+    b(p,F+.5*postH,z,.144,postH,.173,oak,'wood')
+    b(p,F+.333,z,.161,.665,.194,old,'wood')
+   }
+   for(let i=0;i<=19;i++){
+    let h=F+.367+(postH-.447)*i/19
+    b(side+.019,h,z,1.87,.155,.162,i%3?oak:old,'wood')
+   }
+   for(let v of [-.115,.115])b(x-.008,centre,z+v,.237,H+.742,.052,'#91644a','wood')
+   b(x+.622,F+.169,k*3.202,1.656,.336,.142,'#bfb39f','ledge')
+  }
+  // Shallow limestone trough with pebbles, rosettes and red ribbon stanchions.
+  b(x+.638,F+.203,0,1.632,.391,6.389,'#d8c9b1')
+  b(x+.638,F+.398,0,1.674,.071,6.403,ivory,'ledge')
+  b(x+.641,F+.442,0,1.325,.027,6.133,'#4e463c','ledge')
+  for(let j=0;j<122;j++){
+   const r=.051+.025*sin(2.17*j),z=2.959*(2*((j*.754877)%1)-1)
+   O(x+.647+.54*sin(j*39.712),F+.461+.009*sin(5*j),z,r*1.26,r*.47,r,j%3?'#746c62':'#4f4740','ledge')
+  }
+  for(let [j,z] of [-2.537,-1.308,.01,1.32,2.56].entries()){
+   for(let i=0;i<15;i++){
+    const h=.347+.147*(j%2?1:1.65)+.104*sin(i*1.848)
+    put('blade',x+.56+.123*sin(j),F+.439,z,h*.894,h,h,['#406046','#214a32','#61804e','#3f5a35'][i%4],'leaf',i*137.5+j*33,(i-7)*3.14,cos(i*7)*11)
+   }
+  }
+  const z0=3.411
+  for(let j=0;j<=3;j++){
+   const z=z0*(j*2/3-1),t=x-.859
+   C(t,F+.036,z,.166,.051,'#c4bfaf','s')
+   put('t',t,F+.079,z,.141,.065,.141,'#aaa89f','s',0,180)
+   C(t,F+.482,z,.028,.817,'#c7c1b3','s')
+   C(t,F+.898,z,.043,.136,'#aeaca6','s')
+   if(j<3)b(t,F+.907,z+z0/3,.018,.055,2*z0/3,'#982037','linen')
+  }
+  for(let k of [-1,1]){
+   const z=k*2.626,t=x+2.314
+   Q(t,F+.309,z,.263,.616,'#806c5b','ledge')
+   C(t,F+.972,z,.039,.976,'#5e3926','wood')
+   for(let j=0;j<5;j++){
+    greenery(t+.113*sin(j*3.3),F+1.215+j*.126,z+.077*cos(j*5),.533,.623,13,.249,'#31503a')
+   }
+  }
  }
 
 
@@ -1940,7 +2291,8 @@ function makeWing17(s){
    }
   }
  }
- function returnFlight(z){
+ function returnFlight(z,base=Y){
+  const Y=base,third=base+step*28
   const sign=z>0?1:-1,w=1.574,run=.263,gap=.6
   const high=i=>third-i*step
   for(let i=0;i<28;i++){
@@ -1958,14 +2310,15 @@ function makeWing17(s){
   for(let k of [-1,1])guard(stair+run*14,third-step*14,z+k*.742,stair+run*14+.6,third-step*14,z+k*.742,1,false)
   guard(stair,third,z-.806*sign,top,third,z-.806*sign,7,true)
   guard(top,third,z-.806*sign,top,third,z+.778*sign,1)
-  guard(stair,Y,z-.798*sign,top-3.667,Y,z-.798*sign,4)
+  if(s<0)guard(stair,Y,z-.798*sign,top-3.667,Y,z-.798*sign,4)
+  else if(base===F)guard(stair,Y,z-.798*sign,top,Y,z-.798*sign,6)
  }
 
 
  function upright(t,z){
   const dir=z>0?1:-1
   b(t,(F+16.22)/2,z,.552,16.22-F,.574,stone)
-  b(t,F+.233,z,.644,.468,.655,iron,'ledge')
+  b(t,F+(s>0?.463:.233),z,.644,s>0?.925:.468,.655,s>0?"#342b2a":iron,'ledge')
   for(let h of [Y,third,16]){
    for(let [y,w,a,col] of [[-.459,.595,.074,reed],[-.379,.626,.103,sand],[-.294,.675,.067,reed],[-.189,.742,.159,stone],[-.061,.786,.084,soft]]){
     b(t,h+y,z,w,a,w,col,'ledge')
@@ -1977,6 +2330,7 @@ function makeWing17(s){
   for(let j=0;j<2;j++)stripeLamp(t,z,F+1.21+j*4.504)
  }
  function portal(t,y,z,dir){
+  if(s>0)return doorA(t,y,z,dir)
   b(t,y+1.289,z,2.087,2.578,.142,'#634335','wood')
   b(t,y+1.188,z-dir*.083,1.918,2.343,.074,'#352924','wood')
   for(let side of [-1,1]){
@@ -2029,7 +2383,9 @@ function makeWing17(s){
    for(let j=0;j<n;j++){
     let t=start+(j+.5)*(end-start)/n
     if(h===F&&plaza&&abs(t-gate)<2.739)continue
-    if(h>F&&t>13.141&&t<23.281){
+    if(s>0&&t>13.621&&t<22.804&&h<third){
+     b(t,h+2.39,z-i*.139,2.747,4.103,.046,"#efe9df")
+    }else if(s<0&&h>F&&t>13.141&&t<23.281){
      b(t,h+1.792,z-i*.17,1.303,1.593,.13,'#4f473b','ledge')
      b(t,h+1.802,z-i*.24,1.187,1.473,.026,'#ddded6','writing')
      if(j%2===0)for(let a=0;a<4;a++)b(t,h+2.293-.227*a,z-i*.266,.814,.044,.022,'#8c8d87','writing')
@@ -2038,7 +2394,8 @@ function makeWing17(s){
    }
    // Suspended acoustic soffit panels, narrow joints, vents and recessed lights.
    let y=h===third?(s>0?16.081:15.765):h+4.136
-   let free=h===Y?[[start,stair],[top,end]]:[[start,end]]
+   let overStair=h===Y||s>0&&h===F
+   let free=overStair?[[start,stair],[top,end]]:[[start,end]]
    for(let [u,v] of free){
     b((u+v)/2,y-.063,i*6.403,v-u,.189,3.315,soft,'ledge')
     for(let t=u+.458;t<v-.22;t+=1.762){
@@ -2046,13 +2403,17 @@ function makeWing17(s){
      C(t*s,y-.205,i*5.661,.074,.026,'#fff6da','tungsten')
     }
    }
-   if(h===Y) b(.5*(stair+top),y-.069,i*5.398,top-stair,.178,1.08,soft,'ledge')
+   if(overStair) b(.5*(stair+top),y-.069,i*5.398,top-stair,.178,1.08,soft,'ledge')
    for(let t=start+1.971;t<end-.623;t+=4.32){
-    if(h===Y&&t>stair-1.15&&t<top+.8)continue
+    if(overStair&&t>stair-1.15&&t<top+.8)continue
     b(t,y-.18,i*6.615,.806,.102,.801,reed,'enamel')
     b(t,y-.234,i*6.615,.648,.033,.641,'#756758','enamel')
     for(let j=-2;j<=2;j++)b(t,y-.258,i*6.615+j*.106,.514,.031,.073,'#c6bba7','enamel')
     b(t+.831,y-.13,i*6.321,.088,.162,2.918,stone,'ledge')
+    if(s>0)for(let l of [-1,1]){
+     b(t+1.066*l,y-.179,i*6.612,.308,.067,1.604,'#dad7d0','ledge')
+     b(t+1.066*l,y-.221,i*6.613,.233,.03,1.518,'#fff7ed','tungsten')
+    }
    }
   }
  }
@@ -2078,6 +2439,8 @@ function makeWing17(s){
   b(end-.526,15.481,0,1.434,.559,wall*2.05,soft)
   b(end-.574,15.258,0,1.576,.122,wall*2.036,sand)
  }
+ if(s>0)teachingCourtA()
+ else{
  // Limestone floor and the narrow nested stone inlays visible in the reference.
  slab(start,end,-wall,wall,F,.081,'#ded8ca','mirror')
  for(let k of [-1,1]){
@@ -2129,10 +2492,11 @@ function makeWing17(s){
   guard(right,h,-4.662,right,h,4.662,7)
   fascia(right,-4.66,right,4.66,h,3)
  }
+ }
  // The 2nd floor faces the back of the masonry arch. Above it the
  // passage leads out to the ring, with a view of the opposite teaching hall.
  b(start-.072,8.457,0,.277,4.361,9.398,stone)
- for(let k=-1;k<=1;k++){
+ if(s<0)for(let k=-1;k<=1;k++){
   b(start+.11,8.273,2.728*k,.184,2.226,1.977,'#654c3c','wood')
   b(start+.219,8.277,2.728*k,.046,2.11,1.866,'#ccc3a0','linen')
   for(let i=0;i<5;i++)b(start+.242,8.344,2.728*k-.426+.213*i,.039,1.347-.18*cos(i),.052,'#776647','writing')
@@ -2160,15 +2524,8 @@ function makeWing17(s){
  if(s===-1){
   for(let t of [14.186,18.89])for(let z of [-3.051,3.051])gardenSeat(t,z)
   for(let z of [-1.485,1.485])floorLamp(foot-.953,z,F+.032,2.968)
- }else{
-  for(let t of [14.01,19.744,25.478])for(let z of [-3.042,3.042]){
-   b(t,F+.401,z,2.734,.101,.655,'#78533c','wood')
-   for(let k of [-1,1])b(t+1.091*k,F+.19,z,.272,.407,.495,iron,'bronze')
-   b(t,F+.698,z+(z<0?-.276:.276),2.743,.423,.139,'#8f6547','wood')
-   floorLamp(t-1.726,z,F,2.784)
-  }
+  imperial()
  }
- imperial()
  indexFloors17(q,107)
 }
 
@@ -28040,6 +28397,39 @@ for(let [x,z,a,w,d] of bridgeData8)local(x,z,a,()=>{
  for(let s of [-1,1])rect(0,s*(d*.5-.84),w,.44,'#ede4cd')
 })
 const walls=oc.getImageData(0,0,3072,2560).data
+// Two open voids, two superimposed side stairs. The closest of the two
+// flights is chosen from the visitor's current height, also on the landings.
+function courtFloorA17(t,v,y){
+ const {F,Y,T,step,stair,top,spacing,pillars,col}=wingLayout17(1)
+ const {west,east,cross,half,panel,beds,row}=aCourt17
+ const k=abs(v)
+ if(k>4.077&&k<5.164){
+  const u=col+spacing*clamp(Math.round((t-col)/spacing),0,pillars)
+  if(abs(t-u)<.554)return -1
+ }
+ if(t>=stair-.068&&t<=top+.068&&k>5.713){
+  if(k<6.185||k>7.278)return -1
+  const run=t-stair
+  const down=step*(clamp(run/.263,0,14)+clamp((run-4.282)/.263,0,14))
+  const lower=Y-down,upper=T-down
+  return abs(y-upper)<abs(y-lower)?upper:lower
+ }
+ if(y>F+.269&&y<Y-.27||y>Y+.269&&y<T-.27)return -1
+ if(y<F+.27){
+  if(t>panel-1.16&&t<panel+1.889&&k<3.702)return -1
+  if(hypot(t-panel-2.314,k-2.626)<.522)return -1
+  for(let c of beds){
+   if(((t-c)/1.963)**2+((k-row+.078)/1.078)**2<1||
+    hypot(abs(t-c)-1.629,k-row)<.494)return -1
+  }
+  return F
+ }
+ const h=y>Y+.27?T:Y
+ if(k>5.726&&(abs(t-stair)<.261&&h===F||abs(t-top)<.261&&h===T))return -1
+ if(k>4.942||t<west-.285||t>east+.286||abs(t-cross)<half-.28)return h
+ return -1
+}
+
 // Local walkable surfaces of the two halls. The street, side porticoes,
 // main stairs, galleries and overhead bridge share one camera and world.
 // A return value of -2 leaves the decision to the campus raster, -1 is solid.
@@ -28082,6 +28472,7 @@ function wingFloor17(u,v,y=0){
   if(y>Y-.09&&y<Y+.09)return t<start+.594?-1:Y
   return k<1.205?(y>T-.24?T:F):-1
  }
+ if(s>0)return courtFloorA17(t,v,y)
  if(k>4.029&&k<5.188){
   const {pillars:n,col:p,spacing:d}=wingLayout17(s)
   const a=p+d*clamp(Math.round((t-p)/d),0,n)
@@ -28109,8 +28500,6 @@ function wingFloor17(u,v,y=0){
        hypot(abs(t-a)-1.629,k-3.051)<.469)return -1
    }
    if(hypot(t-foot+.953,k-1.485)<.448)return -1
-  }else for(let a of [14.01,19.744,25.478]){
-   if(abs(t-a)<1.603&&abs(k-3.042)<.61||hypot(t-a+1.726,k-3.042)<.477)return -1
   }
   return F
  }
@@ -28132,9 +28521,9 @@ function wingFloor17(u,v,y=0){
  return -1
 }
 function wingNear17(x,z){
- if(abs(x-793.194)>44||abs(z-662.402)>33)return false
+ if(abs(x-793.194)>45||abs(z-662.402)>33)return false
  const [u,v]=archLocal17(x,z)
- return abs(u)<37.225&&abs(v)<21.218
+ return abs(u)<39.254&&abs(v)<21.218
 }
 function moveInWing17(dx,dz){
  if(!wingNear17(player.x,player.z))return false

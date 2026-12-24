@@ -519,7 +519,7 @@ for(let [name,alias,desc,anchor,v,detail,p,look] of snackSites17){
 
  sites[6][2]=[818.002,672.021,22.263]
  sites[20][2]=[754.187,652.851,20.986]
- sites[6][4]='面向中心广场的一端，两座方塔夹着弧形门厅和半圆扇窗。沿楼侧走到经六路，可从高拱门下穿过。'
+ sites[6][4]='两座方塔夹着面向中心广场的弧形门厅。走进中庭，穿过浅拱桥下的花池座椅，抬头能看到金色飞鸟浮雕。侧梯走向按照片推定。'
  sites[20][4]='智华楼也称 B 教学楼。楼顶玻璃长廊与 A 楼相接，靠运动场一侧有一座小内院。'
  starts[6]=[852.801,685.448];faces[6]=[841.652,681.146]
  starts[20]=[737.294,678.123];faces[20]=[742.979,663.391]
@@ -564,7 +564,7 @@ for(let [name,alias,desc,anchor,v,detail,p,look] of snackSites17){
  sites.push(['碳硅之舞','tower',[1200.9376,370.1658,3.16],[1200.9376,370.1658,1.562,6.821,39.621,1.21],'近看镜面环带下方的金属方块。按校方照片里的切角、后排翼楼和路口，将雕塑放在二叉东南侧草地，具体位置为推定。'])
  aliases[44]='碳硅之舞 碳硅 雕塑 二叉 草地';starts[44]=[1203.961,373.012];faces[44]=[1200.9376,370.1658]
  sites.push(['教学楼拱门','tower',[793.194,662.4,17.226],[793.194,662.402,8.773,51.97,111.099,.118],'经六路从拱下穿过。面向拱门，右手是 A 教学楼，左手是智华楼。切到俯瞰，可以顺着玻璃采光顶看两楼的连接。'])
- sites[45][4]='沿经六路穿过大拱门，拾级进入左侧智华楼或右侧 A 教学楼。两边的分叉楼梯通往二层，沿侧廊继续上楼，可从三层天井走到对面。连廊内部与 A 楼中庭按建筑外观及智华楼实拍推定。';aliases[45]='经六路 A楼 B楼 连廊 教学楼 拱门 天井';starts[45]=[782.84,689.256];faces[45]=[793.194,662.402]
+ sites[45][4]='沿经六路穿过大拱门，拾级进入左侧智华楼或右侧 A 教学楼。智华楼有分叉楼梯，A 楼有浅拱连桥和金色飞鸟浮雕。两楼从三层天井连通，楼梯位置与连廊内部部分推定。';aliases[45]='经六路 A楼 B楼 连廊 教学楼 拱门 天井';starts[45]=[782.84,689.256];faces[45]=[793.194,662.402]
  fronts15[45]=sites[45][3];details15[45]=[792.745,663.565,5.759,25.627,111.099,-6.86]
  sites.push(['二叉草坪 · 经三路口','tower',[1213.704,471.078,.53],[1171.087,435.845,4.283,218.361,66.476,54.384,40.131],'从二叉正门望过大草坪，两辆餐车在木平台上围成转角。朝临街开口看，右前方斜对角是全家。位置按现场照片、视频和标注估算。'])
  aliases[46]='全家 夸父 蜜雪 二叉 交叉 二号 草坪 露台 商户 餐车 经三路 纬二路';starts[46]=courtAt17(patio17,4.615,8.37);faces[46]=courtAt17(family17,-3.109,2.78)
@@ -579,7 +579,7 @@ function wingSpot17(){
  let s=u<0?-1:1,{F,Y,T,start,end}=wingLayout17(s)
  const id=s<0?20:6,level=clamp(Math.round((h-F)/(Y-F)),0,2),land=abs(h-(F+level*(Y-F)))<.094
  let bridge=t<9.868&&level===2,inside=t>=start-.4
- const suite=land&&!bridge&&inside&&abs(v)>5.499&&t<end-.71&&t>start+.95&&!(s<0&&!level&&abs(t-25.619)<2&&v>5)
+ const suite=!(s>0&&level<2&&t>13.74&&t<22.656)&&land&&!bridge&&inside&&abs(v)>5.499&&t<end-.71&&t>start+.95&&!(s<0&&!level&&abs(t-25.619)<2&&v>5)
  return {u,v,t,s,id,h,level,land,bridge,inside,suite}
 }
 function wingStatus17(){
@@ -593,6 +593,8 @@ function wingStand17(i,l=0,automatic=false){
  if(!walking)setWalk(true)
  const s=i===6?1:-1,{start,end,F,Y,T}=wingLayout17(s)
  let [u,v,y,a,p]=i===45?[4.814,4.812,T,-148,-8]:
+    i===6?(l===1?[21.572,-2.029,Y,11.75,2.45]:l===2?[21.593,-1.294,T,7.58,-18.2]:
+    l===4?[21.583,-3.554,Y,21.2,2.3]:l===5?[12.787,0,Y,0,7.3]:[13.698,-.817,F,3.8,10.2]):
   l===1?[(end-.916)*s,-.98,Y,s>0?175:5,-9]:
   l===2?[(start+1.364)*s,1.193,T,s>0?-13:193,-18]:
   [(start+.939)*s,s<0?.661:-.52,F,s>0?6:173,17]
@@ -630,14 +632,25 @@ function plotWing17(q){
     block(-25.619,10.24,3.269,9.085,pale)
     tread(-25.619,17.623,5.353,4.612,true)
     for(let x of [-14.18,-18.89])for(let z of [-3,3])block(x,z,3.335,1.504,'#6f9258')
-   }else for(let x of [14,19.7,25.5])for(let z of [-3,3])block(x,z,2.78,.715,'#ad8054')
-   tread(s*(foot+1.643),0,4.313,2.36)
+    tread(s*(foot+1.643),0,4.313,2.36)
+   }else{
+    const {beds,panel,row}=aCourt17
+    for(let x of beds)for(let z of [-row,row])block(x,z,3.645,1.491,'#63966a')
+    block(panel+.68,0,1.822,6.634,'#b58c57');block(panel-.892,0,.143,6.905,'#932b2c')
+    for(let z of [-6.729,6.729])tread((stair+top)/2,z,top-stair,1.481)
+   }
+  }else if(s>0){
+   const {west,east,cross,half,panel}=aCourt17
+   block((west+east)/2,0,east-west,9.319,'#c2d4dc')
+   block(cross,0,half*2,9.41,pale)
+   block(panel+.68,0,1.822,6.634,'#b58c57')
+   for(let k of [-1,1])tread((stair+top)/2,k*6.729,top-stair,1.481)
   }else{
    const a=start+(level===1?2.07:2.692),b=landing+(level===1?1.15:-1.17)
    block((a+b)*s*.5,0,b-a,9.313,'#c2d4dc')
    for(let k of [-1,1])tread(s*(stair+top)/2,k*6.715,top-stair,1.441)
   }
-  if(level<2)tread(s*landing,0,2.308,10.32,true)
+  if(s<0&&level<2)tread(s*landing,0,2.308,10.32,true)
  }
  if(level===2){
   block(0,0,21.774,12.124,wall);block(0,0,21.89,9.083,pale);block(0,0,12.312,11.569,pale)
@@ -664,6 +677,7 @@ function wingPrompt17(btn){
  el('floor').textContent=bridge?'教学楼连廊 · 3F　环形天井':(s<0?'智华楼':'A 教学楼')+' · '+(land?['1F 中庭','2F 回廊','3F 回廊'][level]:'楼梯')
  for(let [i,b] of [...el('wingBar17').children].entries()){
   b.setAttribute('aria-pressed',i<3?!bridge&&land&&i===level:i===3&&bridge)
+  if(i===5){b.hidden=s<0||bridge;b.textContent=level===1&&q.t>15?'看连桥':'看浮雕'}
   if(i===4)b.textContent=s<0?'报告厅':'教室'
  }
  btn.hidden=!suite
@@ -689,7 +703,8 @@ function initWing17(){
  for(let [i,b] of [...el('wingBar17').children].entries()){
   b.onclick=()=>{
    const q=wingSpot17();if(!q)return
-   if(i===4)wingClass17()
+   if(i===5)wingStand17(6,q.level===1&&q.t>15?5:4)
+   else if(i===4)wingClass17()
    else wingStand17(i===3?45:q.id,i)
   }
  }
