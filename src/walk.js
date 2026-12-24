@@ -128,7 +128,6 @@ function advance(dt){
  let step=(room?.65:1)*min(.16,dt*.001)*speed16()
  if(held.has('ArrowRight')||held.has('ArrowLeft'))look((held.has('ArrowRight')?1:-1)*min(dt,100)*.67,0)
  el('pace16').classList.toggle('running',!!(f||s)&&sprint16());if(!f&&!s)return
- if(room?.atrium)room.dropLens()
  let a=player.yaw*D,l=step/hypot(f,s),n=max(1,Math.ceil(step/.19))
  let dx=l*(f*cos(a)-s*sin(a))/n,dz=l*(f*sin(a)+s*cos(a))/n
  for(let j=0;j<n;j++){
@@ -716,7 +715,7 @@ function initWing17(){
  }
 
 
- sites[13][4]='大草坪尽头是七跨拱廊。沿中间的玻璃门走进一楼挑空大厅，可以上楼去回廊和 E4006。'
+ sites[13][4]='大草坪尽头是七跨拱廊。沿中间的玻璃门走进一楼挑空大厅，可以上楼去三层休息区和四层回廊。'
 
 fronts15[44]=sites[44][3]=[1200.9376,370.1658,1.468,7.616,47.85,3.192,39.416]
 

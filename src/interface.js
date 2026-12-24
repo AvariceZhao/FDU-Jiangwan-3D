@@ -297,7 +297,6 @@ function tick(now){
   if(t===1)flight=null
   dirty=true
  }
- if(room?.atrium)room.doorTick(now-previousLab17);previousLab17=now;
  if(dirty){draw();project()}
  requestAnimationFrame(tick)
 }
@@ -449,7 +448,6 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyM'){if(!e.repeat)openList();return}
  if(walking){
   if(handleStep16(e))return
-  if(room?.atrium&&(e.code==='Digit5'||e.code==='Numpad5')){if(!e.repeat)room.showLab();e.preventDefault();return}
   if(wingSpot17()&&/^(Digit[123]|Numpad[123]|KeyR|KeyV)$/.test(e.code)){
    const q=wingSpot17()
    if(!e.repeat)wingStand17(e.code==='KeyR'&&q.bridge?45:q.id,e.code==='KeyV'?0:e.code==='KeyR'?q.level:Number(e.code.slice(-1))-1)
@@ -495,17 +493,11 @@ addEventListener('resize',()=>{
  }
 })
 for(let [i,b] of [...el('level17').children].entries()){
- b.onclick=()=>{if(room?.atrium){if(i===4){room.inLab()?room.leaveLab():room.showLab()}else if(i===5)room.framePhoto();else room.stand(i)}}
+ b.onclick=()=>{if(room?.atrium)i===4?room.framePhoto():room.stand(i)}
 }
-let previousLab17=performance.now()
 initWalk();initRooms();resize();view=home(0);lighting(0);stop();dock.firstChild.setAttribute('aria-pressed',true)
 let [first15,focus16]=location.hash.slice(1).split("-").map(Number);if(first15>0&&sites[first15]){pickSite(first15);flight=null;view=home(first15);if([1,2,3].includes(focus16)){choose15(focus16);view=angleView15(first15,focus16)}}
-if(/^#(E4006(-window|-fridge)?|13-lab)$/i.test(location.hash)||(!location.hash&&false)){
-  const side=location.hash.toLowerCase().split('-')[1],angle=side==='window'?2:side==='fridge'?3:1
-  flight=null;setMinute17(angle===1?20*60+21:14*60+7);visitLab17(true)
-  if(angle>1)room.showLab(angle)
- }
- if(/^#(20|6|45)-hall$/i.test(location.hash)){
+if(/^#(20|6|45)-hall$/i.test(location.hash)){
   flight=null;wingStand17(Number(location.hash.slice(1).split('-')[0]),0,true)
  }
  if(/^#\d+-hall$/i.test(location.hash)&&![6,20,45].includes(first15)&&rooms.some(t=>t[0]===first15)){
