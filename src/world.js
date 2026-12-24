@@ -13349,7 +13349,7 @@ function clearFront15(x,z){
 // Local z points towards the street. Distances in campus model coordinates.
 const entry16=[
  [gate[0],gate[1],-57.892,33.5,33.5,35,54],
- [1331,489,-70,11,12.1,13,25],
+ [1331,489,-70,11,16.55,13,25],
  [871.446,1016.815,-1.55,10.5,10.5,13.3,23],
  [1005,207,-162,11.4,10.3,15,25],
  [604,694,90,7.9,9.8,12,23],
@@ -15149,12 +15149,13 @@ function barrier17(side,x,z,rest=0,gateIndex=1,height=.958,length=3.948){
  gateBars17.push({arm,root,side,rest,cx,cz,cs:cos(yaw*D),sn:sin(yaw*D),a:0,k:0})
 }
 function liftBarrier17(dt){
+ updateEntry34(dt)
  for(let o of gateBars17){
   let near=false
   if(walking&&!room){
    let u=player.x-o.cx,v=player.z-o.cz
    let x=u*o.cs+v*o.sn,z=v*o.cs-u*o.sn
-   near=x*o.side>-.423&&x*o.side<5.021&&abs(z)<(o.a>.5?8.04:6.88)+max(1,speed16()*.716)
+   near=x*o.side>-.423&&x*o.side<4.674&&abs(z)<(o.a>.5?8.04:6.88)+max(1,speed16()*.716)
   }
   let a=clamp(o.a+Math.min(100,dt)*(near?max(1,speed16()/7.668)/622:-1/1210),0,1)
   if(a===o.a)continue
@@ -15164,6 +15165,111 @@ function liftBarrier17(dt){
   dirty=true
  }
 }
+// Two separate walk-through lanes, on the inscription side of gate 2.
+// Dimensions are visual estimates; cabinet clearance uses local coordinates.
+const readers34=[]
+function pedestrianEntry34(){
+ const f=fixture17('2 号门 · 进校方向右侧双闸机',X,Z,A/D,.052)
+ const {B,C,rail,solid,put}=f,black='#192326',steel='#abb3ae',frame='#525c59'
+ const mid=1.616
+ // Extend the paving through both lanes and into the campus sidewalk.
+ B(6.729,.06,-6.916,4.016,.095,24.826,'#aca697')
+ for(let i=0;i<37;i++)for(let j=0;j<5;j++){
+  B(5.151+j*.788,.109,5.231-i*.682,.781,.046,.676,['#bbb4a7','#c0baac','#c6bfb3','#b6b2aa'][(i*7+j*3+i*j)%4])
+ }
+ for(let i=0;i<24;i++)B(8.82,.131,5.194-i*.985,.172,.112,.972,'#c9c4b6')
+ // Sloping stone at the road edge.
+ for(let j=0;j<5;j++){
+  B(5.151+j*.788,.067,6.138,.783,.04,1.148,'#bfb9ab','m',0,4.196)
+  B(5.151+j*.788,.055,6.703,.781,.068,.042,'#938c81')
+ }
+ B(8.82,.092,6.183,.172,.106,1.047,'#bdb7ac','m',0,4.502)
+ const pane=new T.MeshPhysicalMaterial({color:'#86bfbe',metalness:.014,roughness:.124,transparent:true,opacity:.319,depthWrite:false,side:T.DoubleSide})
+ const trim=new T.MeshStandardMaterial({color:'#73928d',roughness:.249,metalness:.24})
+ for(let [ix,x] of [5.779,7.674].entries()){
+  const [lx,lz]=xy(x,mid)
+  const state={x,mid,ix,lx,lz,c:cos(A),s:sin(A),open:0,sign:1,parts:[]}
+  for(let side of [-1,1]){
+   const u=x+side*.752,v=mid
+   solid(u,v,.263,1.388)
+   B(u,.186,v,.294,.147,1.494,frame,'s')
+   B(u,.64,v,.254,.927,1.401,steel,'s')
+   B(u,.369,v,.259,.192,1.408,'#87928c','s')
+   B(u,1.121,v,.289,.094,1.457,black,'s')
+   B(u,1.066,v,.268,.052,1.434,'#586465','s')
+   B(u,1.172,v,.244,.026,1.391,'#2e3e41','s')
+   for(let j of [-1,1]){
+    let z=v+j*.701
+    B(u,.815,z,.192,.329,.033,'#283634','s')
+    // An illuminated arrow and proximity sensor, visible from either end.
+    for(let t of [-1,1])B(u+.021*t,.862,z+j*.027,.026,.079,.018,'#4ce49f','l',0,0,t*38)
+    B(u,.815,z+j*.029,.024,.081,.019,'#6ef5b5','l')
+    B(u,.688,z+j*.032,.084,.027,.01,'#101213','s')
+    for(let a=0;a<3;a++)B(u,.294+.048*a,z+j*.011,.156,.012,.022,'#384241','s')
+    B(u,1.192,v+j*.476,.167,.019,.202,'#1c282b','s')
+    B(u,1.206,v+j*.475,.093,.013,.031,'#539786','a')
+   }
+   for(let j=0;j<4;j++)B(u-side*.13,.823,v-.512+j*.343,.029,.043,.085,'#212628','s')
+   const front=v+side*.409
+   C(u,1.329,front,.036,.326,black,'s')
+   C(u,1.198,front,.064,.052,black,'s')
+   B(u,1.526,front,.239,.326,.079,'#192326','s',0,-13*side)
+   B(u,1.537,front+.045*side,.194,.248,.023,'#3e5359','s',0,-13*side)
+   B(u,1.584,front+.05*side,.128,.105,.021,'#647e85','m',0,-13*side)
+   B(u,1.438,front+.087*side,.154,.015,.013,'#65d6aa','l',0,-13*side)
+   B(u,1.666,front+.019*side,.051,.029,.023,'#0f1716','s')
+   const hinge=u-side*.153
+   C(hinge,.73,v,.034,.844,'#596365','s')
+   for(let h of [.367,.987])B(hinge-side*.052,h,v,.187,.105,.115,frame,'s')
+   const root=new T.Group(),leaf=new T.Group()
+   root.name='二号门右侧闸机 '+(ix+1)+(side===1?' 右翼':' 左翼')
+   const [a,b]=xy(hinge,v)
+   root.position.set(a,.705,b);root.rotation.y=-A;root.add(leaf);world.add(root)
+   const child=(cx,cy,w,h,d,mat)=>{
+    const mesh=new T.Mesh(boxGeo,mat)
+    mesh.position.set(-side*cx,cy,0);mesh.scale.set(w,h,d)
+    mesh.receiveShadow=true;mesh.castShadow=mat===trim;leaf.add(mesh)
+   }
+   child(.302,0,.553,.727,.021,pane)
+   for(let y of [-.348,.348])child(.304,y,.559,.022,.026,trim)
+   for(let y of [.112,.159])child(.304,y,.527,.017,.023,trim)
+   child(.573,0,.017,.711,.025,trim)
+   state.parts.push([side,leaf])
+  }
+  readers34.push(state)
+ }
+ f.finish(189)
+}
+function readerBounds34(x,z){
+ // A half-metre occupancy cell is too coarse for a pair of narrow lanes.
+ for(const p of readers34){
+  let u=abs((x-p.lx)*p.c+(z-p.lz)*p.s),v=abs((z-p.lz)*p.c-(x-p.lx)*p.s)
+  if(u>.983||v>1.628)continue
+  if(v>1.038)return u<.57?false:null
+  return u>.369
+ }
+ return null
+}
+function updateEntry34(dt){
+ for(const q of readers34){
+  let approach=false,minimum=0
+  if(walking&&!room){
+   const u=(player.x-q.lx)*q.c+(player.z-q.lz)*q.s,v=(player.z-q.lz)*q.c-(player.x-q.lx)*q.s
+   approach=abs(u)<(q.open>.4?.942:.877)&&abs(v)<(q.open>.6?3.436:2.821)+Math.min(3.1,speed16()*.39)
+   if(approach&&q.open===0)q.sign=v<0?-1:1
+   if(approach)minimum=clamp((2.013-abs(v))/1.112,0,1)
+  }
+  const step=min(dt,100)
+  let next=clamp(q.open+step*(approach?max(1,speed16()/5.69)/368:-1/714),minimum,1)
+  if(next===q.open)continue
+  q.open=next
+  for(let [side,pivot] of q.parts)pivot.rotation.y=-q.sign*side*next*next*(3-2*next)*88.312*D
+  if(next===1||next===0)renderer.shadowMap.needsUpdate=true
+  dirty=true
+ }
+}
+
+
 function cornerStone34(){
  const q=fixture17('二号门 · 排水沟、路锥与校名石',X,Z,A/D,.042)
  const {B,C,rail,solid}=q
@@ -15219,15 +15325,11 @@ function two16(){
   box(-9.073,3.229,1.22,4.763,.081,2.751,'#56605e')
   for(let i=-5;i<=5;i++)box(-9.073+i*.448,3.328,1.22,.054,.115,2.81,'#838883')
   for(let z of [-.16,2.6])box(-9.073,3.25,z,4.822,.182,.068,'#384040')
-  for(let i=0;i<2;i++){
-   let u=-10.233+i*1.92
-   box(u,.676,1.668,.252,1.032,1.274,'#727a78')
-   box(u,1.231,1.668,.28,.081,1.31,'#222c2e')
-   box(u,1.55,2.031,.133,.513,.123,rail16);box(u,1.739,2.042,.268,.32,.164,ink16)
-   box(u,1.776,2.128,.228,.163,.013,'#476779')
-  }
  })
+ pedestrianEntry34()
+
  // Wall runs past a polished granite slab. Ogee-free joints, flush gold script.
+ frame(4.45,0,0,()=>{
  box(8.2,.25,1.44,7.8,.44,.674,'#918676')
  box(8.2,1.223,1.44,7.782,1.58,.631,'#512c27')
  for(let i=0;i<5;i++)box(8.2,.61+.315*i,1.44,7.8,.301,.674,['#7b3730','#733634','#843d35','#763332','#7e3a34'][i])
@@ -15241,6 +15343,7 @@ function two16(){
   granite34()
   box(0,2.232,0,w+.015,.032,.576,'#434249')
   lane16(6.53,4.814,2.526,.034)
+ })
  })
  for(let i=0;i<5;i++)bollard16(.032,-1.672+i*1.456,.724)
  for(let s of [-1,1]){
@@ -15258,8 +15361,8 @@ function two16(){
   part(coneGeo,x,.386,z,.152,.57,.152,'#233960')
   cyl(x,.39,z,.088,.069,'#eeeeeb')
  }
- bed16(11.37,2.1,2.18,1.58)
- for(let i=0;i<6;i++)shrub16(10.98+(i%3)*.49,2.192-.46*(i%2),1.13,1.75+.24*cos(i))
+ bed16(15.82,2.1,2.18,1.58)
+ for(let i=0;i<6;i++)shrub16(16.038+(i%3)*.49,2.192-.46*(i%2),1.13,1.75+.24*cos(i))
 }
 function roof16(x,y,z,w,d,style){
  let metal=style?'#42494b':'#8b8178'
@@ -15427,7 +15530,7 @@ for(let i=0;i<8;i++){
    if(i===0)continue
    post((e+1.052)*s,2.468,3.544)
    if(i!==4&&(i!==5||s<0))bed16((e+3.53)*s,1.42+(i===1&&s===1?1.34:0),5.141,1.49)
-   if(i!==4&&i!==5)for(let k=0;k<3;k++)bed16(s*(i===1&&s<0?8.467:i>=6?5.77:7.81),-6.4-k*3.51,1.83,3.44)
+   if(i!==4&&i!==5)for(let k=0;k<3;k++)bed16(s*(i===1?(s<0?8.467:10.698):i>=6?5.77:7.81),-6.4-k*3.51,1.83,3.44)
   }
  })
 }
@@ -15448,12 +15551,12 @@ for(let i=0;i<8;i++){
     let u=(i>=6?6.11:i===1?7.655:8.796)+grow16()*1.34
     let v=-6.219-j*7.02
     if(i===5&&s===1||i===6&&j>1||i===7&&j>1)continue
-    planeTree16(s*u,v,(i===1?10.74:7.43)+grow16()*3.78)
+    planeTree16(s*(u+(i===1&&s>0?3.267:0)),v,(i===1?10.74:7.43)+grow16()*3.78)
    }
    if(i===1&&s>0){
-    planeTree16(8.179,-2.195,11.87)
-    planeTree16(11.987,-.599,13.9)
-    for(let t=0;t<29;t++)burst16(10.893+grow16()*1.427,grow16()*2.043+.35,2.511+grow16()*.58,.564,17,.763)
+    planeTree16(12.629,-2.195,11.87)
+    planeTree16(16.437,-.599,13.9)
+    for(let t=0;t<29;t++)burst16(15.821+grow16()*1.427,grow16()*2.043+.35,2.511+grow16()*.58,.564,17,.763)
    }
   }
  })
@@ -27217,6 +27320,7 @@ function blocked(x,z){
 }
 function blockedCampus17(x,z){
  if(hitsRail17(x,z))return true
+ if(abs(x-1331)<19&&abs(z-489)<19){const hit=readerBounds34(x,z);if(hit!==null)return hit}
  return x<216||x>1408||z<138||z>1125||walls[4*(Math.floor(z*2)*3072+Math.floor(x*2))+3]>98
 }
 
