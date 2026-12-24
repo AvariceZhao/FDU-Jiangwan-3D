@@ -6714,36 +6714,377 @@ const college15=(()=>{
 
 // Second Interdisciplinary Building. The seven bays and eight ribbed granite
 // columns follow the two opposite views in the completion photographs.
-function colonnade17(){
- const TONE='#655547',cap='#756553',ring='#52453b'
- cyl(0,2.37,1.627,.236,4.47,TONE,fineGeo)
- for(let [y,r,h,c] of [[.247,.313,.167,ring],[.367,.294,.142,cap],[.472,.263,.055,ring],[.528,.259,.044,cap],[4.313,.247,.091,TONE],[4.393,.269,.052,ring],[4.446,.278,.063,cap],[4.551,.289,.157,TONE],[4.658,.313,.051,cap]])cyl(0,y,1.627,r,h,c,fineGeo)
- for(let j=-12;j<12;j++)frame(0,1.627,j*15,()=>{
-  const x=42+14*sin(.458*j)
-  flat17('iiFrontRock',0,.553,.235,.063,3.789,0,{gain:1.14,band:[x-5,3,x+5,98]})
-  box(.029,2.433,.237,.009,3.77,.018,ring)
-  box(.022,2.433,.235,.007,3.77,.021,'#857464')
- })
-}
-function entryDress17(k,span){
- const central=k===3,y0=3.731,rad=central?span*.465:span*.418
- const h=central?.881:.831
- for(let j=0;j<24;j++){
-  let a=j*pi/24,b=(j+1)*pi/24
-  let x0=rad*cos(a),x1=rad*cos(b),y=h*sin(a),Y=h*sin(b)
-  let theta=Math.atan2(Y-y,x1-x0)/D,l=hypot(x1-x0,Y-y)
-  box((x1+x0)*.5,y0+(y+Y)*.5,1.917,l+.009,.075,.087,'#7f7264',0,theta)
-  box((x1+x0)*.5,y0+(y+Y)*.5+.064,1.895,l+.008,.041,.046,'#52483d',0,theta)
-  if(j%4===2)box(x0,y0+y+.101,1.873,.009,.286,.038,'#483f36',0,theta)
+// C 29:14–29:24. The shafts and the windows sit on two concentric
+// curves. Fit the low arch and the other six arches independently.
+function iiPorch17(xs,bow){
+ const t=ii17,q=fixture17('二叉 · 七跨凹廊和竖槽花岗岩柱',t.x,t.z,t.ang,.056)
+ const {B,put,shapes,rail,mats}=q
+ const granite='#867265',cove='#655246',edge='#957f70',drip='#574941',N='#393532',sash='#483f39',hi='#a29484'
+ const ridge=(u,v)=>{let a=Math.atan(.0242*u);return [u-sin(a)*v,7+bow(u)+cos(a)*v]}
+ function segment(j,d){
+  let [x,z]=ridge(xs[j],d),[u,v]=ridge(xs[j+1],d)
+  const angle=Math.atan2(v-z,u-x),w=hypot(u-x,v-z)
+  return {x:.5*(x+u),z:.5*(z+v),w,angle:angle/D,p:(a,b)=>[.5*(x+u)+a*cos(angle)-b*sin(angle),.5*(z+v)+a*sin(angle)+b*cos(angle)]}
  }
- box(0,4.556,1.97,.211,.417,.159,'#725849')
- box(0,4.753,1.986,.251,.056,.191,'#8a7766')
- box(0,4.681,1.963,span+.065,.053,.118,'#645340')
- for(let n of [-1,1]){
-  box(n*rad,3.705,1.213,.153,.085,1.467,'#7d6b5b')
-  box(n*rad,3.636,1.211,.112,.076,1.453,'#655246')
+ const sheen=streetDoor17(...xy(0,2.226),A/D,2.054,59)
+ const probe=hallStreetProbes17.at(-1)
+ probe.group.name='二叉 · 草坪在弧廊玻璃中的倒影'
+ probe.mat.fragmentShader=probe.mat.fragmentShader.replace('min(19.,pt.y','min(45.,pt.y').replace('.438,.516,.542','.697,.762,.796').replace('.61+edge*.287','.754+edge*.218').replace('.472+.263*edge-.171*night','.562+.232*edge-.337*night')
+ iiGranite17(mats.m)
+ // Cut the hollows into the shaft itself. A profile of raised rings ties
+ // the stonemason's joints to the bell of the capital.
+ function turned(profile,flutes,lobes=20){
+  let pos=[],ix=[],n=flutes?lobes*8:40
+  profile.forEach(([y,r,taper=1],i)=>{
+   for(let k=0;k<=n;k++){
+    const a=k/n*pi*2,h=(.5-.5*cos(lobes*a)),v=r-(flutes?.022*taper*Math.pow(h,.606):0)
+    pos.push(v*sin(a),y,v*cos(a))
+    if(i&&k){
+     const c=i*(n+1)+k,b=c-n-1
+     ix.push(b-1,b,c,c,c-1,b-1)
+    }
+   }
+  })
+  const m=new T.BufferGeometry()
+  m.setAttribute('position',new T.Float32BufferAttribute(pos,3));m.setIndex(ix);m.computeVertexNormals()
+  return m
+ }
+ shapes.flute=turned([[.49,.313,0],[.536,.311,.89],[.595,.312],[5.094,.302],[5.191,.304,.865],[5.227,.307,0]],true,20)
+ shapes.base17=turned([[.086,.321],[.126,.368],[.216,.368],[.236,.351],[.423,.35],[.433,.328],[.469,.326],[.492,.354],[.514,.349],[.536,.312]],false)
+ shapes.cap17=turned([[5.219,.301],[5.246,.322],[5.281,.341],[5.302,.327],[5.336,.311],[5.357,.358],[5.382,.362],[5.406,.334],[5.511,.378],[5.626,.398],[5.667,.393],[5.703,.354],[5.734,.292],[5.754,.028]],false)
+ const pillar=1.806
+ for(let [i,u] of xs.entries()){
+  const [x,z]=ridge(u,pillar),ang=Math.atan(.0242*u)/D
+  put('flute',x,0,z,1,1,1,i%2?'#857061':'#826d5f','m',ang)
+  put('base17',x,0,z,1,1,1,'#736054')
+  put('cap17',x,0,z,1,1,1,granite,'m',ang)
+  for(let [y,r,h,c] of [[.441,.337,.015,drip],[.501,.35,.014,edge],[5.333,.325,.029,drip],[5.382,.361,.019,edge],[5.656,.396,.015,drip]])put('f',x,y,z,r,h,r,c)
+  for(let k=1;k<5;k++){
+   let r=.313-.002*k
+   put('f',x,.524+k*.939,z,r,.007,r,'#625045')
+  }
+  const [x1,z1]=ridge(u,1.029)
+  B(x1,2.874,z1,.355,5.517,1.327,'#5f5047','m',ang)
+  for(let k of [-1,1]){
+   const [lx,lz]=[x1+k*.209*cos(ang*D),z1+k*.209*sin(ang*D)]
+   B(lx,2.252,lz,.057,4.277,1.289,'#776155','m',ang)
+  }
+  q.solid(x,z,.546,.533,ang)
+ }
+ // The intrados is a real cut-through circular segment. Only two
+ // profiles are needed, so all six side bays share a single mesh.
+ function mould(id,points,bevel=.002){
+  const sh=new T.Shape()
+  points.forEach(([x,y],k)=>k?sh.lineTo(x,y):sh.moveTo(x,y));sh.closePath()
+  shapes[id]=new T.ExtrudeGeometry(sh,{depth:1,bevelEnabled:bevel>0,bevelSegments:1,bevelSize:bevel,bevelThickness:.016})
+ }
+ function cutArch(kind,span,rise){
+  const r=span*.5-.374,y=4.337,R=(r*r+rise*rise)/(2*rise),arc=Math.atan2(r,R-rise)
+  const curve=(u,rev=false)=>{
+   const arr=[]
+   for(let k=0;k<=36;k++){
+    let a=arc*(k/18-1)
+    arr.push([(R+u)*sin(a),y+rise-R+(R+u)*cos(a)])
+   }
+   return rev?arr.reverse():arr
+  }
+  const h=span*.5+.047
+  mould('arch'+kind,[[-h,5.764],[-h,y],...curve(0),[h,y],[h,5.764]],0)
+  mould('fillet'+kind,[...curve(-.012),...curve(.067,true)])
+  mould('reveal'+kind,[...curve(.065),...curve(.094,true)],0)
+  mould('lock'+kind,[[-.134,y+rise-.012],[.134,y+rise-.012],[.179,y+rise+.419],[-.179,y+rise+.419]],.007)
+ }
+ const midSpan=segment(3,pillar).w,wingSpan=segment(1,pillar).w
+ cutArch('M',midSpan,.839);cutArch('S',wingSpan,.552)
+
+ for(let j=0;j<7;j++){
+  const row=segment(j,pillar),mid=j===3,K=mid?'M':'S',a=row.angle,w=row.w
+  const block=(u,y,v,W,H,d,c,m='m')=>{let [x,z]=row.p(u,v);B(x,y,z,W,H,d,c,m,a)}
+  const profile=(name,v,d,c)=>{let [x,z]=row.p(0,v);put(name+K,x,0,z,w/(mid?midSpan:wingSpan),1,d,c,'m',a)}
+  profile('arch',-1.136,1.266,granite)
+  profile('fillet',.108,.065,edge);profile('reveal',.123,.021,drip)
+  profile('lock',.135,.171,'#796354')
+  let cap=mid?5.575:5.288
+  block(0,cap,.199,.386,.049,.235,edge)
+  block(0,cap+.043,.202,.394,.043,.247,granite)
+  for(let s of [-1,1]){
+   const x=s*(w*.5-.254)
+   block(x,4.353,-.457,.26,.071,1.277,edge)
+   block(x,4.303,-.481,.229,.041,1.227,drip)
+   block(x,4.321,-.463,.232,.023,1.241,granite)
+   block(s*(w*.5-.162),4.781,-.995,.081,.791,.277,drip)
+  }
+  // Three horizontal bands, with a continuous dark underside and an
+  // almost hairline recess below the parapet, seen from the lawn.
+  for(let [y,dep,h,d,c] of [[5.736,-.813,.051,2.43,drip],[5.892,-.8,.272,2.484,'#867063'],[6.056,-.783,.042,2.418,'#57483e'],[6.211,-.788,.268,2.464,'#867267'],[6.469,-.792,.245,2.47,'#907c70'],[6.623,-.766,.087,2.57,'#9b8676']]){
+   block(0,y,dep,w+.066,h,d,c)
+  }
+  // Recessed downlight on each soffit, clear of the front moulding.
+  const [lx,lz]=row.p(0,-.596),lift=mid?5.171:4.884
+  put('c',lx,lift-.004,lz,.102,.046,.102,'#413934','s')
+  put('c',lx,lift-.033,lz,.077,.021,.077,'#e4ded3','a')
+  const parts=mid?6:3
+  for(let k=1;k<parts;k++){
+   const x=w*(k/parts-.5)
+   block(x,5.892,.443,.009,.271,.009,'#635246')
+   block(x,6.343,.445,.009,.516,.011,'#675345')
+  }
+  block(0,6.347,.448,w-.006,.011,.014,'#605249')
+  // Each wall of glass follows the inner curve. Preserve the passable
+  // rectangle and its independent hinged leaves in the middle.
+  const rowG=segment(j,.456),h0=mid?3.245:3.259,h1=3.933
+  const wg=rowG.w,theta=rowG.angle
+  const pane=(u,y,v,W,H,d,c,m='s')=>{let [x,z]=rowG.p(u,v);B(x,y,z,W,H,d,c,m,theta)}
+  const mirror=(u,y,v,W,H)=>{let [x,z]=rowG.p(u,v);sheen(x,y,z-7,W,H,theta)}
+  const curtain=mid?'#334652':j%3===1?'#2c3f47':'#39505d'
+  pane(0,4.851,-.032,wg+.038,1.912,.113,curtain)
+  pane(0,(h1+h0)/2,.008,wg+.021,h1-h0+.003,.193,granite,'m')
+  for(let [y,c] of [[h0,drip],[h1,edge]])pane(0,y,.092,wg+.026,.035,.091,c,'m')
+  for(let k=1;k<(mid?5:3);k++)pane(wg*(k/(mid?5:3)-.5),3.589,.109,.011,.609,.012,drip,'m')
+  const xsash=mid?[-1.336,0,1.336]:[-.593,.593]
+  for(let u of xsash)pane(u,4.577,.06,.038,1.323,.052,N)
+  if(mid)pane(0,4.657,.063,wg,.048,.055,sash)
+  mirror(0,4.577,.035,wg-.022,1.236)
+  if(!mid){
+   pane(0,1.672,-.073,wg+.038,3.142,.123,j%3===0?'#536465':'#2b3c44')
+   if(j===0||j===6){
+    for(let i=-13;i<=13;i++)pane(i*.098,1.537,.007,.096,2.804,.016,i%2?'#899591':'#7f8b8c')
+   }
+   mirror(0,1.688,.033,wg-.053,3.101)
+   for(let u of xsash)pane(u,1.717,.079,.034,3.035,.063,N)
+   for(let [y,H] of [[.185,.113],[2.168,.065],[2.753,.057],[3.221,.059]])pane(0,y,.075,wg,H,.082,sash)
+   pane(0,1.001,.124,wg-.184,.071,.011,'#91c6c5','a')
+   pane(0,.953,.121,wg-.201,.016,.018,'#548486')
+   for(let k=-2;k<=2;k++)pane(k*.516,1.001,.132,.036,.038,.009,'#e1ecea','a')
+  }else{
+   pane(0,3.166,-.012,wg+.057,.176,.243,N)
+   for(let s of [-1,1]){
+    sheen(s*1.799,1.177,.613,1.199,1.945)
+    pane(s*2.513,1.666,.029,.142,3.082,.27,drip,'m')
+   }
+   sheen(0,2.663,.602,4.83,.799)
+  }
+  for(let s of [-1,1]){
+   const x=s*(wg*.5-.058)
+   pane(x,2.113,.075,.101,3.938,.199,drip,'m')
+   pane(x,2.077,.184,.044,3.914,.015,edge,'m')
+  }
+ }
+ // Match the type spanning the two returns of the recessed facade
+ // in the upward sweep at 29:14 and 29:15.
+ iiLanternPanes17(q,mould,ridge)
+ iiRaisedName17(q,ridge)
+ q.finish(1140)
+}
+
+// Each character is placed normal to its portion of the cornice. Raised
+// metal faces and darker rear profiles cast a small relief on the stone.
+function iiRaisedName17(q,ridge){
+ const cv=canvas(2048,224),c=cv.getContext('2d'),white='#f5f1db'
+ c.fillStyle='white';c.textAlign='center';c.textBaseline='middle'
+ const pos=[],uv=[],ind=[]
+ for(let side of [-1,1]){
+  const cn=side<0,name=cn?'代谢与整合生物学研究院':'INSTITUTE OF METABOLISM AND INTEGRATIVE BIOLOGY'
+  const y=24.859,h=cn?.648:.305
+  c.font=cn?'bold 109px KaiTi, STKaiti, serif':'bold 77px "Times New Roman", serif'
+  const widths=[...name].map(ch=>cn?130:c.measureText(ch).width+4)
+  const shrink=Math.min(1,2016/widths.reduce((x,y)=>x+y,0))
+  let start=0
+  const total=shrink*widths.reduce((x,y)=>x+y,0)
+  const length=cn?8.183:8.231
+  for(let i=0;i<name.length;i++){
+   let ch=name[i],px=widths[i]*shrink
+   const x=side*7.183+length*((start+px*.5)/total-.5),a=Math.atan(.0242*x)
+   const w=length*px/total,b=cn?0:127,d=cn?126:95
+   if(ch!==' '){
+    c.fillText(ch,12+start+.5*px,b+d*.506,px*.952)
+    const l=pos.length/3
+    for(const [xx,yy] of [[0,0],[1,0],[1,1],[0,1]]){
+     const [X,Z]=ridge(x+w*(xx-.5),.693)
+     pos.push(X,y+h*(.5-yy),Z)
+     uv.push((12+start+.7+(px-1.4)*xx)/2048,1-(b+1+(d-2)*yy)/224)
+    }
+    ind.push(l,l+2,l+1,l,l+3,l+2)
+    if(i%3===1){
+     const [u,v]=ridge(x,.599)
+     q.B(u,y,v,.031,cn?.554:.317,.127,'#726b60','s',a/D)
+    }
+   }
+   start+=px
+  }
+  for(const x of [4.255,7.206,10.15]){
+   const u=side*x,a=Math.atan(.0242*u)/D
+   for(const off of [-.144,.124]){
+    const [r,z]=ridge(u,.545)
+    q.B(r,y+off*(cn?1:.631),z,3.012,.021,.029,'#675d50','s',a)
+   }
+
+  }
+ }
+ const geom=new T.BufferGeometry()
+ geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geom.setIndex(ind);geom.computeVertexNormals()
+ const map=new T.CanvasTexture(cv);map.anisotropy=8;map.colorSpace=T.SRGBColorSpace
+ for(let dark of [true,false]){
+  const mat=new T.MeshPhongMaterial({color:dark?'#473e34':white,alphaTest:.257,transparent:true,map,shininess:48,emissive:dark?0x000000:0x161411})
+  const m=new T.Mesh(geom,mat)
+  m.name='二叉弧面檐口 · 中英文金属字'
+  if(dark)m.position.set(.034,-.041,-.064)
+  m.castShadow=!dark;m.receiveShadow=true;q.group.add(m)
  }
 }
+
+
+// A tiled chip map filtered through mip levels across the polished plinth.
+// Map it in site coordinates so the thin mouldings inherit the stone scale.
+function iiGranite17(material){
+ const n=256,data=new Uint8Array(n*n*4)
+ let seed=4273
+ function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ for(let i=0;i<data.length;i+=4){
+  let v=rand(),flake=rand()
+  data[i]=v<.08?17:v>.91?243:74+rand()*106
+  data[i+1]=53+rand()*157
+  data[i+2]=flake>.89?253:flake<.28?31:133
+  data[i+3]=255
+ }
+ const chip=new T.DataTexture(data,n,n,T.RGBAFormat)
+ chip.wrapS=chip.wrapT=T.RepeatWrapping
+ chip.minFilter=T.LinearMipmapLinearFilter
+ chip.magFilter=T.LinearFilter;chip.generateMipmaps=true;chip.needsUpdate=true
+ material.customProgramCacheKey=()=> 'ii-porphyry-4'
+ material.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,{chips17:{value:chip},night17:finishNight,rough17:{value:patinaMap}})
+  s.vertexShader='varying vec3 plinthPt,plinthN;\n'+s.vertexShader.replace('#include <project_vertex>',`
+   #include <project_vertex>
+   plinthPt=(instanceMatrix*vec4(transformed,1.)).xyz;
+   plinthN=normalize(mat3(instanceMatrix)*normal);
+  `)
+  s.fragmentShader='varying vec3 plinthPt,plinthN;uniform sampler2D chips17,rough17;uniform float night17;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec3 v=plinthPt,g=normalize(plinthN),ab=abs(g);
+   vec2 uv=ab.y>.653?v.xz:vec2(ab.z>.487?v.x:v.z,v.y);
+   vec3 stones=texture2D(chips17,uv*.602).rgb-vec3(.5,.51,.452);
+   float mineral=texture2D(chips17,uv*.173).g-.51;
+   float cloud=texture2D(rough17,uv*.438).g-.52;
+   float roughnessScale=1.-.68*smoothstep(5.9,22.,length(vViewPosition));
+   float noise=1.+(dot(stones,vec3(.815,.693,.297))+.362*mineral)*roughnessScale+.138*cloud;
+   float outer=smoothstep(7.63,9.065,v.z-.0125*v.x*v.x);
+   float roof=smoothstep(6.602,7.31,v.y);
+   float ceiling=1.-smoothstep(-.72,-.08,g.y);
+   float open17=clamp(.52+.354*outer+.13*g.z-.184*ceiling+.19*smoothstep(5.812,6.32,v.y),.18,1.);
+   float joint17=1.-smoothstep(.008,.057,min(abs(v.y-5.712),abs(v.y-6.038)));
+   float shade=mix(open17,1.,roof)*(1.-.19*joint17)*(.62+.38*smoothstep(.03,.442,v.y));
+   diffuseColor.rgb*=mix(shade*clamp(noise,.298,1.85),.882+.118*noise,roof);
+  `).replace('#include <opaque_fragment>',`
+    float bounce17=(.239+.241*open17+.147*g.z)*mix(1.,.34,roof);
+    outgoingLight+=diffuseColor.rgb*mix(bounce17*vec3(1.,1.036,1.082),vec3(.114,.087,.063),night17);
+    #include <opaque_fragment>
+  `)
+ }
+}
+
+
+function iiLanternPanes17(q,mould,ridge){
+ const {B,put,mats}=q
+ const cream='#dbceb5',pale='#e1d4bc',shadow='#ac9c87',trim='#443e37',sill='#c6baa6'
+ // Upper mullions have to continue into the arched head. No photo overlay
+ // crosses the transom or contains a second frame.
+ const file=new T.MeshPhongMaterial({color:'#d6e3e6',specular:'#9baaaa',shininess:63})
+ file.customProgramCacheKey=()=> 'ii-sky-panes-17'
+ file.onBeforeCompile=P=>{
+  Object.assign(P.uniforms,{dusk17:finishNight,skies17:{value:skyPhoto16},dust17:{value:patinaMap}})
+  P.vertexShader='varying vec3 glassPt;\n'+P.vertexShader.replace('#include <project_vertex>',`
+   #include <project_vertex>
+   glassPt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+  `)
+  P.fragmentShader='uniform float dusk17;uniform sampler2D skies17,dust17;varying vec3 glassPt;\n'+P.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+   float dusty=texture2D(dust17,vec2(glassPt.x+glassPt.z*.131,glassPt.y)*.22).r-.502;
+   vec2 tex=vec2(.5+(atan(ray.z,ray.x)-2.13)*.15915494,.5+asin(clamp(ray.y,-1.,1.))*.31831);
+   vec3 sky=textureLod(skies17,tex,1.26).rgb;
+   float tilt=1.-smoothstep(.011,.392,ray.y);
+   float b=dot(diffuseColor.rgb,vec3(.298,.587,.115));
+   vec3 lit=mix(sky*vec3(.54,.687,.753)+vec3(.073,.108,.145),vec3(.248,.314,.337),tilt*.81);
+   float glow=clamp((b-.416)*5.61,0.,1.);
+   vec3 reflected=mix(lit*(.705+.329*b)+vec3(.021,.024,.024),vec3(.012,.027,.047)+vec3(.761,.46,.186)*glow,dusk17);
+   outgoingLight=mix(outgoingLight,reflected,.837)*(.989+dusty*.18);
+   #include <opaque_fragment>
+  `)
+ }
+ mats.iv=file
+ const R=1.531,Y=23.393,base=22.308
+ const head=(r,rev=false)=>{
+  const m=[]
+  for(let i=0;i<=36;i++){let a=i/36*pi;m.push([r*cos(a),r*sin(a)])}
+  return rev?m.reverse():m
+ }
+ const sweep=(id,r1,r2,z,d,c)=>{
+  mould(id,[...head(r1),...head(r2,true)],.003)
+  put(id,0,Y,z,1,1,d,c)
+ }
+ const pane=(x,y,z,w,h,c)=>B(x,y,z,w,h,.043,c,'iv')
+ mould('iiRoseGlass',[[-R,base-Y],[R,base-Y],...head(R)],0)
+ put('iiRoseGlass',0,Y,7.541,1,1,.047,'#698da0','iv')
+ sweep('iiFrame',1.513,1.589,7.561,.093,trim)
+ sweep('iiSunken',1.588,1.639,7.553,.186,shadow)
+ sweep('iiRise',1.64,1.855,7.533,.283,cream)
+ sweep('iiLip',1.853,1.893,7.539,.321,pale)
+ for(let side of [-1,1]){
+  B(side*1.546,(Y+base)*.5,7.606,.067,Y-base,.087,trim)
+  B(side*1.728,(Y+base)*.5,7.668,.24,Y-base,.263,cream)
+  B(side*1.898,22.847,7.612,.128,1.249,.187,sill)
+ }
+ for(let x of [-.906,0,.906]){
+  let h=Y+Math.sqrt(R*R-x*x)-base-.004
+  B(x,base+.5*h,7.623,.043,h,.057,trim,'s')
+ }
+ for(let u of [-.376,.442]){
+  let w=u<0?3.043:Math.sqrt(R*R-u*u)*2-.011
+  B(0,Y+u,7.618,w,.049,.074,trim,'s')
+ }
+ B(0,25.153,7.82,.287,.546,.222,cream)
+ B(0,25.414,7.823,.354,.126,.25,pale)
+ B(0,25.963,7.584,5.858,.089,.319,shadow)
+ B(0,25.748,7.592,5.638,.286,.295,cream)
+ for(let i=0;i<5;i++){
+  const y=8.086+3.164*i,w=3.081,h=2.603
+  const sw=['#6b8890','#d2d6cd','#829ead','#78929a','#718b96'][i]
+  pane(0,y,7.571,w,h,sw)
+  for(let k of [-1,1]){
+   B(k*1.548,y,7.618,.043,h+.067,.083,trim)
+   B(k*.91,y,7.631,.048,h+.057,.078,trim,'s')
+   B(k*1.703,y,7.629,.248,3.164,.225,cream)
+   pane(k*2.113,y,7.574,.499,h,i===3&&k===1?'#ced3cd':'#6b8698')
+   for(const t of [-1,1])B(k*2.115+t*.247,y,7.612,.037,h,.047,trim)
+   for(const s of [-1,1])B(k*2.115,y+s*1.293,7.622,.49,.043,.065,trim)
+   B(k*2.116,y+.531,7.602,.492,.039,.057,trim)
+   B(0,y+k*1.304,7.624,3.146,.054,.091,trim)
+  }
+  B(0,y+.578,7.619,w,.054,.079,trim,'s')
+  B(0,y+1.591,7.566,3.141,.503,.177,cream)
+  B(0,y-1.341,7.567,3.14,.077,.176,shadow)
+ }
+ // Shadowed bronze quatrefoil vents with stone rings at the sixth floor.
+ for(let u of [-10.15,-7.206,-4.255,4.255,7.206,10.15]){
+  const ang=Math.atan(.0242*u)/D
+  function at(x,v){let [r,z]=ridge(u,v);return [r+cos(ang*D)*x,z+sin(ang*D)*x]}
+  const medal=(t,v,r,d,c)=>{const [x,z]=at(0,v);put(t,x,23.265,z,r,d,r,c,'m',ang,90)}
+  medal('f',.267,.406,.09,shadow)
+  medal('f',.342,.375,.098,cream)
+  medal('f',.401,.286,.038,'#423e38')
+  for(let [r,v,col] of [[.293,.431,shadow],[.336,.439,pale],[.367,.413,sill]]){
+   let [x,z]=at(0,v)
+   put('r',x,23.265,z,r,r,.279,col,'m',ang)
+  }
+  for(let k=0;k<4;k++){
+   let a=k*pi/2,[x,z]=at(.127*cos(a),.444)
+   put('r',x,23.265+.127*sin(a),z,.095,.095,.219,'#9c917f','m',ang)
+  }
+  medal('f',.446,.056,.044,cream)
+ }
+}
+
+
 // The courtyard and the lobby share a single opening. Local +Z is outwards.
 const ii17={x:1142.45,z:358.41,ang:-7,v:7.525,y:.119,width:4.922,height:2.94,back:17.134,turn:0,pivots:[],ready:null,on:false}
 function iiPoint17(u,v){
@@ -6758,58 +7099,54 @@ function iiGate17(){
  const t=ii17
  const q=fixture17('二叉 · 模数玻璃、开启扇和地弹簧',t.x,t.z,t.ang,.173)
  const {B,rail,C}=q,v=t.v,bronze='#514a42',edge='#82776b',belt='#9fccc4'
- // Upper transom. The glass follows the curved masonry behind the arch.
- for(let j=-2;j<=2;j++){
-  let z=v+.073,hi=j===0?4.531:abs(j)===1?4.399:4.08
-  B(j*1.013,(hi+3.298)*.5,z,1.011,hi-3.298,.093,'#628797','s')
- }
+ // The lintel is below the second row of glass. Independent side lights
+ // stay fixed as the central pair swings towards the motor court.
+ q.mats.g.opacity=.289
  for(let s of [-1,1]){
-  B(s*.516,3.947,v+.132,.038,1.161,.031,bronze,'s')
-  B(s*1.537,3.841,v+.141,.042,1.039,.048,bronze,'s')
-  B(s*2.482,1.589,v+.063,.075,2.941,.134,bronze,'s')
-  B(s*2.438,1.589,v+.131,.019,2.941,.034,edge,'s')
-  // Outer sidelights do not move when a visitor approaches.
-  B(s*1.808,1.342,v+.04,1.272,2.373,.048,'#819a9d','g')
-  B(s*1.823,.17,v+.089,1.26,.106,.146,bronze,'s')
-  B(s*1.823,.241,v+.09,1.255,.028,.121,edge,'s')
-  B(s*1.822,.961,v+.092,1.254,.076,.019,belt,'a')
-  B(s*1.822,.916,v+.092,1.254,.017,.02,'#5396a0')
-  B(s*1.173,1.345,v+.112,.069,2.46,.178,bronze,'s')
-  B(s*1.121,1.349,v+.171,.022,2.421,.04,'#9e9482','s')
-  B(s*1.82,2.846,v+.046,1.263,.427,.052,'#688384','g')
-  B(s*.58,2.845,v+.046,1.1,.426,.052,'#688384','g')
-  B(s*1.173,2.832,v+.089,.052,.451,.085,bronze,'s')
+  B(s*2.454,1.583,v+.061,.073,2.914,.123,bronze,'s')
+  B(s*2.411,1.583,v+.129,.017,2.914,.024,edge,'s')
+  B(s*1.797,1.155,v+.04,1.245,2.035,.047,'#567177','g')
+  B(s*1.801,.182,v+.089,1.262,.108,.146,bronze,'s')
+  B(s*1.804,.242,v+.089,1.258,.024,.121,edge,'s')
+  B(s*1.801,1.007,v+.112,1.254,.076,.018,belt,'a')
+  B(s*1.801,.961,v+.112,1.254,.017,.015,'#5396a0')
+  B(s*1.167,1.16,v+.112,.065,2.086,.172,bronze,'s')
+  B(s*1.123,1.165,v+.167,.022,2.078,.039,'#968a7c','s')
   B(s*1.067,.123,v+.232,.129,.025,.369,edge,'s')
-  B(s*.651,2.71,v+.126,.191,.069,.031,'#c4b895')
-  for(let j=0;j<6;j++){
-   B(s*(1.317+.214*j),.961,v+.106,.026,.043,.011,'#f1f6ee','a',0,0,32)
-  }
+  B(s*.651,2.301,v+.126,.208,.077,.025,'#b3b2a8')
+  // Slim overhead closer plates and a contrasting pin above each leaf.
+  B(s*.876,2.14,v+.144,.297,.052,.083,edge,'s')
+  B(s*1.065,2.136,v+.141,.059,.078,.054,bronze,'s')
+  B(s*.702,2.19,v+.218,.142,.037,.059,bronze,'s')
+  B(s*1.327,2.657,v+.098,.029,.927,.071,bronze,'s')
+  for(let j=0;j<5;j++)B(s*(1.336+.232*j),1.006,v+.127,.031,.041,.009,'#f1f6ee','a',0,0,32)
  }
- B(0,2.558,v+.121,4.924,.112,.171,bronze,'s')
- B(0,2.614,v+.215,4.893,.022,.009,edge,'s')
- B(0,2.843,v+.097,.042,.427,.093,bronze,'s')
- B(0,3.072,v+.066,5.145,.099,.227,bronze,'s')
- B(0,3.288,v+.086,5.261,.416,.295,'#6c594e')
- B(0,3.507,v+.088,5.198,.047,.317,'#57463e')
- B(0,3.838,v+.161,5.107,.037,.034,bronze,'s')
+ B(0,2.197,v+.11,4.924,.081,.148,bronze,'s')
+ B(0,2.233,v+.198,4.893,.015,.009,edge,'s')
+ B(0,2.646,v+.035,4.874,.828,.026,'#66787c','g')
+ B(0,2.643,v+.102,.031,.878,.066,bronze,'s')
+ B(0,2.716,v+.089,4.894,.047,.093,bronze,'s')
+ B(0,3.086,v+.066,5.055,.094,.227,bronze,'s')
  B(0,.113,v+.012,4.979,.041,.151,edge,'s')
  for(let s of [-1,1]){
   const g=fixture17('二叉 · 南门玻璃开启扇',0,0,0,.169)
   const F=g.B,dx=-s*.554
-  g.mats.g.opacity=.192
-  F(dx,1.211,.012,1.045,2.313,.027,'#76929a','g')
+  g.mats.g.opacity=.312
+  F(dx,1.015,.012,1.044,1.993,.028,'#486975','g')
   for(let k of [-1,1]){
-   F(dx+.533*k,1.197,.009,.046,2.389,.081,bronze,'s')
-   F(dx+.532*k,1.197,.054,.022,2.389,.015,edge,'s')
-   F(dx,1.197+1.141*k,.008,1.107,k===1?.071:.115,.089,bronze,'s')
-   F(dx,.842,k*.023,1.029,.071,.012,belt,'a')
-   F(dx,.792,k*.023,1.031,.014,.013,'#458692')
-   const u=dx*1.713
-   g.C(u,1.139,k*.149,.016,1.378,'#d4bb8b','s')
-   for(let h of [.634,1.642]){
-    g.rail(u,h,k*.029,u,h,k*.149,.017,'#c4b488','s')
-    g.put('c',u,h,k*.035,.031,.018,.031,edge,'s',0,90)
+   F(dx+.533*k,1.009,.009,.046,2.023,.081,bronze,'s')
+   F(dx+.532*k,1.009,.054,.019,2.023,.015,edge,'s')
+   F(dx,1.007+.966*k,.008,1.107,k===1?.071:.097,.083,bronze,'s')
+   F(dx,.875,k*.026,1.029,.069,.011,belt,'a')
+   F(dx,.827,k*.026,1.03,.014,.012,'#458692')
+   const u=dx*1.731
+   g.C(u,1.034,k*.121,.015,1.807,'#9a8876','s')
+   for(let h of [.317,1.762]){
+    g.rail(u,h,k*.029,u,h,k*.121,.018,'#8e7f71','s')
+    g.put('c',u,h,k*.038,.029,.022,.029,edge,'s',0,90)
+    g.put('c',u,h,k*.118,.018,.044,.018,'#b0a698','s')
    }
+   F(dx+.461*k,.112,.04,.096,.075,.047,'#5a514a','s')
   }
   g.finish(122)
   q.group.add(g.group)
@@ -6832,7 +7169,7 @@ function iiLip17(x,z){
  if(abs(x-1144)>5.837||abs(z-367)>4.912)return 0
  let [u,v]=iiLocal17(x,z)
  if(abs(u)>3.24||v<6.945||v>11.205)return 0
- return .124*clamp((11.205-v)*.643,0,1)
+ return .119*clamp((10.407-v+.0119*u*u)/.96,0,1)
 }
 
 
@@ -6858,11 +7195,23 @@ function iiFrontYard17(q){
  ironCover17(q,-2.762,18.756,.067,.394)
  ironCover17(q,2.917,14.116,.067,.283,1)
  ironCover17(q,-3.649,14.139,.067,.274,1)
- // Edge paving and a short slot drain at the ashlar return.
- for(let j=-16;j<=16;j++){
-  const x=.751*j,z=9.481+.0104*x*x
-  B(x,.108,z,.745,.063,1.353,j%3?'#b8aa99':'#b3a899','m',Math.atan(.0208*x)/D)
-  B(x,.088,z+.69,.752,.053,.063,'#706b5c','m',Math.atan(.0208*x)/D)
+ // Sand-coloured flags end at the asphalt, just behind the front wheels.
+ // The entrance and the car park meet on a shallow ramp, without a kerb.
+ for(let i=-16;i<=16;i++){
+  const x=.739*i,z=7.063+.0119*x*x,a=Math.atan(.0238*x),w=.739/cos(a)
+  const paving=(off,y,H,d,c,pitch=0)=>B(x,y,z+off,w+.005,H,d*cos(a)+.01,c,'m',a/D,pitch)
+  paving(1.476,.012,.087,3.016,'#857d73')
+  for(let j=0;j<4;j++){
+   const value=sin(j*876+i*15.382)
+   const tint=value>.54?'#b8b1a3':value<-.43?'#c7bdaf':'#beb5a6'
+   B(x,.102,z+.306+.597*j,w-.005,.036,.593*cos(a),tint,'m',a/D)
+  }
+  paving(2.74,.076,.035,.699,'#a89c8c',4.62)
+  paving(3.092,.064,.011,.031,'#686356')
+ }
+ for(let side of [-1,1]){
+  B(side*2.207,.124,8.547,.104,.011,1.77,'#8b8275')
+  B(side*2.213,.112,9.645,.109,.013,.58,'#8d8375','m',0,4.5)
  }
  // Wheel stops, scooter roofs and bike covers, with a clear central aisle.
  const row=[
@@ -6872,7 +7221,7 @@ function iiFrontYard17(q){
  [1.855,10.646,-95,2],[2.518,10.742,-88,1],[3.271,10.914,-87,4],[3.863,11.359,-84,3],
  [4.639,10.992,-80,5],[5.439,10.896,-81,3],[6.523,11.344,-106,2],[7.244,11.139,-91,3],
  [8.292,11.615,-76,4],[9.019,11.173,-103,1],[9.778,11.628,-89,6],[10.585,11.689,-96,1],[11.373,11.726,-81,3]]
- bikeLot17('二叉 · 拱柱前的电瓶车',ii17.x,ii17.z,ii17.ang,row.map(([x,z,a,k],j)=>[x,z,a,k,![3,10,16,21].includes(j),.092,j%3===1?j%7:-1]))
+ bikeLot17('二叉 · 拱柱前的电瓶车',ii17.x,ii17.z,ii17.ang,row.map(([x,z,a,k],j)=>[x,max(z,10.77+.0119*x*x),a,k,![3,17,21].includes(j),.063,({1:2,4:3,6:6,8:5,11:1,12:2,15:1,20:0,22:1,24:3})[j]??-1]))
  iiCargo17(-3.171,11.341,-72)
  // The camera passes close to the clipped hedges, interrupting the rail on
  // either side of the gates. Leave both routes round the parking row open.
@@ -6939,8 +7288,24 @@ function iiCargo17(u,v,alpha){
  B(.895,.842,0,.211,.481,.793,iv,'s',0,0,8)
  B(1.029,1.151,0,.046,.165,.862,iv)
  B(.942,1.457,0,.025,.512,.909,'#5a777f','g',0,0,25)
- B(-.461,1.786,-.547,1.252,.166,.051,iv,'s')
- for(let j=0;j<5;j++)B(-1.094,1.22,-.235+j*.119,.023,.075,.033,'#bceae7')
+ for(let s of [-1,1]){
+  for(let j=0;j<7;j++)rail(-1.039+j*.204,1.721,s*.481,-1.039+j*.204,1.883,s*.481,.012,iv)
+  rail(-1.048,1.882,s*.481,.366,1.882,s*.481,.016,iv)
+  rail(.366,1.882,s*.481,.523,1.749,s*.481,.017,iv)
+  rail(-1.016,1.799,s*.445,-1.009,1.799,-s*.445,.012,iv)
+  rail(-.673,.579,s*.549,-.673,1.682,s*.549,.012,metal)
+  rail(-.743,1.103,s*.591,-.743,1.29,s*.591,.016,metal)
+  B(-.748,1.193,s*.571,.031,.213,.057,'#504e46')
+  B(-1.097,.423,s*.201,.047,.071,.093,'#ba872c','s')
+ }
+ // Tall rear door, recessed border, hinges and reflective tape.
+ for(let s of [-1,1]){
+  B(-1.092,1.081,.488*s,.033,1.123,.02,'#d2d4c9','s')
+  B(-1.099,1.089+.529*s,0,.026,.025,1.02,'#deded5','s')
+  for(let i=0;i<2;i++)B(-1.112,.746+i*.697,s*.489,.013,.039,.091,metal,'s')
+  for(let i=0;i<3;i++)B(-1.115,.497,s*(.118+i*.14),.033,.036,.132,(i+1)%2?'#ca3928':'#e0e1d8')
+ }
+ for(let j=0;j<7;j++)B(-1.092,1.293,-.29+j*.098,.015,.018+.029*abs(sin(j*1.989)),.071,'#a7ded5')
  rail(.788,1.091,-.301,.788,1.091,.301,.021,base)
  O(.993,.913,0,.081,.067,.141,'#f5f5e6','a')
  solid(.016,0,2.205,1.213)
@@ -6995,18 +7360,11 @@ function approach17(){
  }
  for(let x of [-10.18,-7.186,-4.21,0,4.21,7.186,10.18]){
   let z=8.151+.0121*x*x
-  C(x,4.291,z,.139,.083,'#48453f','s')
-  C(x,4.232,z,.111,.044,warm,'l')
   C(x,.142,z+.779,.09,.029,'#a69e8a','s')
   C(x,.16,z+.779,.067,.019,warm,'l')
  }
  B(0,.129,8.267,3.634,.048,1.122,'#4c4844')
  for(let i=-16;i<=16;i++)B(i*.107,.159,8.267,.009,.009,1.098,'#817869')
- for(let j=-3;j<=3;j++){
-  B(j*1.225,.08,11.625,1.207,.036,.183,'#343432')
-  for(let i=-7;i<=7;i++)B(j*1.225+i*.076,.106,11.625,.038,.015,.163,'#73706c','s')
- }
-
  function landscapeLamp(x,z,h=3.237){
   C(x,h*.409,z,.061,h*.818,alu,'s')
   C(x,.469,z,.095,.922,post,'s')
@@ -7056,39 +7414,6 @@ function approach17(){
 }
 
 
-
-function loggia17(index,span){
- const i=Math.abs(index-3)
- const bands=[[19.7,28.5],[50.3,28.76],[79.7,27.96]]
- if(i){
-  let [cx,U]=bands[i-1]
-  const flip=index<3,band=[cx-U/2,20,cx+U/2,44.3]
-  facePatch17('iiEntry',0,3.739,1.873,span,1.173,({panel,arch,slab})=>{
-   let hoop=arch(8.35,30,91.65,101,69)
-   panel([[0,0],[100,0],[100,100],[91.65,100],...hoop.slice(1,-1).reverse(),[8.35,100],[0,100]],0,1.412)
-   slab(45.36,1.6,54.64,31.5,.054,.109)
-  },{band,flip,gain:.571})
-  const strip=(bottom,height,t,b,kind,gain)=>flat17('iiEntry',0,bottom,.424,span*.907,height,kind,{gain,band:[cx-8.05,t,cx+8.05,b],flip})
-  strip(3.501,1.086,49.18,59.4,.84,.439)
-  strip(.184,2.857,76.7,99.8,.824,.391)
-
- }else{
-  for(let side of [-1,1]){
-   const flip=side<0,level=[16.4,8.57,98,45.45]
-   facePatch17('iiMiddle',side*span*.2498,3.739,1.873,span*.501,1.152,({panel,slab})=>{
-    let shape=[[0,0],[100,0],[100,100],[93,100]]
-    for(let j=0;j<=15;j++){
-     let pitch=Math.PI*j/30
-     shape.push([93*Math.cos(pitch),100-73*Math.sin(pitch)])
-    }
-    shape.splice(3,1)
-    panel(side<0?shape.map(([u,v])=>[100-u,v]).reverse():shape,0,1.424)
-   },{flip,band:level,gain:.63})
-  }
-
- }
- facePatch17('iiEntry',0,4.674,1.917,span+.014,.644,({all})=>all(0,0,.14),{band:[44,9,55,18],gain:.488})
-}
 
 function firstArc17(Z,y0,R){
  const hh=2.488
@@ -7424,16 +7749,16 @@ function sci15(x,z,w,d,a,h,type){
   function lantern(u){
    const t=28.045,w=6.72,front=3.388
    B(u,t*.5,1.24,w,t,4.25,stone15)
-   B(u,b*.5,1.272,w+.03,b,4.326,ash)
+   B(u,3.226,1.272,w+.03,6.452,4.326,ash)
    for(let s of both){
     const n=u+s*3.142
     B(n,16.841,front+.106,.386,21.584,.449,highlight)
     B(n-s*.264,15.622,front+.156,.093,19.743,.318,frameC)
     for(let v of [25.34,27.19,27.75])B(n,v,front+.201,.512,.222,.301,highlight)
    }
-   for(let y of [5.32,25.361,27.702,28.042])band(u,y,front+.026,w+.215,y<6?crownC:highlight)
+   for(let y of [6.574,25.361,27.702,28.042])band(u,y,front+.026,w+.215,y<7?crownC:highlight)
    for(let i=0;i<5;i++){
-    const y=7.304+3.926*i
+    const y=8.433+3.623*i
     bay(u,y,front+.072,2.288,2.956,.536)
     B(u,y+.717,front+.192,2.32,.08,.083,metal15)
    }
@@ -7449,7 +7774,10 @@ function sci15(x,z,w,d,a,h,type){
     B(u+s*2.595,2.375,front+.173,.837,4.613,.501,ash)
     flat17('iiSideBasalt',u+s*2.595,.212,front+.43,.784,4.383,0,{flip:s>0,gain:.712,band:[42,4,94,99]})
    }
-   B(u,4.929,front+.196,w+.314,.638,.577,ash)
+   B(u,5.463,front+.196,w+.314,1.696,.577,ash)
+   B(u,6.362,front+.238,w+.317,.228,.679,crownC)
+   B(u,6.13,front+.238,w+.303,.044,.596,shade15)
+   B(u,5.663,front+.237,w+.285,.016,.549,shade15)
    B(u,4.601,front+.349,w+.38,.132,.441,shade15)
    B(u,28.102,1.186,w+.23,.108,4.545,highlight)
    B(u,28.173,1.186,w-.55,.047,3.835,'#a6a39b')
@@ -7458,60 +7786,22 @@ function sci15(x,z,w,d,a,h,type){
    for(let s of both)lantern(15.169*s)
    for(let u of [-10.15,-7.206,-4.255,4.255,7.206,10.15])bent(u,()=>{
     // Offset the stone returns just behind the curve so the bays do not swallow their jambs.
-    B(0,15.141,-.451,3.193,20.361,1.329,stone15)
-    for(let i=0;i<5;i++)bay(0,7.07+i*3.429,.246,1.121,2.807,.245)
+    B(0,15.733,-.451,3.193,19.213,1.329,stone15)
+    for(let i=0;i<5;i++)bay(0,8.078+i*3.164,.246,1.142,i===4?2.652:2.482,.221)
     for(let s of both){
-     cyl(1.255*s,14.66,.451,.167,18.57,highlight,fineGeo)
-     for(let y of [5.693,23.651,23.783])cyl(1.255*s,y,.451,.205,.132,frameC)
+     cyl(1.255*s,15.21,.451,.178,17.482,highlight,fineGeo)
+     for(let y of [6.732,23.794,23.931])cyl(1.255*s,y,.451,.205,.132,frameC)
     }
-    eye(0,23.293,.28,.338)
-    flat17('iiMedallion',0,22.85,.619,.911,.909,0,{gain:.977})
+    B(0,24.928,.273,3.165,1.291,.208,stone15)
     for(let y of [24.103,25.645])band(0,y,.32,3.213)
-    fen(0,24.898,1.523,.682,.326)
-    for(let j=-2;j<=2;j++)B(.247*j,24.906,.525,.04,.644,.046,frameC)
    })
    B(0,15.867,.091,5.74,21.337,.813,stone15)
-   for(let i=0;i<5;i++){
-    const y=7.07+i*3.429
-    bay(0,y,.574,3.07,2.847,.423)
-    flat17('iiLantern',0,y-1.411,.679,3.056,2.829,.883,{gain:.891})
-    for(let s of both)B(.872*s,y,.717,.052,2.911,.065,metal15)
-    B(0,y+.775,.719,3.13,.066,.077,metal15)
-   }
    for(let s of both){
     B(2.581*s,15.957,.522,.293,21.039,.541,highlight)
-    for(let y of [5.628,24.199,25.803])B(2.58*s,y,.713,.428,.259,.274,frameC)
+    for(let y of [6.719,24.199,25.803])B(2.58*s,y,.713,.428,.259,.274,frameC)
    }
-   fen(0,22.785,3.07,1.222,.583)
-   arc(0,23.377,.58,1.535,1.493,highlight,true)
-   flat17('iiSpine',0,22.242,.811,3.536,2.943,.374,{band:[4,0,94,58]})
    band(0,26.163,.593,5.986)
-   for(let k=0;k<7;k++){
-    const U=(Xs[k]+Xs[k+1])/2,span=Xs[k+1]-Xs[k],central=(k===3)
-    bent(U,()=>{
-     B(0,4.981,.427,span+.211,.877,2.751,ash)
-     B(0,5.34,1.765,span+.229,.156,.425,crownC)
-     B(0,4.657,1.745,span+.151,.084,.331,shade15)
-     loggia17(k,span);entryDress17(k,span)
-     if(central){
-      B(0,3.923,.296,5.143,1.161,.08,'#37505d')
-
-     }else{
-      B(0,2.33,.299,span-.084,4.343,.153,'#345666')
-      for(let i of [-1,1])B(i*span*.214,2.056,.492,.031,3.915,.044,metal15)
-      B(0,.961,.576,span-.217,.065,.024,'#96cbc6')
-      B(0,.911,.576,span-.214,.017,.023,'#507e85')
-      for(let y of [.188,1.768,2.616,3.038,3.852])B(0,y,.497,span,.049,.077,metal15)
-      flat17('iiFrontRock',0,3.062,.553,span-.081,.407,0,{band:[5,23,86,35],gain:1.039})
-      for(let c of [3.076,3.476])B(0,c,.576,span,.038,.087,shade15)
-     }
-    })
-   }
-   for(let t of Xs)bent(t,()=>{
-    colonnade17()
-    flat17('iiCap',0,3.973,1.906,.492,.713,0,{gain:.738,band:[19,9,77,45]})
-   })
-   B(0,.065,2.171,23.899,.109,4.563,'#978e81')
+   iiPorch17(Xs,bow)
   }
 
 
@@ -14181,7 +14471,14 @@ function runtimeMap(src){
  function publish(img,high){
   if(full)return
   full=high
-  out.image=img;out.needsUpdate=true
+  // WebGL allocates immutable storage for the preview. Renew it before
+  // uploading a larger map, keeping material references and UV settings.
+  const prev=out.image
+  if(prev&&(prev.width!==img.width||prev.height!==img.height)){
+   out.dispose()
+   out.source=new T.Source(img)
+  }else out.image=img
+  out.needsUpdate=true
   dirty=true;renderer.shadowMap.needsUpdate=true
   settle()
  }
@@ -16923,6 +17220,196 @@ function streetGraph17(){
 
 // Shared bikes and parked scooters, scaled from the cart and shop photographs.
 // A single set of instanced wheels and frames is shared by a parking cluster.
+// Low-speed courtyard vehicles, based on C 29:20, 29:23, 29:27.
+// All groups reuse one hull, wheel, seat and folded wind cover.
+function southMoped17(q){
+ const {shapes,put,label,solid}=q
+ const cache=southMoped17.data||(southMoped17.data={})
+ if(!cache.motor){
+  function body(path,steps=16,curve=.678){
+   const points=[],indices=[]
+   let norm=t=>Math.sign(t)*Math.pow(abs(t),curve)
+   for(let i=0;i<path.length;i++){
+    const [x,y,r,w]=path[i]
+    for(let j=0;j<steps;j++){
+     const a=2*pi*j/steps
+     points.push(x,y+r*norm(cos(a)),w*norm(sin(a)))
+     if(i){
+      let m=i*steps+j,n=i*steps+(j+1)%steps
+      indices.push(m-steps,n-steps,n,n,m,m-steps)
+     }
+    }
+   }
+   const m=new T.BufferGeometry()
+   m.setAttribute('position',new T.Float32BufferAttribute(points,3));m.setIndex(indices);m.computeVertexNormals()
+   return m
+  }
+  cache.motor=body([[-.732,.569,.002,.005],[-.717,.561,.046,.094],[-.69,.553,.079,.159],[-.561,.546,.119,.204],[-.408,.527,.132,.211],[-.279,.493,.173,.199],[-.093,.476,.18,.178],[-.041,.479,.15,.166],[.011,.521,.071,.154],[.012,.526,.008,.012]])
+  cache.saddle=body([[-.726,.684,.005,.016],[-.704,.691,.047,.127],[-.644,.711,.064,.192],[-.582,.715,.062,.204],[-.404,.703,.051,.198],[-.314,.693,.047,.192],[-.202,.683,.056,.172],[-.087,.675,.073,.164],[-.018,.671,.062,.147],[.024,.673,.019,.097],[.032,.669,.002,.002]])
+  cache.apron=body([[.241,.746,.019,.035],[.265,.696,.148,.125],[.285,.606,.284,.158],[.316,.569,.314,.194],[.383,.568,.301,.201],[.456,.624,.189,.181],[.501,.729,.093,.136],[.506,.763,.002,.008]])
+  cache.case=body([[-.858,.896,.002,.007],[-.841,.89,.103,.141],[-.793,.889,.138,.199],[-.563,.886,.145,.214],[-.488,.889,.118,.188],[-.459,.877,.035,.123],[-.459,.881,.001,.005]])
+  cache.tyreM=new T.TorusGeometry(.175,.048,9,27)
+  cache.rubberM=new T.TorusGeometry(.142,.007,5,24)
+  // A continuous double-sided quilt drapes over the grips and curls down
+  // both flanks. Stitched channels follow the actual fold of the fabric.
+  const p=[],f=[],nx=24,ny=32
+  for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++){
+   const u=i/nx,v=j/ny*2-1,t=abs(v)
+   const drape=Math.pow(max(0,(t-.578)/.422),1.28)
+   const seam=.011*cos(u*8*pi+.934*v)+.006*cos(v*9*pi+u*2.62)
+   let z=Math.sign(v)*(.293*sin(t*1.95)+.011*sin(u*13+.631)+seam*drape)
+   let x=-.475+.88*u+.273*drape*(1-u)+.041*t*t
+   let y=.814+.231*u-.093*sin(u*pi)+.042*t+seam-drape*(.222+.509*u)
+   p.push(x,y,z)
+   if(i&&j){
+    const d=i*(ny+1)+j,b=d-ny-1
+    f.push(b-1,b,d,d,d-1,b-1)
+   }
+  }
+  cache.quilt=new T.BufferGeometry()
+  cache.quilt.setAttribute('position',new T.Float32BufferAttribute(p,3));cache.quilt.setIndex(f);cache.quilt.computeVertexNormals()
+ }
+ Object.assign(shapes,cache)
+ q.mats.weave=new T.MeshLambertMaterial({side:T.DoubleSide})
+ q.mats.weave.customProgramCacheKey=()=> 'moped-quilt-1'
+ q.mats.weave.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 clothP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nclothP=position;')
+  s.fragmentShader='varying vec3 clothP;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+  #include <color_fragment>
+  vec2 g=vec2(clothP.x,clothP.z+sign(clothP.z)*max(0.,.89-clothP.y));
+  vec2 f=vec2(g.x+g.y*.61,g.x-g.y*.61)*8.26;
+  vec2 d=abs(fract(f)-.5)/max(fwidth(f),vec2(.01));
+  float hem=1.-smoothstep(.04,.83,min(d.x,d.y));
+  diffuseColor.rgb*=1.-.24*hem;
+  `)
+ }
+ const shadow=canvas(96,64),brush=shadow.getContext('2d')
+ brush.scale(1,.6666667)
+ const fog=brush.createRadialGradient(48,48,1,48,48,48)
+ fog.addColorStop(0,'rgba(3,2,1,.52)');fog.addColorStop(.53,'rgba(9,6,4,.27)');fog.addColorStop(1,'rgba(8,6,4,0)')
+ brush.fillStyle=fog;brush.fillRect(0,0,96,96)
+ q.mats.tyreShade=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadow),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})
+ q.shapes.groundM=new T.PlaneGeometry().rotateX(-pi*.5)
+ let serial=0
+ return ({K,L,E,R,Q,A,n,tint,cover,X,Z,Y})=>{
+  const i=serial++,black='#202124',slate='#37383a',metal='#a2a39f',tail='#95201a'
+  const shell=['#262936','#31363c','#dad6c8','#6d716e','#b2b2ab','#513c35','#e6d8bd','#34363b','#526e73'][(i*5+n)%9]
+  const seat=(n+i)%5===1?'#544037':black,h=.223
+  const compact=[2,10,13,17].includes(i)
+  const scooterTint=compact?'#e3d6b6':i===11?'#e6e1db':shell
+  Q('groundM',0,.006,0,2.195,1,.867,'#ffffff','tyreShade')
+  for(let k of [-1,1])Q('groundM',k*.539,.008,0,.421,1,.26,'#ffffff','tyreShade')
+  Q('motor',0,0,0,1,1,1,scooterTint,'s')
+  Q('saddle',0,0,0,1,1,1,compact?'#d8cbaf':seat)
+  Q('apron',0,0,0,1,1,1,scooterTint,'s')
+  for(let t of [-1,1]){
+   let x=t*.539
+   Q('tyreM',x,h,0,1,1,1,'#232326')
+   Q('rubberM',x,h,0,1,1,1,metal,'s')
+   Q('half',x,h+.021,0,.235,.235,1.03,t>0?shell:'#393939','s')
+   R(x,h,0,.102,.102,.062,slate,'s')
+   for(let j=0;j<5;j++){
+    let a=j*pi/5+.38
+    L(x-.141*cos(a),h-.141*sin(a),0,x+.141*cos(a),h+.141*sin(a),0,.013,'#777876')
+   }
+   for(let k of [-1,1]){
+    L(x,h,k*.066,t>0?.406:-.298,t>0?.662:.406,k*.092,t>0?.021:.039,slate)
+    R(x,h,k*.076,.031,.031,.016,metal,'s')
+   }
+   L(-.513,.249,t*.09,-.633,.489,t*.109,.026,black)
+   for(let j=0;j<5;j++)L(-.536-.013*j,.292+.025*j,t*.096,-.544-.013*j,.312+.026*j,t*.096,.03,j%2?metal:slate)
+   L(-.685,.66,t*.139,-.342,.637,t*.211,.014,shell)
+   L(-.651,.639,t*.17,-.292,.617,t*.208,.005,metal)
+   L(-.596,.527,t*.177,-.246,.445,t*.195,.006,'#bdb7a6')
+   E(-.58,.514,t*.191,.044,.023,.008,'#dc833b','s',-6)
+   L(.359,.978,0,.33,1.018,.211*t,.019,black)
+   L(.33,1.018,.211*t,.252,1.012,t*.334,.023,'#323034')
+   L(.332,.991,t*.221,.277,.974,t*.325,.008,metal)
+   const lift=1.175+.055*sin(3.23*i+t*1.22),arm=.279+.019*cos(i*2.71+t)
+   L(.318,1.019,t*.189,.366,lift-.068,t*arm,.009,slate)
+   L(.366,lift-.068,t*arm,.348,lift,t*(arm+.024),.011,slate)
+   R(.331,lift,t*(arm+.031),.026,.052,.074,black)
+   R(.312,lift+.003,t*(arm+.03),.012,.043,.062,i%3?'#7897a3':'#bfcfd1','s')
+  }
+  E(.083,.266,0,.674,.073,.398,slate)
+  E(.13,.305,0,.374,.029,.363,black)
+  for(let j=-3;j<=3;j++)E(.13,.319,j*.044,.326,.012,.009,'#4e4c49')
+  L(-.186,.255,-.132,-.205,.009,-.276,.015,slate)
+  E(-.211,.009,-.27,.057,.013,.032,slate)
+  L(.348,.988,0,.441,.472,0,.041,black)
+  R(.359,.941,0,.105,.082,.184,scooterTint,'s')
+  R(.442,.945,0,.049,.063,.117,'#d0cec0','s')
+  R(.266,.985,0,.053,.025,.099,'#545f60','s')
+  R(-.708,.566,0,.043,.043,.126,tail,'s')
+  R(-.742,.566,0,.015,.019,.083,'#d13321')
+  for(let s of [-1,1])R(-.699,.564,s*.129,.027,.024,.034,'#be6b25','s')
+  E(-.718,.447,0,.036,.144,.201,slate,'m',-12)
+  const key=i%5===2?'#2b677f':i%3===1?'#387164':'#e0dbce'
+  E(-.746,.447,0,.017,.117,.186,key,'m',-12)
+  // Fictional, deliberately obscured identifiers. The video contributes
+  // the colour and scale of the plate but never a real registration.
+  let ink=i%3===1||i%5===2?'#dfefed':'#36607b'
+  label('上海',...K(-.769,.48,0),.09,.025,ink,A+90,600)
+  label(['· 7••3 ·','· 5••2 ·','· 1••6 ·','· 8••4 ·','· 3••9 ·'][i%5],...K(-.759,.431,0),.151,.043,ink,A+90,600)
+  for(let t of [-1,1])E(-.766,.485,t*.076,.007,.009,.009,slate,'s')
+  E(-.689,.326,0,.037,.093,.114,'#292a29','m',-13)
+  E(-.712,.338,0,.017,.025,.067,tail,'s',-13)
+
+  if(!compact&&(i%5===2||i%7===0)){
+   Q('case',0,0,0,1,1,1,i%3?shell:'#c8c9c4','s')
+   E(-.672,.882,0,.352,.015,.431,black)
+   R(-.845,.931,0,.016,.027,.148,'#ac2b26','s')
+   E(-.857,.889,0,.01,.035,.052,metal,'s')
+  }else if(i%4!==0||compact){
+   L(-.721,.573,.137,-.726,.856,.119,.015,black)
+   L(-.721,.573,-.137,-.726,.856,-.119,.015,black)
+   R(-.725,.86,0,.059,.101,.181,black)
+   R(-.751,.859,0,.047,.087,.169,compact?'#d8ccb5':seat)
+   if(compact)R(-.797,.86,0,.008,.037,.045,'#9f4436')
+  }
+  if(cover>=0&&cover!==14){
+   const cloth=['#666a70','#d1a195','#d9d9ca','#536869','#989e97','#d6c4a6','#715a56'][cover%7]
+   Q('quilt',0,0,0,1,1,1,cloth,'weave')
+   for(let k of [-1,1]){
+    R(.254,1.01,k*.259,.161,.102,.103,cloth)
+    R(.152,.994,k*.269,.067,.075,.084,'#47413d')
+    L(-.448,.844,k*.167,-.436,.641,k*.194,.006,black)
+    L(.396,1.035,k*.243,.359,.775,k*.231,.009,cloth)
+   }
+  }else if(cover===14){
+   const white='#e4e0ce'
+   for(let k of [-1,1]){
+    for(let j=0;j<4;j++)for(let l=0;l<2;l++){
+     E(.301-j*.172,.783-.034*j-.167*l,k*.304,.177,.184,.026,(j+l)%2?white:slate,'m',13)
+    }
+    R(.336,1.122,k*.26,.184,.134,.154,white)
+    R(-.223,1.112,k*.193,.164,.102,.144,slate)
+   }
+   E(.004,1.109,0,.719,.136,.554,white,'m',6)
+   E(-.788,.379,0,.058,.159,.241,'#295981','s',-6)
+   E(-.783,.274,0,.046,.047,.244,'#c88b31')
+  }else if(i%3===1){
+   const helmet=i%2?'#b0afa9':'#323846'
+   R(-.155,.876,-.021,.154,.156,.141,helmet,'s')
+   R(-.06,.868,-.021,.086,.089,.137,'#435355','s')
+   L(-.268,.814,.071,-.156,.748,.103,.007,slate)
+  }
+  if(n%2===1){
+   E(.599,.653,0,.274,.024,.373,slate)
+   for(let h of [.662,.766,.851])for(let t of [-1,1]){
+    L(.467,h,t*.184,.733,h,t*.184,.008,black)
+    L(.598+t*.132,h,-.181,.598+t*.132,h,.181,.008,black)
+   }
+   for(let j=-2;j<=2;j++)for(let t of [-1,1]){
+    L(.598+j*.066,.664,t*.184,.598+j*.066,.851,t*.184,.006,slate)
+    L(.598+t*.132,.664,j*.075,.598+t*.132,.851,j*.075,.006,slate)
+   }
+  }
+  solid(X,Z,1.539,.45,A)
+ }
+}
+
+
 function bikeLot17(title,x,z,a,rows,signage=0){
  const q=fixture17(title,x,z,a,.084),{B,C,O,put,label,rail,solid}=q
  q.shapes.wh=new T.TorusGeometry(1,.082,7,28)
@@ -16930,6 +17417,7 @@ function bikeLot17(title,x,z,a,rows,signage=0){
  q.shapes.half=new T.TorusGeometry(1,.081,7,23,pi)
  q.shapes.wire=new T.CylinderGeometry(1,1,1,5)
  const black='#242426',slate='#34363a',stainless='#b2b1a8',plate='#b4c4c1'
+ const scooterRow=/拱柱前|餐车临街|商店外侧|草坪南沿|便利店 · 停放/.test(title)?southMoped17(q):null
  const paint=['#50b4d5','#f3b831','#28aaa3','#399bc0','#e1a920','#4bb2cb','#d9ab2b','#208b81']
  function cycle(X,Z,A,n,scooter=false,Y=.049,cover=-1){
   const c=cos(A*D),s=sin(A*D),tint=scooter?['#292b33','#373d46','#ced4cf','#3f3735'][n%4]:paint[n%8]
@@ -16938,6 +17426,7 @@ function bikeLot17(title,x,z,a,rows,signage=0){
   const E=(x,y,z,u,v,w,col,mt='m',roll=0)=>put('b',...K(x,y,z),u,v,w,col,mt,A,0,roll)
   const R=(x,y,z,u,v,w,col,mt='m')=>put('o',...K(x,y,z),u,v,w,col,mt,A)
   const Q=(k,x,y,z,u,v,w,col,mt='m')=>put(k,...K(x,y,z),u,v,w,col,mt,A)
+  if(scooter&&scooterRow)return scooterRow({K,L,E,R,Q,A,n,tint,cover,X,Z,Y})
   const rad=scooter?.213:.314
   for(let t of [-1,1]){
    const px=t*.542

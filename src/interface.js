@@ -49,7 +49,7 @@ function inset15(){
  cam.setViewOffset(innerWidth,innerHeight,-horizontal,vertical,innerWidth,innerHeight)
 }
 function choose15(ix){
- for(let tile of document.querySelectorAll('#related17 button[data-place]'))tile.setAttribute('aria-pressed','false')
+ for(let tile of document.querySelectorAll('#detail15 button[data-place]'))tile.setAttribute('aria-pressed','false')
  which15=ix
  for(let b of el('angles15').querySelectorAll('button[data-angle]'))b.setAttribute('aria-pressed',+b.dataset.angle===ix)
 }
@@ -66,31 +66,37 @@ const pondAngles17={
  grove:['大师林',[971,807,1.67,102,71,37,44]],
  lawn:['大草坪',[853,771,1.478,96,133.476,26.847,47.324]]
 }
-const streetViews17={"15-plaza":["红砖前庭",[1040.9302,489.5345,6.2242,26,64.8,-10.2,52]],"15-garden":["两侧庭院",[1027,462,4,146,348,58,45]],"15-both":["两楼俯瞰",[1020,458,2,219,244,75.3,40]],"16-stone":["题名石",[1010.4863,424.4973,3.2169,11,18.773,-8,61]],"16-court":["弧纹铺地",[1009.4429,419.9813,0.7441,29,6.773,25,52]],"16-both":["两楼俯瞰",[1020,458,2,219,244,75.3,40]],"45-street":["拱门前",[790.6831,669.5761,5.9241,19,111.099,-13,59]],"45-west":["智华楼梯",[789.2517,660.686,3.7311,6,23.099,-20,69]],"45-east":["A 楼梯",[797.3262,664.0769,3.3701,5,191.099,-20,71]],"45-sky":["看天井",[792.515,665.6564,6.8044,10,291.099,-31,66]]}
+const streetViews17={"15-plaza":["红砖前庭",[1040.9302,489.5345,6.2242,26,64.8,-10.2,52]],"15-garden":["两侧庭院",[1027,462,4,146,348,58,45]],"15-both":["两楼俯瞰",[1020,458,2,219,244,75.3,40]],"16-stone":["题名石",[1010.4863,424.4973,3.2169,11,18.773,-8,61]],"16-court":["弧纹铺地",[1009.4429,419.9813,0.7441,29,6.773,25,52]],"16-both":["两楼俯瞰",[1020,458,2,219,244,75.3,40]],"45-street":["拱门前",[790.6831,669.5761,5.9241,19,111.099,-13,59]],"45-west":["智华楼梯",[789.2517,660.686,3.7311,6,23.099,-20,69]],"45-east":["A 楼梯",[797.3262,664.0769,3.3701,5,191.099,-20,71]],"45-sky":["看天井",[792.515,665.6564,6.8044,10,291.099,-31,66]],"15-lake":["日湖方向",[1041.18,559.7,1,610,302.1,56.8,30.65]],"16-lake":["日湖方向",[1041.18,559.7,1,610,302.1,56.8,30.65]],"13-arcade":["七跨拱廊",[1144.3012,367.2764,4.4559,30.7,84.277,-4.725,31.97]],"13-columns":["柱廊侧面",[1147.7933,365.1396,3.2817,13,58.418,-6.731,46.53]],"13-glass":["玻璃门",[1143.7165,365.999,2.2168,7.32,87.529,-4.543,48.218]],"13-crown":["弧形檐口",[1145.0817,367.2532,21.936,31.7,86.532,-38.783,28.464]]}
  function streetFocus17(key,direct=false){
   let aim=streetViews17[key]?.[1]
   if(!aim)return
   stop();choose15(0)
-  for(let el of document.querySelectorAll('#related17 button[data-place]'))el.setAttribute('aria-pressed',String(key===el.dataset.place))
+  for(let el of document.querySelectorAll('#detail15 button[data-place]'))el.setAttribute('aria-pressed',String(key===el.dataset.place))
   for(let op of el('angles15').querySelectorAll('button[data-angle]'))op.setAttribute('aria-pressed','false')
   if(direct){flight=null;view=aim.slice();dirty=true}
   else move(aim.slice(),879)
  }
  function localCard17(i){
-  if([15,16,45].includes(i)){
-   const bar=el('related17');bar.replaceChildren();bar.hidden=false
+  const porchBar=el('porticoViews17')
+  if(porchBar)porchBar.remove()
+  el('related17').setAttribute('aria-label','附近地点')
+  if([13,15,16,45].includes(i)){
+   const bar=i===13?document.createElement('nav'):el('related17')
+   if(i===13){bar.id='porticoViews17';el('related17').before(bar)}
+   bar.setAttribute('aria-label','建筑细节')
+   bar.replaceChildren();bar.hidden=false
    for(let [key,[label]] of Object.entries(streetViews17)){
     if(!key.startsWith(i+'-'))continue
     const b=document.createElement('button')
     b.dataset.place=key;b.textContent=label;b.onclick=()=>streetFocus17(key)
     bar.append(b)
    }
-   if(i!==45){
+   if(i===15||i===16){
     const alt=i===15?16:15
     const b=document.createElement('button')
     b.textContent=i===15?'生科楼':'物理楼';b.title=sites[alt][0];b.onclick=()=>pickSite(alt);bar.append(b)
    }
-   card.scrollTop=0;return
+   if(i!==13){card.scrollTop=0;return}
   }
  if(i===10){
   const bar=el('related17');bar.replaceChildren();bar.hidden=false
