@@ -52,7 +52,22 @@ function choose15(ix){
  which15=ix
  for(let b of el('angles15').querySelectorAll('button[data-angle]'))b.setAttribute('aria-pressed',+b.dataset.angle===ix)
 }
+
+const lakeAngles17={
+ stone:['草坪景石',[735.9257,964.7806,1.186,5.097,276.3,3.92,42.98]],
+ seats:['弧形看台',[765.3333,973.2203,.0052,7,75.362,7.79,59.43]],
+ water:['望向南岸',[745.8735,1065.4244,4.8509,91,282.476,-2.15,51.4]]
+}
 function localCard17(i){
+ if(i===8){
+  const bar=el('related17');bar.replaceChildren();bar.hidden=false
+  for(let [name,q] of [...Object.values(lakeAngles17),['体育馆',null]]){
+   const b=document.createElement('button')
+   b.textContent=name;b.onclick=()=>{if(!q)return pickSite(5);stop();move(q.slice(),853)}
+   bar.append(b)
+  }
+  card.scrollTop=0;return
+ }
  const related=el('related17')
  const names={17:'环境楼',18:'材料楼',11:'化学楼',34:'二号门',46:'路口位置',6:'A 教学楼',20:'智华楼',21:'江湾食堂',45:'大拱门',2:'法学楼',13:'二叉',14:'一叉',41:'蜜雪冰城',42:'夸父炸串',43:'全家',44:'碳硅之舞',22:'北食堂',16:'生命学院'}
  let ids=({11:[18,17,13,34],18:[17,11,43,34],17:[18,43,14,34],34:[17,18,11,43],6:[45,20,21,2],20:[6,45,21,2],21:[6,45,20,22],45:[6,20,21,2],2:[6,45,20,21],13:[44,46,41,43],46:[13,41,42,43],41:[13,42,43,46],42:[13,41,43,46],43:[13,41,42,46],44:[13,41,42,43],22:[13,46,41,43],14:[13,41,42,43]})[i]||[]
@@ -76,6 +91,10 @@ function selectFacade15(i){
  el('angles15').firstElementChild.textContent=i===17?'南庭':i===46?'楼群':isGate16(i)?'外侧':[3,8,9,10,11,16,17,31,32,33].includes(i)?'主视角':'正面'
 }
 function angleView15(i,ix){
+ if(i===41&&ix===1)return [1187.971,457.179,2.14,12.773,27,10,41]
+ if(i===42&&ix===1)return [1189.62,455.245,1.879,11.675,68,15.73,46.922]
+ if(i===8&&ix===1)return [714.15,944.771,6.09,119,91.228,3.867,26.33]
+ if(i===8&&ix===2)return [721.195,996.705,1.072,197,88.238,89.933,53.65]
  if(i===5&&ix===1)return [699.75,881.1411,7.1325,72,227.102,21.722,48.51]
  if(i===5&&ix===2)return [715.015,897.617,1.634,142.9,88.476,89.96,44.71]
  if(i===32&&ix===1)return [925.2879,632.7593,7.5973,31,114.798,-3.17,54.61]
@@ -108,7 +127,10 @@ function angleView15(i,ix){
  if(i===13&&ix===1)return [1140.362,342.26,11.61,112.943,29.91,19.7]
  if(i===13&&ix===2)return [1141.313,344.934,4.782,139.57,83,66.01]
  if(i===22&&ix===1)return [...canteenXY17(18.407,9.623),5.91,22.916,14,5.61,58.611]
- if(i>=25&&i<=28&&ix===1)return details15[i].slice()
+ if(i>=25&&i<=28&&ix===1){
+  const a=[[52.15,72.72],[48.125,99],[52.15,-95],[48.125,149]][i-25]
+  return [...sites[i][2].slice(0,2),23.645,...a,-8,74.95]
+ }
  if(i>=25&&i<=28&&ix===2)return [...sites[i][2].slice(0,2),20.11,144.81,canteenBearing17+95.14,71.98]
  if(i===22&&ix===2)return [mealX17,mealZ17,3.14,137,41,69]
  if(i>=41&&i<=43&&ix===2)return [1205.373,469.917,1.1,112,90,74.87]
@@ -234,6 +256,7 @@ function toggle(){
  el('tour').innerHTML=icon('pause')+'暂停漫游';el('tour').setAttribute('aria-pressed','true')
 }
 function tick(now){
+ if(!room&&!document.hidden)fieldTick17(now)
  if(walking){advance(now-last);tickNorth17(now-last);tickShop17(now-last);apertureTick17(now-last)};animateOne16(now-last)
  if(touring&&!about.open){
   if(now>=tourAt){
@@ -469,6 +492,10 @@ if(/^#(E4006|13-lab)$/i.test(location.hash)||(!location.hash&&false)){
   const spot=['hall','pool','fitness','court','badminton','track','gallery','training'].indexOf(location.hash.split('-')[1])
   enterRoom(spot===1||spot===5||spot===7?[5,'田径场侧 · 游泳馆门厅',692.5813,876.3461,'sport']:rooms.find(q=>q[0]===5))
   room.stand(spot);autoVisit17=false
+ }
+
+ if(/^#8-(stone|seats|water)$/.test(location.hash)){
+  flight=null;view=lakeAngles17[location.hash.split('-')[1]][1].slice()
  }
  draw();project();el('load').hidden=true;requestAnimationFrame(tick)
 setTimeout(()=>el('hint').style.opacity='0',6300)
