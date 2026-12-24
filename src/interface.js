@@ -76,6 +76,8 @@ function selectFacade15(i){
  el('angles15').firstElementChild.textContent=i===17?'南庭':i===46?'楼群':isGate16(i)?'外侧':[3,8,9,10,11,16,17,31,32,33].includes(i)?'主视角':'正面'
 }
 function angleView15(i,ix){
+ if(i===5&&ix===1)return [699.75,881.1411,7.1325,72,227.102,21.722,48.51]
+ if(i===5&&ix===2)return [715.015,897.617,1.634,142.9,88.476,89.96,44.71]
  if(i===32&&ix===1)return [925.2879,632.7593,7.5973,31,114.798,-3.17,54.61]
  if(i===32&&ix===2)return [918.3322,642.2085,0.4154,77.51,32.108,86.74,48.91]
  if(i===2&&ix===1)return [865.4727,592.9639,10.5125,66,235.108,19,48]
@@ -416,6 +418,10 @@ addEventListener('keydown',e=>{
   if(northRoom17()&&/^(Digit|Numpad)[123]$/.test(e.code)){
    if(!e.repeat)enterNorth17(Number(e.code.slice(-1))-1);e.preventDefault();return
   }
+  if(room?.arena17&&/^(Digit[1-8]|Numpad[1-8]|KeyR|KeyV)$/.test(e.code)){
+   if(!e.repeat)room.stand(e.code==='KeyR'?undefined:e.code==='KeyV'?-1:Number(e.code.slice(-1))-1)
+   e.preventDefault();return
+  }
   if(room?.library17&&/^(Digit[1234]|Numpad[1234]|KeyR|KeyV)$/.test(e.code)){
    if(!e.repeat)room.stand(e.code==='KeyR'||e.code==='KeyV'?0:Number(e.code.slice(-1))-1)
    e.preventDefault();return
@@ -457,6 +463,12 @@ if(/^#(E4006|13-lab)$/i.test(location.hash)||(!location.hash&&false)){
  }
  if(/^#\d+-hall$/i.test(location.hash)&&![6,20,45].includes(first15)&&rooms.some(t=>t[0]===first15)){
   flight=null;autoVisit17=true;try{enterRoom(rooms.find(t=>t[0]===first15))}finally{autoVisit17=false}
+ }
+ if(/^#5-(hall|pool|fitness|court|badminton|track|gallery|training)$/.test(location.hash)){
+  flight=null;autoVisit17=true
+  const spot=['hall','pool','fitness','court','badminton','track','gallery','training'].indexOf(location.hash.split('-')[1])
+  enterRoom(spot===1||spot===5||spot===7?[5,'田径场侧 · 游泳馆门厅',692.5813,876.3461,'sport']:rooms.find(q=>q[0]===5))
+  room.stand(spot);autoVisit17=false
  }
  draw();project();el('load').hidden=true;requestAnimationFrame(tick)
 setTimeout(()=>el('hint').style.opacity='0',6300)

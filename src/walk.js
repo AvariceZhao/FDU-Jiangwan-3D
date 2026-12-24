@@ -55,6 +55,11 @@ const paceSteps16=[.25,.5,.75,1,1.25,1.5,2,3,4]
   e.preventDefault();if(!e.repeat)pace16(delta);return true
  }
  function updateInstructions(){
+ if(room?.arena17){
+  el('status').querySelector('strong').textContent='WASD 行走　1 中庭　2 泳池　3 健身房　4 球场'
+  el('lookHint').textContent='V 下一视角　R 入口　E 返回室外'
+  return
+ }
  if(room?.library17){
   el('status').querySelector('strong').textContent=touch()?'拖动环顾':'WASD 行走　1–4 切换视角'
   el('lookHint').textContent=touch()?'沿石阶进入咖啡区':'V 中庭全景　E 返回室外'
@@ -128,16 +133,17 @@ function advance(dt){
  let dx=l*(f*cos(a)-s*sin(a))/n,dz=l*(f*sin(a)+s*cos(a))/n
  for(let j=0;j<n;j++){
   if(room&&!room.north17){
+   if(room.arena17&&walkSport17(dx,dz,true)){dirty=true;if(!room)break;continue}
    let y=room.floorAt(player.x+dx,player.z)
    if(y>=0){player.x+=dx;player.level=y}
    y=room.floorAt(player.x,player.z+dz)
    if(y>=0){player.z+=dz;player.level=y}
    if(room.atrium&&player.level<.02&&abs(player.x)<.885&&player.z>=ii17.back-.011&&dz>0){walkFromII17();return}
-   if(!room.atrium&&abs(player.x)<2&&player.z>17&&dz>0){leaveRoom();return}
+   if(!room.atrium&&!room.arena17&&abs(player.x)<2&&player.z>17&&dz>0){leaveRoom();return}
    continue
   }
   moveCampus17(dx,dz)
-  if(room?.atrium)break
+  if(room?.atrium||room?.arena17)break
  }
  dirty=true
 }
@@ -350,6 +356,7 @@ function enterNorth17(level=0){
  selectHall17(true);updateInstructions();dirty=true
 }
 function moveCampus17(dx,dz){
+ if(walkSport17(dx,dz,false))return
  if(walkToII17(dx,dz))return
  if(moveInWing17(dx,dz))return
  if(escalator17.ride)return
@@ -800,3 +807,12 @@ fronts15[44]=sites[44][3]=[1200.9376,370.1658,1.468,7.616,47.85,3.192,39.416]
  details15[32]=[926.7813,639.1153,1.777,14,161.824,-2.239,52.11]
  starts[32]=[932.552,651.13];faces[32]=[918,642]
  sites[32][4]='从韶华大道望去，四段弧形石沿围着下沉的喷泉。沿环阶走到池边，可以看到图书馆在水面的倒影。'
+
+ sites[5][2]=[715.015,897.617,12.693]
+ fronts15[5]=sites[5][3]=[717.27,900.251,7.854,136.461,44.159,9.321,39]
+ details15[5]=[694.202,875.918,4.328,20.71,224.87,-6.214,52.221]
+ starts[5]=[683.219,866.932];faces[5]=[693.992,877.29]
+ sites[5][4]='两翼之间有两座弧形门厅。从田径场一侧可到游泳馆入口，另一侧朝向月湖和草坪。两翼屋顶各有两排条形采光窗。'
+ aliases[5]+=' 江湾校区游泳馆 羽毛球馆 体育中心'
+
+ sites[5][4]='面向月湖的弧形入口通往挑空中庭，田径场一侧是游泳馆门厅。沿楼梯到二层健身房，三层可走进篮球和羽毛球场。更衣区和部分走廊按图推定。'
