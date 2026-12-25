@@ -19,5 +19,8 @@ const result = buildSync({
   target:'es2020', minify:true, write:false, legalComments:'inline',
 })
 const app = result.outputFiles[0].text
-fs.writeFileSync('docs/campus.js', '/*! Three.js · MIT · see THREE-LICENSE.txt */\n' + app)
+const license = fs.readFileSync('LICENSE', 'utf8').replace(/\r\n/g, '\n')
+if (!license.includes('LicenseRef-MITNC-1.1') || license.includes('*/')) throw Error('Invalid project license')
+fs.writeFileSync('docs/LICENSE.txt', license)
+fs.writeFileSync('docs/campus.js', '/*!\n' + license + '*/\n/*! Three.js · MIT · see THREE-LICENSE.txt */\n' + app)
 console.log('Built docs/campus.js', Buffer.byteLength(app), 'bytes')

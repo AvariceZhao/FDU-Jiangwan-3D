@@ -80,6 +80,8 @@ const pondAngles17={
 const streetViews17={"15-plaza":["红砖前庭",[1040.9302,489.5345,6.2242,26,64.8,-10.2,52]],"15-garden":["两侧庭院",[1027,462,4,146,348,58,45]],"15-both":["两楼俯瞰",[1020,458,2,219,244,75.3,40]],"16-stone":["题名石",[1010.4863,424.4973,3.2169,11,18.773,-8,61]],"16-court":["弧纹铺地",[1009.4429,419.9813,0.7441,29,6.773,25,52]],"16-both":["两楼俯瞰",[1020,458,2,219,244,75.3,40]],"45-street":["拱门前",[790.6831,669.5761,5.9241,19,111.099,-13,59]],"45-west":["智华楼梯",[789.2517,660.686,3.7311,6,23.099,-20,69]],"45-east":["A 楼梯",[797.3262,664.0769,3.3701,5,191.099,-20,71]],"45-sky":["看天井",[792.515,665.6564,6.8044,10,291.099,-31,66]],"15-lake":["日湖方向",[1041.18,559.7,1,610,302.1,56.8,30.65]],"16-lake":["日湖方向",[1041.18,559.7,1,610,302.1,56.8,30.65]],"13-arcade":["七跨拱廊",[1144.3012,367.2764,4.4559,30.7,84.277,-4.725,31.97]],"13-columns":["柱廊侧面",[1147.7933,365.1396,3.2817,13,58.418,-6.731,46.53]],"13-glass":["玻璃门",[1143.7165,365.999,2.2168,7.32,87.529,-4.543,48.218]],"13-crown":["弧形檐口",[1145.0817,367.2532,21.936,31.7,86.532,-38.783,28.464]],"13-yard":["西院俯瞰",[1099.17014,348.52748,1.47,82.56,164.982,87.5,45.53]],"13-yard-door":["侧门走道",[1123.70684,353.11374,1.36,6.98413,218.61137,2.64253,52],[1120.95052,351.42361,15.6767,-6.42736]],"13-yard1":["① 玻璃棚",[1116.565,350.0327,0.47308,4.758,377.597,14.769,81.4],[1120.95052,351.42361,197.597,-14.769]],"13-yard2":["② 外机",[1113.92268,341.36874,0.80097,4.758,312.792,10.72,65.64],[1117.09856,337.93813,132.792,-10.72]],"13-yard3":["③ 草坪",[1101.45156,345.56327,0.65942,4.758,295.322,12.46,81.63],[1103.43865,341.36373,115.322,-12.46]],"13-yard4":["④ 车道",[1081.46018,350.79997,0.44548,4.758,277.74,15.113,74.26],[1082.07881,346.24838,97.74,-15.113]],"13-yard-corner":["转角门口",[1121.85141,352.42505,1.34717,4.8,229.982,4,56],[1118.77239,348.75796,49.982,-4]],"13-yard-apron":["停车区",[1117.24087,345.36578,-0.11611,4.8,213.982,22,55],[1113.55047,342.87826,33.982,-22]],"13-yard-threshold":["门口看猫",[1126.60181,352.14874,0.917,3.56755,175.05656,12.48093,53],[1123.13153,352.4489,-4.94344,-12.48093]],"13-yard-feed":["左侧食碗",[1120.05394,353.02151,0.357,1.48406,280.17535,37.52725,50],[1120.95052,351.42361,120.83834,-33.08867]],"13-yard-pipes":["右侧银管",[1122.05546,348.07078,0.905,3.61557,468.23993,12.47479,59],[1120.95052,351.42361,288.23993,-12.47479]],"13-yard-cat":["屋顶黑白猫",[1116.40729,354.41986,0.61732,2.04287,297.22632,6.76601,13.61],[1116.87708,352.7577,110.62876,-30.99986]],"13-yard-beds":["门内猫窝",[1126.11551,351.84776,0.389,1.34245,510.40287,29.93953,47],[1124.86804,352.43718,340.89702,-44.63574]],"22-bikes":["单车停放区",[920.38408,356.562806,0.692,8.701962,261.922733,6.718136,50],[919.169777,348.00633,81.922733,-6.718136]],"22-row":["车排正面",[919.51972,357.541896,0.594,7.250491,218.3292,8.662307,68],[913.896876,353.096587,38.3292,-8.662307]],"21-kfc":["南食堂 · 肯德基",[709.34823,734.18693,2.1407,13,217.755,-1.978,67],[698.93027,726.19089,37.755,1.978]],"21-shop":["店面近景",[705.72617,742.38462,2.91205,6.65,260.83633,-10.58926,64],[704.68516,735.93129,80.83633,10.58926]],"6-east":["东门前广场",[845.06603,683.21121,4.52325,24.72,17.789,-6.67,65.529],[868.44481,690.71236,-160.438,3.7]],"6-letter":["弧墙门额",[846.183569,685.337765,5.545039,13,49.953193,-17.285543,12.098222],[854.17017,694.84005,-130.046807,17.285543]],"6-entry":["门厅台阶",[843.14214,682.0319,3.3358,10.5,25.693,-9.25,62],[852.48097,686.52497,-154.307,9.25]],"34-stone":["校名石",[1337.3104,478.81978,1.20987,5.58,35.9,4.215,42.6],[1341.81821,482.08289,-144.1,-4.215]],"34-entry":["闸机入口",[1335.01474,482.19724,1.4845,8.1,34.2,1.1,56.9],[1341.71286,486.74928,-160,-1.1]]}
  Object.assign(streetViews17,{"13-yard-pipes":["右侧银管",[1122.48237,346.58728,0.8607,3.4,486.982,12.3,46],[1120.484004176848,349.2409432887134,306.98199999999997,-12.3]]});
  for(const [key,angle] of Object.entries({"13-yard1":[1116.166731,349.524585,0.421342,4.758,379.019,14.38,75.680145],"13-yard2":[1113.881517,341.290259,0.762342,4.758,312.069,9.48,53.480354],"13-yard-cat":[1116.4724603,354.4410352,0.5452586,2.04287,295.30632,8.80601,13.61],"13-yard3":[1101.739419,345.75923,0.567328,4.758,299.042,12.19,72.85489],"13-yard4":[1082.431186,350.675452,0.038252,4.758,272.785,19.2,55.920485],"13-yard-beds":[1126.113159,351.844107,0.678,1.14,166.477076,36.48776,46.073983],"13-yard-feed":[1119.979071,353.204952,0.167286,1.59,218.05,43.313,49.555951],"13-yard-door":[1122.035371,353.414866,2.127485,5.708,234.982,-5,57.788376],"13-yard-pipes":[1121.647156,347.051709,0.95093,2.78,488.166,10.3,40.876708]}))streetViews17[key][1]=angle;
+ const seasonScenes18={"10-peony":["校友林牡丹",[978.7586672,740.6109538,0.2553748,6.5,212,8,60],[973.3,737.2,32,-8]],"10-lotus":["荷花池夏荷",[881.9774566,798.4987105,-0.5277179,5.9,73,6,55],[882.1,811.66,271,-19]],"33-ginkgo":["韶华大道银杏",[1003.3558601,695.1832851,5.8902702,33,392.108,-7.33,63],[1031.08,712.58,212.108,7.33]],"8-winter":["月湖水杉",[745.9626758,1018.093737,6.6089818,62,326,-3.8,53],[797.25,983.5,146,3.8]]}
+ Object.assign(streetViews17,seasonScenes18)
  let selectedStreet17=null
  // A portrait or a doorway can start closer than the usual map zoom limit.
  // Use the same floor for pinch, wheel and keyboard zoom.
@@ -87,6 +89,7 @@ const streetViews17={"15-plaza":["红砖前庭",[1040.9302,489.5345,6.2242,26,64
   return selectedStreet17?.[2]?clamp(selectedStreet17[1][3]*.336,.57,12):12
  }
  function streetFocus17(key,direct=false){
+  revealScene18=false
   let aim=streetViews17[key]?.[1]
   if(!aim)return
   const previousCourt=!!selectedStreet17
@@ -289,7 +292,14 @@ const captions17=[
   const c=document.createElement('div');c.className=isGrass?'grassLabel17':'wayLabel17';c.hidden=true;c.innerText=t
   el('pins').append(c);return [c,new V(x,.19,z),isGrass]
  })
+ let revealScene18=false
+ function scenic18(){
+  return !walking&&!revealScene18&&!!selectedStreet17&&Object.values(seasonScenes18).includes(selectedStreet17)&&
+   selectedStreet17[1].every((v,i)=>view[i]===v)
+ }
  function project(){
+  const composed18=scenic18()
+  el('label').setAttribute('aria-pressed',labels&&!composed18)
  const explain17=!walking&&labels&&current===46&&which15===0&&view[5]>51&&view[3]>180&&!card.hidden
  for(const [c,pos,g] of captions17){
   if(g&&c.dataset.short!==String(innerWidth<770)){c.dataset.short=String(innerWidth<770);c.textContent=innerWidth<770?"大草坪":"二 叉 前 草 坪"}
@@ -328,7 +338,7 @@ const captions17=[
   }if(!current&&!isGate16(i)&&![1,2,3,4,6,13,14,15,19,20].includes(i))show=false
    if(w<680&&i>=13&&y<250)show=false
   }
-  if(y<181&&(x>w-369||w<=760))show=false
+  if(composed18||y<181&&(x>w-369||w<=760))show=false
   if(show&&!b._corner17&&seen.some(p=>abs(p[0]-x)<153&&abs(p[1]-y)<62))show=false
   b.hidden=!show
   if(show){b.style.left=x+'px';b.style.top=y+'px';b.classList.toggle('active',current===i);seen.push([x,y])}
@@ -359,10 +369,12 @@ function tick(now){
   if(t===1)flight=null
   dirty=true
  }
+ weatherPass18.tick(now)
  if(dirty){draw();project()}
  requestAnimationFrame(tick)
 }
 function interrupt(){
+ dropSky18()
  leaveLookout17()
  stop();flight=null;dirty=true;el('hint').hidden=true
 }
@@ -422,7 +434,7 @@ about.querySelector('.close').innerHTML=icon('close')
 about.querySelector('.close').onclick=()=>about.close()
 el('help').onclick=()=>{stop();about.showModal()}
 el('close').onclick=()=>{card.hidden=true;dirty=true}
-el('label').onclick=()=>{labels=!labels;el('label').setAttribute('aria-pressed',labels);project()}
+el('label').onclick=()=>{if(scenic18()&&labels)revealScene18=true;else labels=!labels;el('label').setAttribute('aria-pressed',labels);project()}
 el('compass').onclick=()=>{if(walking){player.yaw=-90;dirty=true;return}interrupt();let p=view.slice();p[4]=90;move(p,600)}
 el('expand').hidden=!document.fullscreenEnabled
 el('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
@@ -431,29 +443,124 @@ el('plus').onclick=()=>zoom(.78);el('minus').onclick=()=>zoom(1.28)
 el('reset').onclick=()=>pickSite(0)
 el('tour').onclick=toggle
 const dial17=el('sunTime17'),jump17=el('lookSun17'),dialReading17=el('sunText17')
-const skyToggle177=el('sky177')
-function indicateSky177(){
- const over=!!weather177.value.w
- skyToggle177.setAttribute('aria-pressed',String(over))
- skyToggle177.title=over?'当前为阴天，点击恢复晴天':'当前为晴天，点击切换阴天'
- document.body.dataset.sky=over?'overcast':'clear'
+let atSky18=null
+function seekSky18(){
+ const sunlit=sunlight17.value.y>-.008,ray=sunlit?sunlight17.value:celestial17.value
+ player.yaw=Math.atan2(ray.z,ray.x)/D
+ player.pitch=clamp(Math.asin(ray.y)/D-7.8,-2,79)
+ dirty=true
 }
-indicateSky177()
-skyToggle177.addEventListener('click',()=>{
- const minute=dialMinute17
- weather177.value.w=1-weather177.value.w
- dialMinute17=-1;prev16=''
- indicateSky177();setMinute17(minute)
+function dropSky18(restore=false){
+ if(!atSky18)return
+ if(restore){[player.yaw,player.pitch]=atSky18;dirty=true}
+ atSky18=null;dialLabels17()
+}
+const skyToggle177=el('sky177'),panel18=el('climatePanel18'),strength18=el('intensity18')
+const viewKeys18=Object.keys(seasonScenes18)
+el('seasonView18').addEventListener('click',()=>{
+ if(room||walking)return
+ const key=viewKeys18[climate18.season]
+ panelOpen18(false)
+ pickSite(parseInt(key,10))
+ streetFocus17(key,true)
+ card.hidden=true
 })
+const seasonArt18=[
+ ['#bb5076','M12 9C5-1 19-1 12 9 M15 11C20 0 25 13 15 11 M14 14C25 16 14 25 14 14 M10 14C10 25-1 16 10 14 M9 11C-1 13 4 0 9 11 M13.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0'],
+ ['#278054','M12 18C6 14 6 9 12 3q8 8 0 15Z M8 11 3 8q-1 10 9 10 10 0 9-10l-5 3 M5 21h14'],
+ ['#b86c11','M12 21Q10 14 2 12 0 5 11 3l1 5 1-5q11 2 9 9-8 2-10 9Z M12 19 7 7m5 12 5-12'],
+ ['#53728f','M12 22V4m0 10L4 8V4m0 4H1m11 9 8-8V5m0 4h3M12 8l4-5m-4 6L8 4']
+]
+const weatherArt18=[
+ ['#c98010',paths.sun],['#63768b','M7 19a5 5 0 1 1 .3-10 6.45 6.45 0 0 1 12.4 2A4 4 0 1 1 19 19H7Z M2 6l3-2 2 1'],
+ ['#246ab1','M5 14a4 4 0 0 1 .7-8 6 6 0 0 1 11.5 1A4 4 0 0 1 19 15M9 12l-2 5m8-5-2 5m-2 1-1 3m7-3-1 3'],
+ ['#5d7683','M5 9a4 4 0 0 1 3-4 5 5 0 0 1 9 2q3-1 4 2 M2 12h14m3 0h3M4 16h17M1 20h6m3 0h9'],
+ ['#2576a8','M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M3.5 10 7.6 9.5 7 5.6M20.5 14l-4.1.5.6 3.9M7 18.4l.6-3.9-4.1-.5M17 5.6l-.6 3.9 4.1.5']
+]
+function dialIcon18([col,path]){
+ return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="'+col+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
+}
+for(const [target,items,labels,art] of [['seasons18',seasons18,seasonNames18,seasonArt18],['skies18',skies18,skyNames18,weatherArt18]]){
+ items.forEach((value,i)=>{
+  const b=document.createElement('button'),isSeason=target==='seasons18'
+  b.type='button';b.dataset[isSeason?'season':'sky']=value
+  b.innerHTML=dialIcon18(art[i])+labels[i][0]
+  b.setAttribute('aria-label',labels[i]+(isSeason?'季':''))
+  b.addEventListener('click',()=>setClimate18(isSeason?i:climate18.season,isSeason?climate18.sky:i))
+  el(target).append(b)
+ })
+}
+document.body.append(panel18)
+function panelPosition18(){
+ if(panel18.hidden)return
+ const r=el('timeRow17').getBoundingClientRect(),box=panel18.style
+ box.maxHeight=max(139,innerHeight-r.bottom-20)+'px'
+ const right=innerWidth<761?r.right:r.right+10
+ box.left=clamp(right-panel18.offsetWidth,8,innerWidth-panel18.offsetWidth-8)+'px'
+ box.top=clamp(r.bottom+(innerHeight<=493?5:14),8,innerHeight-panel18.offsetHeight-9)+'px'
+}
+function panelOpen18(on,focus=true){
+ panel18.hidden=!on
+ skyToggle177.setAttribute('aria-expanded',String(on))
+ if(on){
+  if(document.pointerLockElement===map)document.exitPointerLock()
+  clearKeys();panelPosition18()
+  if(focus)panel18.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+ }else if(focus)skyToggle177.focus({preventScroll:true})
+}
+function indicateSky177(){
+ const {sky:j,season:k,dawn,dusk,power}=climate18
+ document.body.dataset.sky=skies18[j]
+ document.body.dataset.season=seasons18[k]
+ el('seasonHint18').textContent=seasonNames18[k]
+ el('seasonPlace18').textContent='去看'+seasonScenes18[viewKeys18[k]][0]
+ el('skyHint18').innerHTML=dialIcon18(weatherArt18[j])+skyNames18[j][0]
+ skyToggle177.title='切换季节和天气 · '+seasonNames18[k]+'季 · '+skyNames18[j]
+ skyToggle177.setAttribute('aria-label',skyToggle177.title)
+ el('almanac18').textContent='日出 '+clock17(dawn)+'　日落 '+clock17(dusk)
+ el('weatherHint18').textContent=['','漫射光','雨丝与湖面涟漪','远处的景物隐入雾中','飘雪与薄薄积雪'][j]
+ el('strength18').hidden=j<2
+ el('strength18').querySelector('label').textContent=['','','雨量','雾浓度','雪量'][j]
+ strength18.value=power;el('scale18').textContent=power+'%'
+ for(const b of panel18.querySelectorAll('button[data-season]'))b.setAttribute('aria-pressed',String(b.dataset.season===seasons18[k]))
+ for(const b of panel18.querySelectorAll('button[data-sky]'))b.setAttribute('aria-pressed',String(b.dataset.sky===skies18[j]))
+ panelPosition18()
+}
+function setClimate18(k,j,power=climate18.power){
+ if(k===climate18.season&&j===climate18.sky&&power===climate18.power)return
+ const newYear=k!==climate18.season,minute=dialMinute17
+ Object.assign(climate18,{season:k,sky:j,power})
+ prepareClimate18()
+ weather177.value.w=j>0?1:0
+ sunPresets17[1]=climate18.dusk-31
+ if(newYear)turnLeaves18()
+ prev16='';dialMinute17=-1
+ indicateSky177();setMinute17(minute)
+}
+skyToggle177.addEventListener('click',()=>panelOpen18(panel18.hidden))
+el('foldClimate18').addEventListener('click',()=>panelOpen18(false))
+strength18.addEventListener('input',()=>setClimate18(climate18.season,climate18.sky,strength18.valueAsNumber))
+addEventListener('resize',panelPosition18)
+for(const evt of ['pointerdown','focusin'])document.addEventListener(evt,e=>{
+ if(!panel18.hidden&&!panel18.contains(e.target)&&!skyToggle177.contains(e.target))panelOpen18(false,false)
+},true)
+panel18.addEventListener('keydown',e=>{
+ if(e.code==='Escape'){e.preventDefault();panelOpen18(false)}
+ e.stopPropagation()
+})
+indicateSky177()
+
 
 function dialLabels17(){
  const value=clock17(dialMinute17)
  const daylight=sunlight17.value.y>=-.01
  dialReading17.textContent=value
- const title=skySeat17?'回原位':daylight?(weather177.value.w?'看云层':'看太阳'):'看夜景'
- jump17.textContent=title
- jump17.title=skySeat17?'返回刚才的视角':daylight?(weather177.value.w?'从日湖上空看云层':'从日湖上空看太阳'):'从日湖上空看夜景'
- jump17.setAttribute('aria-pressed',String(!!skySeat17))
+ const cloudy=weather177.value.w>0
+ const title=skySeat17?'回原位':daylight?(cloudy?'看云层':'看太阳'):'看夜景'
+ jump17.textContent=atSky18?'回原位':walking&&!room?(daylight?(weather177.value.w?'看云层':'看太阳'):(cloudy?'看夜空':'看月亮')):title
+ jump17.title=skySeat17?'返回刚才的视角':daylight?'从日湖上空'+title:'从日湖上空看夜景'
+ if(walking&&!room)jump17.title=atSky18?'恢复原来的朝向':'保持脚下位置，抬头'+jump17.textContent
+ jump17.setAttribute('aria-pressed',String(!!skySeat17||!!atSky18))
  dial17.value=dialMinute17
  dial17.setAttribute('aria-valuetext',value)
  dial17.title='拖动调整时间 · '+value
@@ -464,11 +571,12 @@ function setLookout17(){
  let t=dialMinute17
  const altitude=Math.asin(s.y)/D
  let yaw=Math.atan2(s.z,s.x)/D
- // At night the lake view pans past the north bank, from sunset back to sunrise.
- if(altitude<0)yaw=180+((t+360)%1440)*.25
+ const body18=altitude<-.5?celestial17.value:s
+ yaw=Math.atan2(body18.z,body18.x)/D
+ const elev18=Math.asin(body18.y)/D
  const cap=cam.aspect<1?.123:.047
- const look=yaw+min(12,10*cam.aspect)-5*blend17(31,58,altitude)
- const rise=1.77+Math.max(0,altitude-5)*(.559+cap)
+ const look=yaw+min(11,10*cam.aspect)*(1.-.62*blend17(31,72,elev18))
+ const rise=1.69+Math.max(0,elev18-5)*(.649+cap)
  const R=96,flat=R*cos(rise*D)
  const xx=1088.13,zz=646.89,eye=11.87
  view=[xx+flat*cos(look*D),zz+flat*sin(look*D),eye+R*sin(rise*D),R,look+180,-rise]
@@ -483,7 +591,11 @@ function leaveLookout17(){
 }
 jump17.addEventListener('click',()=>{
  if(skySeat17){leaveLookout17();return}
- if(walking||room)return
+ if(room)return
+ if(walking){
+  if(atSky18){dropSky18(true);return}
+  atSky18=[player.yaw,player.pitch];seekSky18();dialLabels17();return
+ }
  stop()
  skySeat17={view:(flight?.to||view).slice(),hidden:card.hidden}
  card.hidden=true;el('hint').hidden=true;document.body.classList.add('skywatch17')
@@ -510,6 +622,7 @@ function keyDial17(e){
   setMinute17((dialMinute17+1440+delta)%1440);return true
  }
  if(e.target===dial17&&/^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Home|End|PageUp|PageDown|Space|Escape|Enter)$/.test(e.code))return true
+ if(atSky18&&e.code==='Escape'){dropSky18(true);return true}
  if(skySeat17&&e.code==='Escape'){leaveLookout17();return true}
  return false
 }
@@ -601,6 +714,13 @@ if(/^#(20|6|45)-hall$|^#6-(relief|gallery|vault|arches|stairs)$/i.test(location.
   setMinute17(h*60+m)
  }
  if(Object.hasOwn(streetViews17,location.hash.slice(1)))streetFocus17(location.hash.slice(1),true)
+ if(Object.hasOwn(seasonScenes18,location.hash.slice(1)))card.hidden=true
+ const hallViews18={'#13-atrium':3,'#13-pingpong':2,'#13-platform':1}
+ if(Object.hasOwn(hallViews18,location.hash)){
+   flight=null;autoVisit17=true
+   try{enterRoom(rooms.find(t=>t[0]===13));room.stand(hallViews18[location.hash]);card.hidden=true}
+   finally{autoVisit17=false}
+ }
 
 
  draw();project();el('load').hidden=true;requestAnimationFrame(tick)

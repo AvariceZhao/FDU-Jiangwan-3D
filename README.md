@@ -6,6 +6,21 @@
 
 从中心广场出发，沿日湖散步，或把时间条拖到傍晚，看校园亮起灯光。支持电脑和手机浏览器，需要 WebGL 2。
 
+## 18.0 四季江湾与二号交叉学科楼
+
+[从四楼看中庭](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-atrium)　·　[三楼乒乓球桌](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-pingpong)　·　[二楼学习平台](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-platform)　·　[一楼入口](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-hall)
+
+从一楼大屏右侧沿台阶上楼，经过两个小桌位就到了学习平台。三、四楼是连通的方形回廊。三楼 DataSalon 旁有两张蓝色乒乓球桌。数字键 1 到 4 可以选层，按 V 切换取景角度。楼层尺寸、球桌的摆向和后廊楼梯根据可见空间估算。
+
+| 季节 | 漫游取景点 | 实景参考 |
+| --- | --- | --- |
+| 春 | [校友林牡丹](https://avaricezhao.github.io/FDU-Jiangwan-3D/?season=spring&time=10:42#10-peony) | [复旦园中开牡丹](https://news.fudan.edu.cn/2025/0409/c239a144854/page.htm) |
+| 夏 | [荷花池夏荷](https://avaricezhao.github.io/FDU-Jiangwan-3D/?season=summer&time=09:16#10-lotus) | [江湾光影](https://jwb.fudan.edu.cn/15/9b/c43880a660891/page.htm) |
+| 秋 | [韶华大道银杏](https://avaricezhao.github.io/FDU-Jiangwan-3D/?season=autumn&time=14:20#33-ginkgo) | [复旦校园秋色](https://newsroom.fudan.edu.cn/_s3/2026/1202/c31a151362/page.psp) |
+| 冬 | [月湖水杉](https://avaricezhao.github.io/FDU-Jiangwan-3D/?season=winter&time=16:38#8-winter) | [江湾冬日](https://news.fudan.edu.cn/2021/1224/c43a129345/page.htm) |
+
+季节与天气可分别选择。试试[雨中的西院](https://avaricezhao.github.io/FDU-Jiangwan-3D/?season=summer&sky=rain&intensity=70&time=16:55#13-yard1)和[飘雪的月湖](https://avaricezhao.github.io/FDU-Jiangwan-3D/?season=winter&sky=snow&intensity=75&time=10:36#8-winter)。日照、天气和物候是场景模拟。西院停车区补了路缘绿地，[南食堂肯德基](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=20:12#21-kfc)更新了门头图案。
+
 ## 17.9 场景更新
 
 - [从二号交叉学科楼侧门看猫](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=14:10#13-yard-threshold)　门内左边的两个软窝朝向门口，三花猫蜷在深色窝里。按 F 进入步行模式，可以在垫子前向右转进走道。
@@ -41,7 +56,8 @@
 | 调节速度 | + 和 − 调速，0 恢复默认，Shift 临时加速 |
 | 进入建筑 | 点击「室内导览」，或在支持进入的建筑门前按 E |
 | 切换光照 | 拖动时间条，或选择日间、黄昏、夜晚 |
-| 切换天气 | 点击时间条旁的云朵，在晴天和阴天之间切换，保留当前时刻 |
+| 切换季节与天气 | 点击时间条旁的季节天气按钮，选择春夏秋冬及晴、阴、雨、雾、雪，可调节雨、雾、雪的强度 |
+| 看太阳或月亮 | 在室外点击「看太阳」或「看月亮」，再按一次回到原视角 |
 | 隐藏界面 | 按 H，再按一次恢复 |
 
 ## 本地运行
@@ -68,3 +84,9 @@ npm run build
 - 总平面参考 [复旦大学基本建设处校园地图](https://jijian.fudan.edu.cn/c9/cb/c43607a641483/page.htm)，建筑参考校方、设计单位及摄影者的公开资料和现场观察。
 - 校名与校徽参考 [复旦大学视觉识别系统](https://www.fudan.edu.cn/bsxt/)。环境材质参考 [Poly Haven](https://polyhaven.com/) 和 [ambientCG](https://ambientcg.com/view?id=DaySkyHDRI067B)。
 - 使用 [Three.js](https://threejs.org/) 与 [esbuild](https://esbuild.github.io/)。[Three.js 许可](docs/THREE-LICENSE.txt)。
+
+## 许可
+
+本项目的原创代码和原创内容采用 [MIT + No Capture 1.1](LICENSE)（MITNC-1.1）。这是有使用条件的源码可用许可，具体条款见 [许可证全文](LICENSE) 和 [上游项目](https://github.com/the-shop/mitnc/tree/v1.1)。
+
+第三方依赖、素材和标识的权利归各自权利人所有，按各自的许可和使用条件处理。[Three.js 的 MIT 许可](docs/THREE-LICENSE.txt) 单独保留。

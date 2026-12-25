@@ -54,6 +54,12 @@ const paceSteps16=[.25,.5,.75,1,1.25,1.5,2,3,4]
   else return false
   e.preventDefault();if(!e.repeat)pace16(delta);return true
  }
+ function atriumHint18(){
+  const i=clamp(Math.round(player.level/4.2),0,3),flat=abs(player.level-i*4.2)<.04
+  const hint=flat?['大屏右侧上台阶','沿平台后廊上楼','两张球桌在回廊一侧','沿回廊俯看中庭'][i]:player.level<4.2?'沿台阶上学习平台':'沿楼梯到上一层'
+  const text=hint+(touch()?'':'　V 照片机位　R 本层入口')
+  if(el('lookHint').textContent!==text)el('lookHint').textContent=text
+ }
  function updateInstructions(){
  if(room?.arena17){
   el('status').querySelector('strong').textContent='WASD 行走　1 中庭　2 泳池　3 健身房　4 球场'
@@ -68,7 +74,7 @@ const paceSteps16=[.25,.5,.75,1,1.25,1.5,2,3,4]
  if(wingSpot17()){wingStatus17();return}
  if(room?.atrium){
   el('status').querySelector('strong').textContent=touch()?'拖动环顾 · 点击楼层切换':'WASD 行走　1–4 选层　E 返回室外'
-  el('lookHint').textContent=touch()?'楼梯在大屏右侧':'楼梯在大屏右侧　V 照片机位　R 本层入口'
+  atriumHint18()
   return
  }
  if(northRoom17()){
@@ -101,10 +107,11 @@ function relocate(i){
  clearKeys();dirty=true
 }
 function setWalk(on){
+ dropSky18()
  escalator17.ride=null
  if(room)leaveRoom()
  interrupt();ptr.clear();walking=on;card.hidden=true
- document.body.classList.toggle('walking',on)
+ document.body.classList.toggle('walking',on);dialLabels17()
  walk.setAttribute('aria-pressed',on)
  walk.innerHTML=icon(on?'map':'walk')+(on?'返回鸟瞰':'第一人称')
  if(on){
@@ -125,6 +132,7 @@ function setWalk(on){
  resize();dirty=true
 }
 function look(dx,dy){
+ dropSky18()
  player.yaw+=dx*.145;player.pitch=clamp(player.pitch-dy*.145,-82,82);dirty=true
 }
 function advance(dt){
@@ -133,6 +141,7 @@ function advance(dt){
  let step=(room?.65:1)*min(.16,dt*.001)*speed16()
  if(held.has('ArrowRight')||held.has('ArrowLeft'))look((held.has('ArrowRight')?1:-1)*min(dt,100)*.67,0)
  el('pace16').classList.toggle('running',!!(f||s)&&sprint16());if(!f&&!s)return
+ dropSky18()
  let a=player.yaw*D,l=step/hypot(f,s),n=max(1,Math.ceil(step/.19))
  let dx=l*(f*cos(a)-s*sin(a))/n,dz=l*(f*sin(a)+s*cos(a))/n
  for(let j=0;j<n;j++){
@@ -751,7 +760,7 @@ function initWing17(){
  }
 
 
- sites[13][4]='大草坪尽头是七跨拱廊。沿中间的玻璃门走进一楼挑空大厅，可以上楼去三层休息区和四层回廊。'
+ sites[13][4]='大草坪尽头是七跨拱廊。沿中间的玻璃门走进一楼挑空大厅，沿大屏右侧台阶上二楼学习平台，三楼有两张乒乓球桌，四楼可以俯看中庭。'
 
 fronts15[44]=sites[44][3]=[1200.9376,370.1658,1.468,7.616,47.85,3.192,39.416]
 

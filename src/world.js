@@ -549,7 +549,145 @@ function applyAlbum17(s,kind){
 
 // A local, instanced furniture set. Metal, glass and luminaires use separate
 // materials. Type is packed into a per-site sheet and drawn in a single pass.
-const furnishings17=[],lightTracks17=[]
+// The four scenes represent Jiangwan in mid April, midsummer, late November
+// and midwinter. They are independent of the device clock and of one another.
+const seasons18=['spring','summer','autumn','winter'],skies18=['clear','overcast','rain','fog','snow']
+const seasonNames18=['春','夏','秋','冬'],skyNames18=['晴天','阴天','雨天','雾天','雪天']
+const climate18=(()=>{
+ const p=new URLSearchParams(location.search)
+ const season=seasons18.indexOf(p.get('season')),sky=skies18.indexOf(p.get('sky')||p.get('weather'))
+ const power=Number(p.get('intensity'))
+ return {season:season<0?1:season,sky:max(0,sky),power:power>=10&&power<=100?Math.round(power):65,
+         clock:{value:31},fx:{value:new T.Vector4()},seasonMix:{value:new T.Vector4()},
+         reduced:matchMedia('(prefers-reduced-motion: reduce)'),blink:0}
+})()
+function prepareClimate18(){
+ const {season:k,sky:j,power}=climate18,a=power/100
+ climate18.fx.value.set(j===2?a:0,j===3?a:0,j===4?a:0,j>0?1:0)
+ climate18.seasonMix.value.set(k===0?1:0,k===1?1:0,k===2?1:0,k===3?1:0)
+ // Solar hour angle on a representative date. +X east, +Z south.
+ // The dial stays on local civil time rather than following the clock.
+ const lat=31.34*D,decl=[10.7,19.4,-20.5,-22.8][k]*D,noon=[714,720,702,715][k]
+ const span=720/pi*Math.acos(-Math.tan(lat)*Math.tan(decl))
+ Object.assign(climate18,{noon,lat,decl,dawn:Math.round(noon-span),dusk:Math.round(noon+span)})
+}
+prepareClimate18()
+function orbit18(v){
+ const {noon,lat,decl}=climate18
+ const t=(v-noon)*pi/720,alt=cos(decl)*cos(t)
+ return sunlight17.value.set(-cos(decl)*sin(t),cos(lat)*alt+sin(lat)*sin(decl),sin(lat)*alt-cos(lat)*sin(decl)).normalize()
+}
+function applyAir18(height,face,night){
+ const {season,sky:j}=climate18,{x:rain,y:mist,z:snow}=climate18.fx.value
+ const day=blend17(-9,13,height)
+ if(j>1){
+  const grey=new T.Color(0x303747).lerp(new T.Color(0xc1cbd7),day)
+  grey.lerp(new T.Color(0x242932).lerp(new T.Color(0xadbccc),day),rain)
+  grey.lerp(new T.Color(0x656b76).lerp(new T.Color(0xe9e8e2),day),mist)
+  grey.lerp(new T.Color(0x464d62).lerp(new T.Color(0xe1e9f6),day),snow)
+  scene.fog.color.copy(grey);scene.background.copy(grey);face.horizon.value.copy(grey)
+  weather177.value.set(grey.r,grey.g,grey.b,1)
+  sky.color.lerp(new T.Color(0xc7d5ea),.28+.34*rain)
+  sky.groundColor.lerp(new T.Color(0xd5dff4),.69*snow)
+  sky.intensity*=1-.22*rain+.11*snow
+  sun.intensity*=1-.64*mist-.42*rain-.27*snow
+  water.material.uniforms.tint.value.lerp(grey,.14+.31*mist+.12*snow).multiplyScalar(1-.23*rain)
+ }else if(j===0){
+  const tint=[0x6098c4,0x4289c6,0x628cc1,0x7393b7][season]
+  face.top.value.lerp(new T.Color(tint),blend17(6,28,height)*.46)
+  if(season===3)sky.color.lerp(new T.Color(0xc2d6fa),day*.39)
+  if(season===2)sun.color.lerp(new T.Color(0xffdc9b),day*.30)
+  if(season===0)sky.groundColor.lerp(new T.Color(0xf3f3d5),day*.21)
+  const lake=new T.Color([0x67968b,0x517f79,0x708376,0x63798c][season])
+  water.material.uniforms.tint.value.lerp(lake,day*.54)
+ }
+}
+
+
+// The original planting calls own the tree identity. Instance order and
+// plant membership survive spatial batching, LOD and the reflection pass.
+const orchard18=[{kind:0,seed:.4}],foliageBatches18=[],pendant18=[],beds18=[]
+let treeKey18=0,avenue18
+function willowSprays18(tree){
+ // Interleave the draping sprays so reduced winter cover applies across
+ // the entire row, rather than preserving just the first few willows.
+ const a=tree.instanceMatrix.array
+ let state=23877
+ for(let i=tree.count-1;i>0;i--){
+  state=Math.imul(1664525,state)+1013904223>>>0
+  let j=Math.floor(state/4294967296*(i+1))
+  for(let k=0;k<16;k++){
+   const t=a[16*i+k];a[16*i+k]=a[16*j+k];a[16*j+k]=t
+  }
+ }
+ pendant18.push([tree,tree.count])
+}
+function fieldNoise18(x,z){
+ const v=sin(x*1.26937+z*7.75853)*43758.5453
+ return v-Math.floor(v)
+}
+function parentTree18(x,z,height,radius,style,yaw=0,y=0){
+ const seed=fieldNoise18(x,z),q=fieldNoise18(z,x)
+ const flowerDistrict=(x>930&&x<1016&&z>686&&z<799)||(x>847&&x<936&&z>738&&z<806)||
+   (x>750&&x<886&&z>578&&z<699)||(x>625&&x<838&&z>949&&z<1067)
+ // 0 evergreen, 1 mixed broadleaf, 2 plane, 3 ginkgo, 4 dawn redwood,
+ // 5 pink crabapple, 6 white blossom, 7 willow, 8 purple-leaved cultivar.
+ let kind=0
+ if(style===0||height<2.85)kind=0
+ else if(style===3||style===4||style===7||style===8)kind=style
+ else if(height<9.7&&((flowerDistrict&&q<.32)||(height<6.7&&q<.064)))kind=q>.173||q<.032?5:6
+ else if(style===2)kind=q<.81?2:0
+ else kind=q>.47?1:0
+ const o={x,z,height,radius,yaw,y,kind,seed,q,tips:null}
+ treeKey18=orchard18.push(o)-1
+}
+function localTree18(f,x,z,h,r,t,y){
+ const {position:p,rotation:a}=f.group,c=cos(a.y),s=-sin(a.y)
+ parentTree18(p.x+x*c-z*s,p.z+z*c+x*s,h,r,t,-a.y,y)
+}
+function twigSite18(x,y,z,a){
+ const tree=orchard18[treeKey18]
+ if(!tree?.kind)return
+ if(!tree.tips)tree.tips=[]
+ tree.tips.push(x,y,z,a)
+}
+function siteLocal18(f,[x,y,z],a){
+ const {position:p,rotation:b}=f.group,c=cos(b.y),s=-sin(b.y)
+ twigSite18(p.x+x*c-z*s,y,p.z+z*c+x*s,a-b.y)
+}
+// Keep all evergreen sprays, let the deciduous trees lose leaves at
+// different rates. Reordering once is cheaper than updating transforms
+// or rebuilding materials on every switch. Shadows use this same count.
+function bindFoliage18(mesh,ids,isFrond=false){
+ const full=mesh.count,order=new Uint8Array(full),bucket=[0,0,0,0,0]
+ let rand=448303
+ for(let i=0;i<full;i++){
+  const {kind:k,seed:t}=orchard18[ids[i]||0]
+  const h=(rand=Math.imul(1664525,rand)+1013904223>>>0)/4294967296
+  const late=k===1&&t>.83||k===3&&t>.91||k===2&&t>.971
+  const winter=late?(k===3?.28:.19):k===1?.023:k===2?.009:0
+  const autumn=k===3?.96:k===7?.71:k===4?.807:k===5||k===6?.54:.74+.18*t
+  const spring=k===5||k===6?.81:k===7?.88:k===2?.72:.79+.16*t
+  let level=!k?0:h<winter?1:h<min(autumn,spring)?2:h<max(autumn,spring)?3:4
+  order[i]=level;bucket[level]++
+ }
+ if(bucket[0]===full&&ids.every(k=>!k))return
+ const src=mesh.instanceMatrix.array,rgb=mesh.instanceColor.array
+ const matrix=src.slice(),color=rgb.slice()
+ const next=[0]
+ for(let i=0;i<4;i++)next.push(next[i]+bucket[i])
+ const idx=new Uint32Array(full)
+ for(let i=0;i<full;i++){
+  const j=next[order[i]]++
+  idx[j]=ids[i]||0
+  for(let k=0;k<16;k++)src[16*j+k]=matrix[16*i+k]
+  for(let k=0;k<3;k++)rgb[3*j+k]=color[3*i+k]
+ }
+ foliageBatches18.push({mesh,base:rgb.slice(),ids:idx,frond:isFrond,counts:[next[2]+Math.round(bucket[3]*.56),full,next[2]+Math.round(bucket[3]*.68),next[1]]})
+}
+
+
+ const furnishings17=[],lightTracks17=[]
  // Pale, continuously coursed limestone with the dark stem wall carried
  // under all the returns. The same joints follow the reveals and shoulders.
  function southernStone17(f,id='ashlar',pitch=.459,scale=1){
@@ -620,6 +758,7 @@ function fixture17(title,sitesX,sitesZ,yaw,interior=0){
   if(!bins[key])bins[key]=[]
   let m=new T.Matrix4().compose(new V(x,y,z),quat||new T.Quaternion().setFromEuler(new T.Euler(pitch*D,-a*D,roll*D,'YXZ')),new V(w,h,d))
   const instance=[m,new T.Color(color)]
+ if(k==='shoot'&&id==='leaves'||k==='fronds'&&id==='fan'||k==='needles'&&id==='green')instance.plant=treeKey18
   if(member!==null)instance.push(member)
   bins[key].push(instance)
  }
@@ -682,6 +821,8 @@ function fixture17(title,sitesX,sitesZ,yaw,interior=0){
    const mesh=new T.InstancedMesh(shapes[shapeKey],mats[matKey],list.length)
    if(list[0].length>2)mesh.userData.members=Uint16Array.from(list,r=>r[2])
    list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
+ if(list[0].plant!==undefined)bindFoliage18(mesh,Uint32Array.from(list,r=>r.plant))
+   if(title==='荷花池 · 菖蒲、水草和零星浮叶')beds18.push({mesh,key:shapeKey,base:mesh.instanceColor.array.slice(),n:list.length})
    mesh.castShadow=mesh.receiveShadow=!['g','l'].includes(matKey)
    mesh.computeBoundingBox();mesh.computeBoundingSphere();mesh.name=title+' '+k;soft.add(mesh)
   }
@@ -2732,6 +2873,7 @@ if(!batches.has(g))batches.set(g,new Map())
  const b=map.get(key)
  let m=new T.Matrix4().makeRotationFromEuler(new T.Euler(0,-A-a*D,tilt*D,'YXZ'))
  m.scale(new V(w,h,d));m.setPosition(xx,y,zz);b.m.push(m);b.c.push(new T.Color(c===lit||c===lamp?'white':c))
+ if(g===sprig15||g===frond16)(b.specimens18??=[]).push(treeKey18)
  if(g===boxGeo&&(mat===pane||mat===windows))addSash17(b,xx,zz,y,w,h,d)
 }
 const box=(...a)=>part(boxGeo,...a)
@@ -14661,6 +14803,7 @@ function tree(x,z,h=5+rnd()*6,c=pick(greens),full=true,planned=false){
  }
  const pine=rnd()<.085&&h>4
  const f=pine?.67:1,sz=r*f
+ if(!suppress8)parentTree18(...xy(x,z),h,sz,pine?0:1)
  const baseT=new T.Color(pine?'#42684c':c).lerp(new T.Color('#537238'),.25)
  const num=full?11:6
  for(let j=0;j<num;j++){
@@ -14670,6 +14813,7 @@ function tree(x,z,h=5+rnd()*6,c=pick(greens),full=true,planned=false){
  }
 
 
+ treeKey18=0
  suppress8=false
 }
 for(let i=0;i<26200;i++){
@@ -14983,6 +15127,7 @@ function avenueNursery17(x,z,yaw){
   put(id,(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5,r,l,r,c,'wood',0,0,0,rot)
  }
  function grow(u,v,h=10.469,r=2.091,y=.091,tint=null){
+ localTree18(tree,u,v,h,r,tint==='#753c46'||tint==='#8b4349'?8:h>7.18&&tint==null?3:h>5?1:0,y)
   let [x,z]=xy(u,v)
   shade(x,z,r*1.154,.417)
   let t=.128+(h-9)*.015+.034*ran(),phase=ran()*pi*2
@@ -15003,6 +15148,7 @@ function avenueNursery17(x,z,yaw){
     let t=a+j*(.461+ran()*.103),p=f(t,R*(.861+.109*ran()),h*(.422+.47*b+.064*ran()+pitch))
     const start=j?mid:end
     if(j)limb(start,p,.0111,color)
+ siteLocal18(tree,p,t)
     let sz=h*(.185+.112*ran())*(1-.27*b)
     let leaf=o.clone().multiplyScalar((.433+.548*b+.378*ran())*(j?1:1.059))
     const tilt=(j===0?23:53)+ran()*24,spin=t*180/pi-90+ran()*37-18
@@ -15012,6 +15158,7 @@ function avenueNursery17(x,z,yaw){
     }
    }
   }
+  treeKey18=0
  }
  function finish(){
   tree.finish(460)
@@ -15030,7 +15177,7 @@ function fineGlobe15(){return fineGlobe15.geom||(fineGlobe15.geom=new T.SphereGe
 // Display a compact first pass before the full-resolution material maps arrive.
 // Both passes write to the same texture, preserving its UV transform and colour space.
 const ready16=[], pendingMaps=[], missingMaps=new Map()
-const previewSource='./initial-7b225f165a9d.pack'
+const previewSource='./initial-8f88e2900d41.pack'
 let inflight=0
 const mapPreviews=fetch(previewSource).then(async resp=>{
  if(!resp.ok)throw Error('Preview unavailable')
@@ -15387,6 +15534,7 @@ function planeTree16(x,z,h=9){
  let [p,q]=xy(x,z)
  shade(p,q,h*.47,.36)
  h*=.94+grow16()*.122;let tint=pick(['#526b34','#698344','#506f3a','#607430','#456535']),y=h*.344
+ parentTree18(p,q,h,.305*h,2)
  part(branches,x,y*.58,z,h*.017,y*1.16,h*.017,'#665542')
  const pole=(x1,y1,z1,x2,y2,z2,w)=>{
   let u=x2-x1,v=y2-y1,t=z2-z1
@@ -15411,10 +15559,13 @@ function planeTree16(x,z,h=9){
     const c=new T.Color(tint).lerp(new T.Color('#687842'),.163+.13*cos(x+.374*z))
      .multiplyScalar(.631+.547*grow16()+k*.084)
     part(sprig15,u,height+size*.112,v,size,size*.932,size,c,a/D)
-    burst16(u,height+.11,v,size*.439,11,.763+k*.058)
+    const [tu18,tv18]=xy(u,v)
+    twigSite18(tu18,height,tv18,angle+A)
+ burst16(u,height+.11,v,size*.439,11,.763+k*.058)
    }
   }
  })
+ treeKey18=0
 }
 
 album17=load16('./assets/map-8c17103c3dee.webp');album17.wrapS=album17.wrapT=T.ClampToEdgeWrapping;album17.anisotropy=8
@@ -19988,8 +20139,8 @@ function southStorefront17([wx,wz],a){
    B(0,4.562+s*.635,.326,3.126,.034,.219,'#fff0d7','l')
    B(s*1.548,4.565,.327,.034,1.304,.21,'#fff0dd','l')
   }
-  B(0,4.507,.422,1.338,1.565,.199,'#812c2d')
-  B(0,4.507,.531,1.275,1.495,.04,'#fffaf0','l')
+  B(0,4.507,.422,1.504,1.504,.199,'#812c2d')
+  B(0,4.507,.531,1.45,1.45,.04,'#fffaf0','l')
   southSign17(street)
   southBeacon17(street)
   B(2.713,3.408,-.112,.532,.723,.073,'#fff6e8','l')
@@ -20006,38 +20157,15 @@ function southStorefront17([wx,wz],a){
   street.finish(2180)
 }
 
-// Fitted to the small light box in the supplied photo. Vector strokes stay
-// sharp up close without shipping any of the original photograph.
+// The 912 x 608 master includes a white surround. The square panel samples
+// the full height and the middle 608 px so the lettering and border stay intact.
 function southSign17(q){
- const cv=canvas(512,600),g=cv.getContext('2d')
- g.scale(2,2)
- g.fillStyle='#fffaf0';g.fillRect(0,0,256,300)
- const ink='#272326',red='#c90a25',white='#fffaf0'
- function path(d,fill=ink,line=0){
-  const p=new Path2D(d)
-  if(line){g.lineCap=g.lineJoin='round';g.lineWidth=line;g.strokeStyle=fill;g.stroke(p)}
-  else{g.fillStyle=fill;g.fill(p)}
- }
- path('M10 10H41L50 224H31Z M246 10H215L206 224H225Z',red)
- path('M54 135L45 113 50 90 54 105 54 77 73 46 68 44 85 38Q126 6 181 42L173 43Q203 56 202 110L211 98 207 130 190 162 170 198 148 210 102 206 80 189 67 156Z')
- path('M64 98Q48 88 55 127L73 152 76 140 80 165 95 190 123 204 163 191 177 166 179 138 189 149 199 117Q206 97 192 103L183 126 175 83 163 60 152 53 155 69 132 48 120 56Q87 65 88 87L81 76 73 119Z',white)
- path('M61 85Q69 54 98 48L78 51Q105 23 165 42L151 39Q184 47 192 79L175 60 184 99 161 51 136 40Q129 46 112 48L116 43Q74 53 61 85Z',white)
- path('M65 114L60 107 64 130 72 139ZM185 138L194 111 196 119Z')
- path('M75 93L88 89 111 93 117 98 90 95 80 99ZM137 97L145 90 168 89 177 96 155 94Z')
- path('M62 103L84 105Q107 99 120 106L135 106Q152 101 172 105L193 102M80 105Q80 124 100 124Q116 125 117 106M138 106Q139 124 156 124Q173 123 175 105',ink,5)
- path('M89 113L95 108 107 110 112 116 102 113 100 117 95 116 94 113ZM144 113L152 108 165 111 168 116 159 113 157 117 151 116 150 113Z')
- path('M117 115L111 135 120 142 132 141 141 136 138 124 137 133 131 135 120 133Z')
- path('M100 126L82 148 102 139 121 139Q96 143 85 168L80 150ZM137 138L157 137 170 150 160 147 169 160 162 174Q158 148 137 138Z')
- path('M99 151Q119 157 157 149L146 159 115 164Z')
- path('M110 155L146 154 143 157 117 158Z',white)
- path('M80 162Q88 183 111 188L109 174 117 168 136 166 144 175 141 187 156 181 168 163 173 175 156 199 141 206 135 219 119 219 118 209 99 201 84 186Z')
- path('M114 178L120 173 138 171 143 176 138 182 135 206 121 199Z',white)
- path('M115 210L66 195 61 206 73 231 118 220 89 267 102 266 125 226 137 279 149 268 134 220 182 231 191 213 186 197 134 211Z')
- path('M121 213H131L133 224 120 223Z',white)
- path('M68 189L84 195 64 179 54 188M183 175L175 192 204 183',ink,4)
- const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
- const o=new T.Mesh(new T.PlaneGeometry(1.273,1.492),new T.MeshBasicMaterial({map:tex,toneMapped:false}))
- o.position.set(0,4.507,.556);q.group.add(o)
+ const tex=load16('./assets/map-de467382d046.webp')
+ tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping
+ tex.offset.set(150/912,0);tex.repeat.set(608/912,1);tex.anisotropy=8
+ const badge=new T.Mesh(new T.PlaneGeometry(1.448,1.448),new T.MeshBasicMaterial({map:tex,toneMapped:false}))
+ badge.name='南食堂 · KFC 门头灯箱'
+ badge.position.set(0,4.507,.556);q.group.add(badge)
 }
 function southDining17(x,z,a){
  const q=fixture17('南食堂 · 暖色橱窗',x,z,a,.987)
@@ -20231,7 +20359,8 @@ function southBeacon17(q){
   s.fragmentShader='varying vec2 pLite;uniform float evening;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
     vec2 k=pLite-.5;
     float h=exp(-14.*dot(k,k));
-    diffuseColor.a*=evening*(h*.136+h*h*.158);
+    float lens=1.-.72*(1.-smoothstep(.073,.133,abs(k.x)))*(1.-smoothstep(.159,.224,abs(k.y)));
+    diffuseColor.a*=evening*(h*.137+h*h*.14)*lens;
     #include <opaque_fragment>`)
  }
  for(let [x,y,z,w,h] of [[0,4.521,.574,7.47,3.898],[.15,2.492,.215,4.227,5.618],[2.791,3.383,.207,2.067,1.691]]){
@@ -21793,12 +21922,18 @@ function portal178(){
 const westPortal178=portal178()
 // The western court is measured along the two splayed wings. t grows out
 // of the central block. v points towards the main lawn, across both aisles.
+// The narrow strip seen to the right of photo 1 ends at the cross aisle.
+// Its near corner meets the flush stone seam beside the lead scooter.
+// Share this footprint between the kerb, turf, shadows, map and walk level.
+const westVergeLamp=[5.828,1.662]
+const westTreeVerge=[[4.633,6.973],[4.583,6.887],[4.35,5.762],[4.371,2.833],[4.506,2.278],[4.719,2.009],[4.946,1.729],[5.533,1.413],[5.897,1.297],[6.025,1.364],[6.074,1.515],[6.025,4.467],[5.975,6.449],[5.941,6.526],[5.831,6.582],[4.777,7.008]]
 const westLawns17=[
  // The first two parking ranks and the lane share the same asphalt.
  // Lawn 2 starts behind the service cover, with its open side at the condensers.
  [[5.673,-2.898],[5.694,-3.279],[5.936,-3.812],[6.39,-4.335],[7.181,-4.738],[8.234,-5.232],[16.081,-5.232],[16.081,7.968],[15.834,8.271],[14.543,8.28],[11.362,7.969],[11.093,7.902],[11.034,7.833],[11.034,7.044],[10.573,6.925],[10.573,5.456],[10.297,5.254],[9.975,5.211],[9.975,-2.633],[9.891,-2.801],[9.694,-2.898]],
  [[22.739,.253],[26.414,.253],[26.414,-4.916],[35.008,-4.916],[35.008,4.977],[22.739,4.977]],
- [[43.477,-5.263],[48.617,-5.263],[48.617,5.126],[44.793,5.126],[44.327,5.028],[43.882,4.824],[43.576,4.473],[43.477,3.919]]
+ [[43.477,-5.263],[48.617,-5.263],[48.617,5.126],[44.793,5.126],[44.327,5.028],[43.882,4.824],[43.576,4.473],[43.477,3.919]],
+ westTreeVerge
 ]
 function insideWestTurf17(t,v,P){
  let ok=false
@@ -21871,7 +22006,7 @@ function westCourt17(paths){
   slab(53.578,3.618*s,4.617,5.021,.054,'#c0bdb7')
  }
  path('Fingers',[40.666,-17.58],[40.666,0],[40.666,17.58])
- path('Inner',[4.277,8.441],[4.875,7.532],[4.908,6.91],[4.871,6.426],[4.613,5.928],[4.431,5.458],[4.127,5.211],[3.803,3.866],[3.956,2.872],[3.985,-8.607])
+ path('Inner',[4.277,8.441],[4.237,7.621],[4.196,7.179],[4.19,6.756],[4.178,6.414],[4.048,6.08],[3.876,5.792],[3.833,5.211],[3.802,3.866],[3.865,2.872],[3.985,-8.607])
  path('Tar',[3.985,-1.07],[6.716,-.861],[8.732,-.871],[9.137,-.827],[9.11,.214],[8.321,.431],[6.822,.341],[5.988,-.302],[4.067,-.252])
  path('Cut',[19.467,-7.617],[19.467,7.617])
  path('Loop',[49.841,-7.729],[49.841,7.729])
@@ -21909,12 +22044,9 @@ function westCourt17(paths){
    paint(17.99,s>0?5.031:-3.916,17.99,s*.083,s>0?.069:.051)
   paint(35.229,s*6.398,38.77,s*6.398)
  }
- // Flush, faded parking stripes at the two open ends of the rank.
- paint(5.997,1.282,9.903,1.282,.056)
- paint(5.997,1.282,5.997,1.851,.061)
- paint(5.997,3.628,5.997,5.077,.054)
- paint(5.997,6.219,5.997,6.737,.052)
- paint(5.997,6.737,6.786,6.737,.066)
+ // The row backs onto stone, with white paint only at the aisle end.
+ paint(6.198,1.282,9.903,1.282,.056)
+ for(let j=0;j<4;j++)R() // preserve the seed of the remaining paving
  paint(7.939,8.822,9.953,8.936,.061)
  paint(7.939,8.822,7.928,9.14,.061)
  paint(20.722,6.726,20.722,.747)
@@ -21936,7 +22068,7 @@ function westCourt17(paths){
   seam(...p(i),...p(i+1))
  }
  seam(43.953,-5.614,48.57,-5.614)
- seam(5.536,9.076,6.061,6.504)
+ seam(5.536,9.076,5.934,6.578)
  for(let [t,v] of [[41.168,5.317],[26.147,8.164],[3.135,-5.942],[19.13,3.549]])manhole17(-t,v,.067)
  westDetails17(kit)
  westCorner17(kit)
@@ -23260,7 +23392,7 @@ function westTar17(mesh){
     outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(.931,.968,1.)*(1.-.937*duskW17),.164);
     outgoingLight=mix(outgoingLight,reflected17,reflectanceW);
     outgoingLight*=1.-.691*bleed17.g-.619*bleed17.b;
-    vec2 aW=westGround-vec2(5.481,.664),bW=westGround-vec2(14.497,1.785),cW=westGround-vec2(32.742,4.591);
+    vec2 aW=westGround-vec2(${westVergeLamp.join(',')}),bW=westGround-vec2(14.497,1.785),cW=westGround-vec2(32.742,4.591);
     vec2 dW=westGround-vec2(45.289,.812),eW=westGround-vec2(47.928,4.355),fW=westGround-vec2(45.192,-3.015);
     float bulbW=min(min(dot(aW,aW),dot(bW,bW)),min(min(dot(cW,cW),dot(dW,dW)),min(dot(eW,eW),dot(fW,fW))));
     float cornerD=min(length(westGround-vec2(6.676,9.464)),length(westGround-vec2(2.195,3.108)));
@@ -23690,7 +23822,9 @@ function westVerge178(q){
   [6.287,-4.281,12.273,-4.772,.481,121],[6.02,-3.01,10.242,-3.092,.12,43],
   [23.16,.442,26.6,.49,.324,68],[26.591,-4.716,26.59,.31,.26,49],
   [5.422,9.286,6.907,9.311,.176,21],[1.29,.35,2.827,6.542,.417,92],
-  [7.155,9.751,9.876,9.668,.366,57],[1.294,4.663,2.549,5.209,.445,56]
+  [7.155,9.751,9.876,9.668,.366,57],[1.294,4.663,2.549,5.209,.445,56],
+  [5.901,2.031,5.86,6.267,.114,73],[4.569,2.614,4.646,5.354,.264,49],
+  [5.612,6.286,4.739,6.728,.178,31],[4.751,2.184,5.746,3.69,.636,74]
  ]){
   for(let j=0;j<count;j++){
    const a=R()
@@ -23712,18 +23846,18 @@ function westPlants17({q,B,C,L,O,block,poly,slab,loc,R}){
  const turf=new T.MeshLambertMaterial({color:'#738c46'})
  turf.customProgramCacheKey=()=> 'westCourtLawn3'
  turf.onBeforeCompile=s=>{
-  s.uniforms.mowWest={value:turfFibres17}
+  s.uniforms.foliar18=climate18.seasonMix;s.uniforms.mowWest={value:turfFibres17}
   s.uniforms.toneWest={value:patinaMap}
   s.uniforms.bulbsWest=finishNight
-  s.fragmentShader='uniform float bulbsWest;uniform sampler2D mowWest,toneWest;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.fragmentShader='uniform vec4 foliar18;uniform float bulbsWest;uniform sampler2D mowWest,toneWest;\n'+s.fragmentShader.replace('#include <map_fragment>',`
     vec2 uvWest=vUv;
     vec3 mossWest=texture2D(mowWest,uvWest*.967).rgb;
     float toneS=texture2D(toneWest,uvWest*.17).r-.5;
     float mowW=texture2D(mowWest,uvWest*.193+7.122).g;
-    diffuseColor.rgb*=vec3(.93,1.,.86)*(.92+1.25*(mossWest.g-.52)+.68*(mowW-.5)+1.76*toneS);
+    diffuseColor.rgb*=vec3(.93,1.,.86)*(.92+1.25*(mossWest.g-.52)+.68*(mowW-.5)+1.76*toneS); diffuseColor.rgb*=vec3(1.)+foliar18.x*vec3(.14,.142,-.08)+foliar18.z*vec3(.113,-.028,-.043)+foliar18.w*vec3(.177,-.083,-.119);
   `).replace('#include <opaque_fragment>',`
     vec2 point=vec2(-vUv.x,vUv.y-151.);
-    vec2 aW=point-vec2(5.481,.664),bW=point-vec2(14.497,1.785),cW=point-vec2(32.742,4.591);
+    vec2 aW=point-vec2(${westVergeLamp.join(',')}),bW=point-vec2(14.497,1.785),cW=point-vec2(32.742,4.591);
     vec2 dW=point-vec2(45.289,.812),eW=point-vec2(47.928,4.355),fW=point-vec2(45.192,-3.015);
     float radiusW=min(min(dot(aW,aW),dot(bW,bW)),min(min(dot(cW,cW),dot(dW,dW)),min(dot(eW,eW),dot(fW,fW))));
     float poleW=min(length(point-vec2(6.676,9.464)),length(point-vec2(2.195,3.108)));
@@ -23749,6 +23883,11 @@ function westPlants17({q,B,C,L,O,block,poly,slab,loc,R}){
     float wear177=clamp(max(max(service177*.68,approach177*1.15),gravel177)*.677+.706*dirtW,0.,1.);
     vec3 dust177=vec3(.135,.096,.061)*(.692+.641*mossWest.r+.731*noise177+.365*toneS);
     vec3 green177=diffuseColor.rgb;
+    // Water at the bend has worn a broad uneven patch down to coarse earth.
+    float toe20=(1.-smoothstep(.51,1.08,abs(point.x-5.222)))*smoothstep(4.04,6.031,point.y)*(1.-smoothstep(6.91,7.6,point.y));
+    float stria20=texture2D(toneWest,uvWest*vec2(1.4,.786)).g-.5;
+    wear177=max(wear177,toe20*smoothstep(-.35,.143,fleck177+stria20+.157));
+    dust177=mix(dust177,vec3(.174,.143,.104)*clamp(.97+1.41*stria20+1.1*noise177+1.071*(mossWest.r-.5),.31,1.64),toe20);
     diffuseColor.rgb=mix(green177,dust177,wear177);
     outgoingLight*=mix(vec3(1.),diffuseColor.rgb/max(green177,vec3(.021)),.912);
 
@@ -23864,11 +24003,24 @@ function westPlants17({q,B,C,L,O,block,poly,slab,loc,R}){
    q.put('leafWet',-t,h+R()*.004,b,size,size*(.578+R()*.61),size*(.408+.365*R()),dryColours[(R()*7)|0],'dryLeaf',360*R())
   }
  }
- for(let [t,v,H] of [[5.481,.664,3.684],[14.497,1.785,3.854],[32.742,4.591,3.765],[45.289,.812,3.264],[47.928,4.355,3.183],[45.192,-3.015,3.277]]){
-  if(t===5.481){
-   B(t,.081,v,.254,.034,.254,'#888881','s')
-   C(t,.146,v,.089,.109,'#8c918c','s')
-   for(const a of [-.093,.093])for(const b of [-.093,.093])C(t+a,.107,v+b,.012,.023,'#44413a','s')
+ // Windrows pick out both sides of the return without burying the footpath.
+ for(let i=0;i<118;i++){
+  const edge=i<58,road=i<34,dist=(road?1:-1)*(.084+.39*R()**2)
+  const t=edge?5.994+dist:4.495+1.344*R(),v=edge?6.44-R()*4.837:2.31+R()*4.44
+  if(!road&&!insideWestTurf17(t,v,westTreeVerge)||hypot(t-5.295,v-4.844)<.432)continue
+  const size=.034+.071*R()
+  q.put('leafWet',-t,road?.074:.16+R()*.006,v,size,.63*size,.67*size,dryColours[(R()*7)|0],'dryLeaf',360*R())
+ }
+ // A low silver cover sits just inside the kerb beyond the tree.
+ O(5.82,.167,4.048,.119,.088,.107,'#b3b3b2','s')
+ C(5.82,.162,4.048,.116,.021,'#45413c','s')
+ q.put('blob',-5.82,.161,4.048,.41,1,.396,'#ffffff','ambient')
+ for(let [t,v,H] of [[...westVergeLamp,3.684],[14.497,1.785,3.854],[32.742,4.591,3.765],[45.289,.812,3.264],[47.928,4.355,3.183],[45.192,-3.015,3.277]]){
+  if(t===westVergeLamp[0]){
+   B(t,.157,v,.254,.034,.254,'#888881','s')
+   C(t,.222,v,.089,.109,'#8c918c','s')
+   for(const a of [-.093,.093])for(const b of [-.093,.093])C(t+a,.183,v+b,.012,.023,'#44413a','s')
+   q.put('blob',-t,.159,v,.638,1,.675,'#ffffff','ambient')
   }
   C(t,H*.5,v,.052,H,'#acafa7','s')
   C(t,.417,v,.083,.576,'#939b99','s')
@@ -24305,8 +24457,8 @@ function westBikes17({loc}){
  bike(13.691,10.336,0,3,false)
  bike(15.343,10.318,1,96,true,1)
  bike(18.482,10.377,2,92,true,-1)
- bike(6.771,6.351,-15,90,true,9)
- bike(6.865,5.479,9,91,true,-1)
+ bike(6.819,6.333,-19,90,true,9)
+ bike(6.957,5.479,9,91,true,-1)
  bike(7.348,4.571,10,0,false)
  bike(7.504,3.761,16,5,false)
  bike(8.536,6.731,-9,93,true,1)
@@ -24343,8 +24495,8 @@ function westBikes17({loc}){
  bike(13.717,9.972,-1,93,true,1)
  bike(15.32,9.924,1,1,false)
  bike(18.005,9.967,181,3,false)
- // One scooter backed up to the corner. Keep the feeding strip and the turn free.
- bike(3.54,6.838,58,123,true,9)
+ // The last scooter parks at the open end, clear of the narrow side-door footpath.
+ bike(7.349,1.07,-4,123,true,9)
  const [x,z]=loc(0,0)
  bikeLot17('二叉西院 · 两翼停车区',x,z,A/D,slots)
 }
@@ -27188,11 +27340,11 @@ function frontSquare17(){
     const mat=sw.mats[id]=new T.MeshLambertMaterial()
     mat.customProgramCacheKey=()=>'walk-soil-17-'+id
     mat.onBeforeCompile=p=>{
-     p.uniforms.tile17={value:stoneTile};p.uniforms.cloud17={value:patinaMap}
+     p.uniforms.foliar18=climate18.seasonMix;p.uniforms.tile17={value:stoneTile};p.uniforms.cloud17={value:patinaMap}
      p.uniforms.grain17={value:stoneMap16}
      p.vertexShader='varying vec4 soilUV;\n'+p.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
      soilUV=vec4((instanceMatrix*vec4(position,1.)).xz,position.xz);`)
-     p.fragmentShader='varying vec4 soilUV;uniform sampler2D tile17,cloud17,grain17;\n'+p.fragmentShader.replace('#include <map_fragment>',`
+     p.fragmentShader='uniform vec4 foliar18;varying vec4 soilUV;uniform sampler2D tile17,cloud17,grain17;\n'+p.fragmentShader.replace('#include <map_fragment>',`
      #include <map_fragment>
      vec2 p17=soilUV.xy;
      float cloud=texture2D(cloud17,p17*.317).r;
@@ -27207,7 +27359,7 @@ function frontSquare17(){
      float tufts=clamp(cloud+.34*moss+.59*flecks+.84*bits-.288-r*.308,0.,1.);
      vec3 tint=mix(vec3(.223,.167,.089),diffuseColor.rgb,tufts);
      diffuseColor.rgb=tint*(.274+.543*cloud+.488*flecks+.787*bits+.294*moss);
-     diffuseColor.rgb*=1.-r*.126;
+     diffuseColor.rgb*=1.-r*.126;diffuseColor.rgb*=vec3(1.)+foliar18.x*vec3(.12,.094,-.057)+foliar18.z*vec3(.143,-.037,-.04)+foliar18.w*vec3(.53,-.163,-.193);
      `:`
      float f=smoothstep(.059,.738,length(soilUV.zw)+.233*moss+.21*cloud);
      diffuseColor.rgb=mix(vec3(.086,.062,.033),vec3(.164,.174,.067),f)*(.686+flecks*.616+bits*.823);
@@ -27218,7 +27370,8 @@ function frontSquare17(){
 
 
   const greens=['#879a54','#768c4b','#74864b','#809953','#869757','#819946']
-  const crossing=[-9.985,-24.891,-42.912,-60.933,-78.954,-96.975,-114.996,-133.017,-152.126,-166.179]
+  avenue18=[X,Z,A]
+ const crossing=[-9.985,-24.891,-42.912,-60.933,-78.954,-96.975,-114.996,-133.017,-152.126,-166.179]
   const chalk='#b3b09d',lampBody='#9da5a2'
   pinkStone17([[-12.286,-10.596],[-12.286,-155.485],[-8.548,-164.159],[8.548,-164.159],[12.24,-155.485],[12.24,-10.596]],.074,.012,1)
   // The upper deck ends just short of the square to clear the circular
@@ -29178,6 +29331,7 @@ function planeGrove17(X,Z,a,title="法学楼以西 · 草坪、林带与法桐",
   put(stem?'stem':'limb',(x+v)/2,(y+h)/2,(z+w)/2,width,l+.007,width,bark,'bark',0,0,0,a)
  }
  function plant(u,v,h,r,base=.013,tint=null,trunk=1){
+ localTree18(f,u,v,h,r,courtyard||/香樟/.test(title)&&tint?0:2,base)
   const col=new T.Color(tint||shades[Math.floor(R()*shades.length)])
   const brown=courtyard?(R()>.5?'#61554b':'#625144'):R()>.61?'#b9a682':'#b5a58b'
   shade(...xy(u,v),r*1.253,.405)
@@ -29203,6 +29357,7 @@ function planeGrove17(X,Z,a,title="法学楼以西 · 草坪、林带与法桐",
     let t=a+m*.477+.23*(R()-.5),ex=k*r*(.922+.27*R())
     const edge=P(t,ex,z+h*(.044+.087*R()-.041*abs(m)))
     limb(m?mid:end,edge,.031*h/11,brown)
+ siteLocal18(f,edge,t)
     const sz=(courtyard?.459+.151*R():1)*(r*.389+h*.163)*(.859+.344*R())*(1-.091*b)
     for(let n=0;n<4;n++){
      let L=n?((courtyard?.242:.159)+.106*R())*sz:-.107*sz,az=t+(n-1.683)*.85
@@ -29212,6 +29367,7 @@ function planeGrove17(X,Z,a,title="法学楼以西 · 草坪、林带与法桐",
     }
    }
   }
+  treeKey18=0
  }
  function finish(limit=680){
   f.finish(limit)
@@ -30193,6 +30349,7 @@ function redwoods17(x,z,a,title){
  const R=()=>((m=Math.imul(m,1664525)+1013904223>>>0)/4294967296)
  const colors=['#6e8a4c','#4e783e','#668752','#608346','#4e8054','#476d3b','#5a7f49']
  function plant(x,z,H,r,y=0,start=2.262){
+ localTree18(f,x,z,H,r,/常绿|深色树冠/.test(title)?0:4,y)
   const color=new T.Color(colors[Math.floor(R()*colors.length)])
   const bark=['#694c35','#77593f','#5a472f'][Math.floor(R()*3)]
   const t=(.135+R()*.064)*Math.pow(H/12,.784)
@@ -30226,7 +30383,8 @@ function redwoods17(x,z,a,title){
    const c=cos(a),s=sin(a)
    if(k>.227||j<0)limb([cx,cy,cz],[cx+c*L*.847,cy+dy*.589,cz+s*L*.847],t*(.128+.084*R())*k)
    if(j<0&&R()<.563)continue
-   const sprays=(H<8.6&&R()<.628||R()<.194)?1:2
+   if(k>.227)siteLocal18(f,[cx+c*L*.847,cy+dy*.589,cz+s*L*.847],a)
+ const sprays=(H<8.6&&R()<.628||R()<.194)?1:2
    for(let i=0;i<sprays;i++){
     const az=a+(i?.394*R():-.382*R()),bend=i?1.219:0
     const length=L*(i?.878:1.176),height=dy*(i?1.261:.744)
@@ -30238,6 +30396,7 @@ function redwoods17(x,z,a,title){
     put('needles',cx+.042*c,cy-.073,cz+.042*s,w,hypot(length,height),w,hue,'green',0,0,0,spin)
    }
   }
+  treeKey18=0
  }
  function finish(lim=639){
   f.finish(lim)
@@ -35330,6 +35489,7 @@ function margins17(){
   willowAt(X,Z,H,angle)
  }
  function willowAt(X,Z,H,angle){
+ parentTree18(X,Z,H,H*.364,7,angle*D)
   const h=H*.318
   const partSet=fixture17('柳岸',X,Z,angle)
   const {C,O,rail}=partSet
@@ -35356,6 +35516,7 @@ function margins17(){
    }
   }
   partSet.finish(240)
+ treeKey18=0
  }
  finishDetail(()=>{
   for(let p of [[17,.348,8.28],[21,.643,9.878],[23,.367,8.241],[27,.628,9.426],[31,.585,7.81],[36,.87,8.142],[43,.115,8.553],[46,.169,8.795],[59,.274,8.737],[65,.916,8.041],[69,.133,8.332],[81,.615,9.127],[112,.59,8.79],[115,.094,7.967],[122,.419,4.699]])treeAt(...p)
@@ -35374,6 +35535,7 @@ function margins17(){
  list.splice(dayN).forEach((mat,i)=>t.setMatrixAt(i,mat))
  t.computeBoundingSphere();t.receiveShadow=true
  world.add(t);furnishings17.push([t,771,1059,412])
+ willowSprays18(t)
  // Split draw ranges so the southern willows are not culled by distance
  // from the library. No visible trunk is left outside the occlusion map.
  finishDetail(()=>{
@@ -35383,12 +35545,14 @@ function margins17(){
  list.splice(dayN).forEach((mat,i)=>trees10.setMatrixAt(i,mat))
  trees10.computeBoundingSphere();trees10.receiveShadow=true
  world.add(trees10);furnishings17.push([trees10,896,776,465])
+ willowSprays18(trees10)
 
  const trees=new T.InstancedMesh(foliage,m,list.length)
  list.forEach((t,k)=>trees.setMatrixAt(k,t))
  trees.computeBoundingSphere()
  trees.receiveShadow=true
  world.add(trees);furnishings17.push([trees,995,525,309])
+ willowSprays18(trees)
 }
 margins17()
 
@@ -35488,6 +35652,7 @@ for(let map of batches.values())for(let b of map.values()){
  }
  let obj=new T.InstancedMesh(g17,b.mat,b.m.length)
  b.m.forEach((mat,i)=>{obj.setMatrixAt(i,mat);obj.setColorAt(i,b.c[i])})
+ if(b.specimens18)bindFoliage18(obj,b.specimens18,b.g===frond16)
  obj.castShadow=obj.receiveShadow=true;world.add(obj)
  if(b.mat===fern16){obj.customDepthMaterial=fernDepth16;obj.frustumCulled=true}else if(b.mat===foliage15){obj.customDepthMaterial=leafDepth15;obj.frustumCulled=false}else obj.frustumCulled=true;obj.computeBoundingBox();sceneryCells.push(obj)
 }
@@ -36147,7 +36312,7 @@ const turfFibres17=(()=>{
 })()
 
 
-land.material.onBeforeCompile=s=>{s.uniforms.turfFibres17={value:turfFibres17};s.uniforms.lawn15={value:patinaMap};s.uniforms.pavers16={value:pavers16};s.fragmentShader="uniform sampler2D lawn15,pavers16,turfFibres17;\n"+s.fragmentShader;
+land.material.onBeforeCompile=s=>{s.uniforms.foliar18=climate18.seasonMix;s.uniforms.turfFibres17={value:turfFibres17};s.uniforms.lawn15={value:patinaMap};s.uniforms.pavers16={value:pavers16};s.fragmentShader="uniform vec4 foliar18;uniform sampler2D lawn15,pavers16,turfFibres17;\n"+s.fragmentShader;
  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
  #include <map_fragment>
  vec2 p=vMapUv*1450.;
@@ -36222,6 +36387,15 @@ diffuseColor.rgb*=mix(vec3(.88,.921,.985)*clamp(1.+1.63*(f16-.581),.36,1.49),vec
   diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.226,1.057,.744),vec3(1.867,1.186,.519),mowTint17),moon17);
   diffuseColor.rgb*=mix(vec3(1.),fresh17,lawn*(1.-smoothstep(15.,57.,length(vViewPosition))));
   diffuseColor.rgb*=1.+fade*(mix(.123*(grassC.b-.5)+.135*(grassF.b-.5),.26*(grassF.b-.5),lawn)-line*pavement*.21);
+  float straw18=clamp(.39+.79*(grassC.r-.4)+.577*(grassF.g-.41)+.557*(g-.42)+.25*(blade-.412),0.,1.);
+  vec3 green18=diffuseColor.rgb;
+  vec3 spring18=green18*vec3(1.183,1.118,.956)+vec3(.0046,.009,.001);
+  vec3 autumn18=green18*mix(vec3(1.067,.979,.982),vec3(1.46,.954,.933),straw18);
+  float base18=dot(green18,vec3(.32,.605,.075));
+  vec3 winter18=mix(green18*vec3(1.348,.753,.829),vec3(1.54,1.143,.524)*base18,clamp(.282+straw18*.918,.14,1.));
+  diffuseColor.rgb=mix(green18,spring18*foliar18.x+green18*foliar18.y+autumn18*foliar18.z+winter18*foliar18.w,lawn);
+
+
 
  }
 
@@ -36784,7 +36958,7 @@ world.traverse(o=>{
 })
 
 // A self-contained 24-hour dial. No wall clock, animation tick or device location.
-const weather177={value:new T.Vector4(0,0,0,new URLSearchParams(location.search).get('sky')==='overcast'?1:0)}
+const weather177={value:new T.Vector4(0,0,0,climate18.sky>0?1:0)}
 // A single batch of small, depth-tested lamp glows, positioned at the
 // actual posts. Retain a weak halo on a cloudy late afternoon.
 {
@@ -36817,7 +36991,368 @@ const weather177={value:new T.Vector4(0,0,0,new URLSearchParams(location.search)
  soft.name='西院 · 灯下散射';glows.add(soft)
 }
 
-const sunPresets17=[14*60+10,17*60+25,21*60]
+// Local overlays share the same world transform and planar reflection as
+// the permanent architecture. Generate each botanical layer only once.
+const gardens18=new Map()
+function seasonalGarden18(season){
+ const want=season===0?['wood','peonies','crabapples']:
+   season===1?['wood','lotus']:season===2?['litter']:['winter','litter']
+ for(const [id,group] of gardens18)group.visible=want.includes(id)
+ for(const id of want)if(!gardens18.has(id)){
+  const group=new T.Group()
+  group.name='江湾四时 · '+id
+  world.add(group);gardens18.set(id,group)
+  const seed18=k=>()=>((k=Math.imul(1664525,k)+1013904223>>>0)/4294967296)
+  if(id==='winter')bareBranches18(group,seed18(4182))
+  if(id==='litter')fallenFans18(group,seed18(9077))
+  if(id==='wood'||id==='peonies')gardenBeds18(group,id,seed18(4127))
+  if(id==='crabapples')springSprays18(group,seed18(6977))
+  if(id==='lotus')summerPond18(group,seed18(7272))
+ }
+ const litter=gardens18.get('litter')
+ if(litter&&litter.visible)litter.traverse(o=>{
+  if(o.isInstancedMesh)o.count=Math.floor(o.instanceMatrix.count*(season===2?1:.24))
+ })
+}
+const petalMat18=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
+const barkMat18=new T.MeshLambertMaterial({side:T.DoubleSide})
+function petals18(){
+ let pos=[],face=[],tones=[]
+ const vert=(x,y,z,l,t=1,b=1)=>{pos.push(x,y,z);tones.push(l,l*t,l*b);return pos.length/3-1}
+ function done(){
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+  g.setIndex(face);g.computeVertexNormals();return g
+ }
+ return {vert,face,done}
+}
+function plantBatch18(root,shape,mat,name,shadow=true,range=140){
+ // Keep only the nearby patches in the draw list, even on a long avenue.
+ const bins=new Map(),spin=new T.Object3D(),colour=new T.Color()
+ function add(x,y,z,sx,sy,sz,col,a=0,q=0,t=0){
+  const m=Math.floor(x/86),n=Math.floor(z/86),key=m+n*32
+  let b=bins.get(key)
+  if(!b)bins.set(key,b={m,n,matrices:[],colours:[]})
+  spin.position.set(x,y,z);spin.scale.set(sx,sy,sz)
+  if(a?.isQuaternion)spin.quaternion.copy(a)
+  else spin.rotation.set(q,-a,t,'YXZ')
+  spin.updateMatrix()
+  b.matrices.push(...spin.matrix.elements)
+  colour.set(col);b.colours.push(colour.r,colour.g,colour.b)
+ }
+ function finish(){
+  for(const {m,n,matrices,colours} of bins.values()){
+   const obj=new T.InstancedMesh(shape,mat,colours.length/3)
+   obj.instanceMatrix.array.set(matrices)
+   obj.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colours),3)
+   obj.name=name;obj.castShadow=shadow;obj.receiveShadow=true
+   obj.computeBoundingSphere();root.add(obj)
+   furnishings17.push([obj,(m+.5)*86,(n+.5)*86,range+62])
+  }
+  bins.clear()
+ }
+ return {add,finish}
+}
+function branchesMask18(R){
+ const c=canvas(512),g=c.getContext('2d')
+ g.lineCap='round';g.lineJoin='round'
+ function twig(x,y,t,l,w,n){
+  const a=t+(R()-.5)*.312,u=x+sin(a)*l,v=y-cos(a)*l
+  const value=Math.round(214+R()*38)
+  g.strokeStyle='rgb('+value+','+(value-9)+','+(value-19)+')'
+  g.lineWidth=w;g.beginPath();g.moveTo(x,y)
+  g.quadraticCurveTo(x+sin(t-.041)*l*.44,y-cos(t-.031)*l*.44,u,v);g.stroke()
+  if(!n)return
+  twig(u,v,t+(R()-.48)*.382,l*(.573+.238*R()),max(.731,w*.686),n-1)
+  for(const k of [-1,1]){
+   const s=.418+.5*R()
+   if(n===1&&R()<.25)continue
+   twig(x+(u-x)*s,y+(v-y)*s,a+k*(.388+.502*R()),l*(.449+.312*R()),max(.633,w*.489),n-1)
+  }
+ }
+ twig(256,512,.021,165,6.17,4)
+ twig(255,503,-.556,137,3.62,3);twig(256,490,.482,124,3.79,3)
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex
+}
+function bareBranches18(root,R){
+ const mat=new T.MeshLambertMaterial({map:branchesMask18(R),side:T.DoubleSide,alphaTest:.314})
+ const shape=new T.PlaneGeometry(1,1).translate(0,.5,0)
+ const branch=plantBatch18(root,shape,mat,'冬梢',false,322)
+ const forks=plantBatch18(root,new T.CylinderGeometry(.34,1,1,5,1,true),barkMat18,'落叶乔木 · 分枝',true,472)
+ const up=new V(0,1,0),q=new T.Quaternion(),v=new V()
+ function rod(x,y,z,X,Y,Z,w,col){
+  v.set(X-x,Y-y,Z-z)
+  const len=v.length()
+  forks.add((x+X)*.5,(y+Y)*.5,(z+Z)*.5,w,len,w,col,q.setFromUnitVectors(up,v.normalize()))
+ }
+ function spray(x,y,z,a,l,colour){
+  for(let k=0;k<2;k++)branch.add(x,y-.007,z,l*(.74+.33*R()),l,1,colour,a+pi*.5+k*1.27,.129+.784*R(),.38*(R()-.5))
+ }
+ for(const t of orchard18){
+  const {kind,height:h,radius:r,x,z,tips}=t
+  if(!kind)continue
+  const tint=kind===4?0x936e54:kind===3?0x8e7962:0x8b7667
+  if(tips){
+   for(let i=0;i<tips.length;i+=4){
+    if(kind===3&&i%8||kind===4&&i%12)continue
+    const l=h*(.118+R()*.127)*(kind===4?.602:1)
+    spray(tips[i],tips[i+1],tips[i+2],tips[i+3],l,tint)
+   }
+  }else if(kind===7){
+   // Narrow pendulous twig sprays, left on the overhanging willows.
+   for(let j=0;j<11;j++){
+    const a=j*2.399,r1=.256*h
+    const u=x+cos(a)*r1,b=z+sin(a)*r1,H=(.579+.26*R())*h
+    rod(x,h*.416,z,u,H,b,h*.0063,tint)
+    spray(u,H,b,a,.228*h,tint)
+    for(let k=-2;k<=2;k++)
+     branch.add(u-.024*k,H-.039,b+.103*k,.471+.528*R(),h*(.18+.264*R()),1,0x725939,a+k*.671,pi-.052-k*.093,.17*R())
+   }
+  }else{
+   for(let i=0;i<7;i++){
+    const a=x*2.11+i*2.393,z1=(.46+R()*.26)*r
+    const u=x+cos(a)*z1,b=z+sin(a)*z1,H=(.548+.301*R())*h
+    rod(x,h*(.358+.15*R()),z,u,H,b,h*(.0082+.0021*R()),tint)
+    for(let j=-1;j<=1;j++){
+     const X=u+cos(a+j*.79)*.349*r,Z=b+sin(a+j*.79)*.349*r,Y=H+h*(.031+.124*R())
+     rod(u,H,b,X,Y,Z,h*.0032,tint);spray(X,Y,Z,a+j*.7,.224*h,tint)
+    }
+   }
+  }
+ }
+ branch.finish();forks.finish()
+}
+
+
+function fallenFans18(root,R){
+ if(!avenue18)return
+ const [X,Z,A]=avenue18,c=cos(A),s=sin(A)
+ const {vert:v,face:f,done}=petals18()
+ const p=v(0,.025,0,.42),m=v(-.405,.06,-.019,.75),n=v(-.406,.058,.019,.82)
+ f.push(p,m,n)
+ for(let j=0;j<=10;j++){
+  const a=(j-5)*.236,r=j===5?.642:.889+.067*R()
+  const k=v(cos(a)*r,.018+j%2*.044+.129*abs(sin(a)),sin(a)*r,1+.464*R(),1.082,.79)
+  if(j)f.push(p,k,k-1)
+ }
+ const ginkgo=plantBatch18(root,done(),petalMat18,'韶华大道 · 银杏落叶',false,87)
+ const tints=[0xf1b42d,0xf3cf48,0xd39826,0x9b642c,0xf8df6b,0xffcd21,0xb69938]
+ for(let p=0;p<522;p++){
+  const b=R()<.5?1:-1,z0=-14-R()*135.8,inner=R()<.731
+  const intensity=R(),n=Math.ceil(6+34*intensity**2)
+  for(let j=0;j<n;j++){
+   const r=R()**3,u=(inner?4.875-r*(R()<.24?5:1.434):9.549+2.13*r)*b
+   const z=z0+2.07*(R()-R()),w=.039+.044*R()
+   ginkgo.add(X+c*u-s*z,.079+.004*R(),Z+s*u+c*z,w,w,w*(.79+.207*R()),tints[Math.floor(R()*7)],R()*pi*2)
+  }
+ }
+ ginkgo.finish()
+}
+// The peonies have broad, irregular double corollas, while the lotuses
+// have three separated rings of pointed petals surrounding a seed head.
+function blossom18(lotus){
+ const {vert:v,face:f,done}=petals18()
+ let i=0
+ for(const n of (lotus?[8,7,5]:[9,8,7,6,5])){
+  const ring=i++,r=1-ring*(lotus?.189:.166)
+  for(let j=0;j<n;j++){
+   const a=j*pi*2/n+ring*1.691,c=cos(a),s=sin(a),dr=cos(7.52*a)
+   const rise=(lotus?.396+.336*ring:.366+.115*ring)+.115*dr
+   const w=lotus?.351-.056*ring:.412-.059*ring
+   const at=(u,h,b,l)=>v(c*u-s*b,h,s*u+c*b,l,1+.055*ring,1.017)
+   let last
+   for(let step=0;step<=3;step++){
+    const t=step/3
+    const radial=r*(.04+t*(1+.066*dr))*(1+.089*sin(pi*t))
+    const width=w*(lotus?[.086,.826,.927,.048]:[.143,.843,1,.74])[step]
+    for(let k=-1;k<=1;k++){
+     const x=radial-k*k*(step===3&&!lotus?.067:.019)
+     const h=rise*t**1.22+.137*k*k*t+.057*sin(k*14+a*6)*t
+     const key=at(x,h,k*width+.07*sin(a)*t,.294+1.027*t+.119*k*k)
+     if(step&&k>-1)f.push(key-1,key,key-3,key-3,key-4,key-1)
+     last=key
+    }
+    if(step===3&&!lotus){
+     const l=at(radial+.095,rise+.111,-width*.4,1.42)
+     const e=at(radial+.127,rise+.164,width*.37,1.36)
+     f.push(last-2,l,last-1,last-1,e,last)
+    }
+   }
+  }
+ }
+ return done()
+}
+function leafSpray18(){
+ const {vert:v,face:f,done}=petals18()
+ for(const sign of [0,-1,1]){
+  const a=sign*.537,c=cos(a),s=sin(a)
+  const p=(r,t,y,l)=>v(c*r-s*t,y,s*r+c*t,l,1.12,.86)
+  let origin=p(0,0,.02,.284)
+  for(let i=1;i<=3;i++){
+   const x=i*(sign?.285:.324),y=.21*sin(i*.817)+.185*x
+   let m=p(x,0,y,.953),w=.227*(i===3?.088:1)
+   let a=p(x-.06,w,y-.093,.69),b=p(x-.04,-w,y-.087,1.027)
+   f.push(origin,a,m,origin,m,b)
+   if(i>1)f.push(origin,origin+1,a,origin,b,origin+2)
+   origin=m
+  }
+ }
+ return done()
+}
+function gardenBeds18(root,id,R){
+ const wood=id==='wood'
+ const stems=wood&&plantBatch18(root,new T.CylinderGeometry(.69,1,1,5,1,true),barkMat18,'校友林 · 牡丹花梗',false,83)
+ const shoots=wood&&plantBatch18(root,leafSpray18(),petalMat18,'校友林 · 牡丹叶',true,103)
+ const mulch=wood&&plantBatch18(root,new T.SphereGeometry(1,14,5),barkMat18,'牡丹园 · 松土',false,123)
+ const bloom=!wood&&plantBatch18(root,blossom18(false),petalMat18,'校友林 · 牡丹',true,117)
+ const core=!wood&&plantBatch18(root,new T.IcosahedronGeometry(1,0),barkMat18,'牡丹花蕊',false,61)
+ const tints=[0xffcced,0xe2356d,0xffede6,0xaa2359,0xf893b1,0xffecd7,0xdc4075]
+ const greens=[0x63933c,0x3b6325,0x518033,0x42772a,0x77a441]
+ for(const [x,z,sx,sz] of [[974.92,737.15,1.12,1.49],[975.8,740,1.3,1.66],[977.25,742.65,1.33,1.62],[979.71,745.15,1.68,1.4],[982.03,747.46,1.55,1.3],[984.2,749.63,1.36,1.39]]){
+  if(wood)mulch.add(x,.015,z,sx+.265,.069,sz+.193,0x544528,-.36)
+  for(let j=0;j<26;j++){
+   const a=j*2.39996,k=Math.sqrt(j/26)
+   const u=x+cos(a)*k*sx,b=z+sin(a)*k*sz
+   const tint=tints[Math.floor(R()*tints.length)]
+   const high=.49+.244*R()+.139*(1-k)
+   for(let i=0;i<3;i++){
+    const angle=i*2.094+a+R()*.531
+    const h=high*(.73+R()*.276),w=.071+.056*R(),v=.109+.143*R()
+    const X=u+cos(angle)*v,Z=b+sin(angle)*v
+    const yaw=R()*pi*2,pitch=.462*(R()-.5),roll=.911*(R()-.5)
+    if(wood)stems.add(X,h*.5,Z,.0063,h,.0063,0x477731)
+    for(let l=0;l<6;l++){
+     const len=.161+.155*R(),col=greens[Math.floor(R()*5)]
+     if(wood)shoots.add(X,h*(.353+l*.098),Z,len,len,len,col,angle+l*2.389,0,l*.042)
+    }
+    if(wood){
+     shoots.add(X,h*.236,Z,.223,.264,.234,0x446228,angle+.458,0,.276)
+     shoots.add(X,h*.334,Z,.309,.247,.237,0x447126,angle-1.777,0,.061)
+    }
+    if(wood||i===2&&j%3!==0)continue
+    bloom.add(X,h,Z,w,w,w,tint,yaw,pitch,roll)
+    core.add(X,h+.049,Z,w*.208,w*.146,w*.208,0xf3bc37,yaw)
+   }
+  }
+ }
+ for(let b of [stems,shoots,mulch,bloom,core])if(b)b.finish()
+}
+
+
+function springSprays18(root,R){
+ const {vert:v,face:f,done}=petals18()
+ for(let j=0;j<9;j++){
+  const a=2.39996*j,u=cos(a)*1.58,y=.467*sin(5.71*a),z=sin(a)*1.629,w=.632+R()*.55
+  const p=v(u,y,z,.791,.61,.62)
+  for(let k=0;k<5;k++){
+   const b=k*1.257+a,c=cos(b),s=sin(b)
+   let h=v(u+c*w*.617-s*.392,y+.171,z+s*w*.617+c*.392,1.388)
+   let l=v(u+c*w,y+.351,z+s*w,1.483)
+   let e=v(u+c*w*.637+s*.382,y+.161,z+s*w*.637-c*.382,1.242)
+   f.push(h,l,p,p,l,e)
+  }
+ }
+ const twigs=plantBatch18(root,done(),petalMat18,'海棠和樱花 · 花簇',false,59)
+ for(const {kind,tips} of orchard18)if((kind===5||kind===6)&&tips){
+  for(let j=0;j<tips.length;j+=4){
+   const tint=kind===5?(R()<.68?0xffb2c6:0xff7fa3):0xfff5ed
+   for(let k=0;k<4;k++){
+    const x=tips[j]+(R()-.5)*.739,y=tips[j+1]+R()*.4,z=tips[j+2]+(R()-.5)*.753
+    const r=.023+R()*.023
+    twigs.add(x,y,z,r,r,r,tint,tips[j+3]+k,3*R(),1.39*R())
+   }
+  }
+ }
+ twigs.finish()
+}
+function summerPond18(root,R){
+ const flowers=plantBatch18(root,blossom18(true),petalMat18,'荷花池 · 夏花',true,145)
+ const crowns=plantBatch18(root,new T.CylinderGeometry(1,.67,1,9),barkMat18,'荷花池 · 莲蓬',false,93)
+ const stems=plantBatch18(root,new T.CylinderGeometry(.562,1,1,5,1,true),barkMat18,'荷花池 · 荷梗',false,116)
+ for(const [x,z,count] of [[886.91,805.941,6],[882.264,802.163,7],[887.591,803.989,3],[896.766,777.682,6],[900.66,778.818,3],[909.1,793.101,5],[895.163,748.233,4],[899.862,745.816,6],[908.764,772.417,4],[876.729,770.397,4],[878.846,791.139,6]]){
+  for(let j=0;j<count;j++){
+   const a=2.399*j+R()*.26,k=.32+Math.sqrt(j/count)*.974
+   const X=x+cos(a)*k,Z=z+sin(a)*k
+   const h=.337+R()*.362,w=.094+.065*R(),Y=lotusBed17+h
+   const tone=R()<.51?0xfff6db:R()<.44?0xfdaaaf:0xffc4d6
+   const l=j===1?.51:1
+   stems.add(X,Y-h*.5-.016,Z,.009,h+.04,.009,0x5a7e3d)
+   flowers.add(X,Y,Z,w*l,w*(1.78-l*.649),w*l,tone,R()*6.28,.211*(R()-.5),.22*(R()-.5))
+   crowns.add(X,Y+w*.421,Z,w*.184,w*.533,w*.184,0xe4ab24)
+  }
+ }
+ stems.finish();flowers.finish();crowns.finish()
+}
+
+
+// Palette is in sRGB. Reflections, shaded undersides and transmitted
+// sunlight still use the original real-time lighting in linear space.
+const palette18=[
+ [null,[0x89b94a,0xb5cb68],[0x86ac43,0xb4ce65],[0x9abd49,0xbacf6e],[0x79aa61,0x9fc463],[0xf888aa,0xffd3e2],[0xffecdb,0xffddee],[0x9cc950,0xbaca53],[0xae3942,0xd15e5f]],
+ [],
+ [null,[0xa34423,0xe9a737],[0xaa5228,0xedb347],[0xf8b623,0xffe23a],[0x963c1a,0xc26c2e],[0x9e301c,0xe3813b],[0x9b462f,0xe3a545],[0xa1933d,0xbaae4f],[0xab2929,0xce5531]],
+ [null,[0x85451f,0xbe792b],[0x9b6536,0xcc923e],[0xda9522,0xeab434],[0x7a4a25,0x9d7240],[0x813d28,0xa7672e],[0x975135,0xaa6f39],[0x94854e,0x9c8141],[0x8f4839,0xb47050]]
+]
+function turnLeaves18(){
+ const season=climate18.season
+ const colours=orchard18.map(({kind,seed,q})=>{
+  const pair=palette18[season][kind]
+  if(!pair)return null
+  const [a,b]=pair
+  const tint=new T.Color(a).lerp(new T.Color(b),seed*seed)
+  if(season===2&&(kind===1||kind===2)&&q>.91)tint.lerp(new T.Color(0x899438),.85)
+  if(season===2&&kind===3&&seed<.1)tint.lerp(new T.Color(0xc5be32),.6)
+  if(season===0&&(kind===5||kind===6))tint.multiplyScalar(1.34)
+  else if(kind===3&&season===2)tint.multiplyScalar(1.48)
+  return tint
+ })
+ for(const {mesh,base,ids,frond,counts} of foliageBatches18){
+  mesh.count=counts[season]
+  const rgb=mesh.instanceColor.array
+  if(season===1)rgb.set(base)
+  else for(let i=0;i<mesh.count;i++){
+   const j=3*i,key=ids[i],tint=colours[key],k=orchard18[key].kind
+   const r=base[j],g=base[j+1],b=base[j+2]
+   if(!tint){
+    // Camphor and conifers keep their foliage. Deepen the summer greens
+    // and lighten only the tips of new shoots in the spring preset.
+    const q=season===0?1.16:season===2?.92:.796
+    rgb[j]=r*(season===0?1.361:season===2?1.09:.918)
+    rgb[j+1]=g*q;rgb[j+2]=b*(season===0?1.052:1.026)
+   }else{
+    const t=clamp((.237*r+.71*g+.053*b)*(frond?1.31:4.86),.138,1.71)
+    const v=.886+.223*((i*0.618034)%1)
+    const fresh=season===0&&(k===5||k===6)&&v<.927
+    rgb[j]=fresh?r*.967:tint.r*t*v
+    rgb[j+1]=fresh?g*1.13:tint.g*t*(v*.552+.448)
+    rgb[j+2]=fresh?b*.937:tint.b*t*(v*.328+.75)
+   }
+  }
+  mesh.instanceColor.needsUpdate=true
+ }
+ for(const [o,n] of pendant18)o.count=Math.round(n*[.78,1,.72,.13][season])
+ if(pendant18.length)pendant18[0][0].material.color.set([0xdcff91,0xffffff,0xffd58c,0xae8a63][season])
+ // Never leave a yellow heart or a stalk floating after a bloom closes.
+ for(const {mesh,key,base,n} of beds18){
+  const rgb=mesh.instanceColor.array
+  if(key==='sedge'||key==='lily'){
+   mesh.count=Math.floor(n*(key==='sedge'?[.84,1,.92,.608]:[.39,1,.32,0])[season])
+   const tint=new T.Color([0xcbeb67,0xffffff,0xd39943,0xae8758][season])
+   rgb.set(base)
+   if(season!==1)for(let i=0;i<mesh.count;i++){
+    const j=3*i,v=clamp(base[j+1]*3.01,.17,1.249)
+    rgb[j]=tint.r*v;rgb[j+1]=tint.g*v;rgb[j+2]=tint.b*v
+   }
+   mesh.instanceColor.needsUpdate=true
+  }else mesh.count=season===1?n:0
+ }
+ if(typeof seasonalGarden18==='function')seasonalGarden18(season)
+}
+turnLeaves18()
+
+
+const sunPresets17=[14*60+10,climate18.dusk-31,21*60]
 let dialMinute17= -1,skySeat17=null,dragSun17=false
 const sunlight17={value:new V()},celestial17={value:new V()},solarColour17={value:new T.Color()},sunLevels17={value:new V()}
 const gradient17=[
@@ -36843,11 +37378,10 @@ function setMinute17(m){
  const v=clamp(Math.round(Number(m)||0),0,1439)
  if(v===dialMinute17)return
  dialMinute17=v
- const theta=(v/60-6)*pi/12
- const dir=sunlight17.value.set(cos(theta),.862*sin(theta),.506913207*sin(theta)).normalize()
+ const dir=orbit18(v)
  const height=Math.asin(dir.y)/D
- const moon=celestial17.value.set(-dir.x,-dir.y,dir.z).normalize()
- let at=gradient17.findIndex(s=>s[0]>=height);if(at<1)at=1
+ const moon=celestial17.value.set(-dir.x,-dir.y,-dir.z).normalize()
+ let at=gradient17.findIndex(s=>s[0]>=height);if(at<0)at=gradient17.length-1;else if(at===0)at=1
  const A=gradient17[at-1],B=gradient17[at]
  const t=clamp((height-A[0])/(B[0]-A[0]),0,1)
  const value=k=>A[k]+(B[k]-A[k])*t
@@ -36898,8 +37432,10 @@ function setMinute17(m){
   face.horizon.value.copy(cloud177)
   water.material.uniforms.tint.value.lerp(new T.Color(0x83918e),.393*high177)
  }else weather177.value.set(scene.background.r,scene.background.g,scene.background.b,0)
+ applyAir18(height,face,night)
  shadowX=-1000;renderer.shadowMap.needsUpdate=true;dirty=true
  if(!!skySeat17)setLookout17()
+ if(atSky18)seekSky18()
  if(document.body.dataset.mode!==String(mode))document.body.dataset.mode=mode
  document.querySelectorAll('#times button').forEach((b,k)=>b.setAttribute('aria-pressed',mode===k))
  dialLabels17()
@@ -36911,7 +37447,7 @@ function setMinute17(m){
   uniforms:{weather177,solarRay17:sunlight17,lunarRay17:celestial17,phase17:sunLevels17,tone17:solarColour17,
     cloud16:{value:skyPhoto16},night17:finishNight,top:{value:new T.Color()},horizon:{value:new T.Color()}},
   vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:"uniform sampler2D cloud16;uniform vec4 weather177;\nuniform vec3 top,horizon,solarRay17,lunarRay17,tone17,phase17;\nuniform float night17;\nvarying vec3 dir;\nfloat hashPoint17(vec2 q){\n vec3 p=fract(q.xyx*vec3(.1031,.1041,.0973));\n p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);\n}\nfloat stars17(vec3 u){\n // A stereographic star field avoids singularities at both the seam and the zenith.\n vec2 p=u.xz/(1.+max(u.y,0.))*173.;\n vec2 id=floor(p);\n float r=hashPoint17(id);\n vec2 offset=vec2(hashPoint17(id+3.04),hashPoint17(id+1.48))*.68+.16;\n float d=length(fract(p)-offset);\n float w=clamp(fwidth(p.x)*.32,.031,.157);\n return smoothstep(.965,.998,r)*(1.-smoothstep(0.,w*1.57,d))*(.17+.183*hashPoint17(id-.42));\n}\nvoid main(){\n vec3 u=normalize(dir);\n float elev=max(u.y,0.);\n float theta=atan(u.z,u.x);\n vec2 tc=vec2(.5+(theta-2.13)*.15915494,.5+asin(clamp(u.y,-1.,1.))*.31831);\n // Retain the real cirrus, but pull the baked glare out of the photographic dome.\n float spot=length((fract(tc)-vec2(.4997,.718))*vec2(1.63,1.));\n vec3 photo=textureLod(cloud16,tc,.664).rgb;\n vec3 haze=textureLod(cloud16,tc,7.27).rgb;\n float r17=photo.r-.213*photo.b;\n float slope17=haze.r-.213*haze.b;\n float optical=max(.0,r17-slope17*.87+.03);\n float cloud=smoothstep(.042,.352,optical)*smoothstep(.018,.211,elev);\n float cover=clamp(cloud*(.692+.34*photo.g),.0,1.)*smoothstep(.025,.12,spot);\n float edge17=(photo.g-haze.g)*smoothstep(.021,.102,spot);\n\n float low=phase17.z;\n float viewHeight=smoothstep(-.027,.609,elev);\n \n vec3 greyBlue=mix(horizon,top,viewHeight);\n vec3 rich=mix(greyBlue,vec3(.945,.987,1.),cover*.883);\n rich+=edge17*vec3(.303,.287,.238);\n rich+=smoothstep(.0,.71,elev)*smoothstep(.02,.135,spot)*.039;\n vec3 sky=mix(greyBlue,rich,(1.-low)*smoothstep(.013,.17,u.y));\n // Forward scattering is strongest at a low sun. The shaded sky behind the\n // observer keeps its blue-purple hue. Clouds don't pan with the light.\n float sep=length(u-solarRay17),sq=sep*sep;\n float twi=low*(1.-phase17.y);\n float skyArc=exp(-4.84*elev);\n float stripe=exp(-112.*(elev-.095)*(elev-.095));\n float towards=pow(max(0.,dot(u,solarRay17)),4.);\n vec3 amber=mix(vec3(1.,.355,.157),vec3(1.,.63,.31),phase17.x);\n vec3 shade=mix(top,horizon,.254+.481*skyArc);\n float lightCloud=mix(.122,.96,1.-night17);\n vec3 cloudLight=mix(vec3(.21,.276,.428),vec3(1.,.71,.49),min(1.,.29+1.08*towards))*lightCloud;\n vec3 late=mix(shade,horizon,min(1.,.11+skyArc*.69+stripe*.061));\n late=mix(late,amber*(1.22-.65*night17),.763*towards*skyArc);\n late=mix(late,cloudLight,cover*(.69+.283*towards));\n sky=mix(sky,late,twi);\n sky+=twi*towards*vec3(.245,.063,.009)*stripe;\n sky+=night17*night17*cover*vec3(.012,.016,.027);\n sky+=stars17(u)*phase17.y*smoothstep(.07,.42,u.y)*(1.-cover);\n // Apparent angular diameter is slightly exaggerated for small screens.\n float size=.0143+.0058*low;\n float aa=max(fwidth(sep),.00023);\n float direct=phase17.x*smoothstep(-.009,.009,u.y);\n float disc=1.-smoothstep(size-aa*.65,size+aa*.65,sep);\n vec3 beam=mix(vec3(1.,.957,.85),vec3(1.,.338,.078),low);\n float corona=.092*exp(-2.66*sq)+.169*exp(-27.*sq)+.267*exp(-260.*sq)+.198*exp(-1050.*sq);\n float trans=1.-.34*cover;\n sky+=direct*beam*corona*trans*(.87+.237*low);\n vec3 solar=mix(vec3(6.,5.87,5.224),vec3(4.95,2.258,1.08),low);\n sky+=solar*direct*disc*trans;\n // Moon is on the other side of the same inclined great circle.\n float m=length(u-lunarRay17);\n float ma=max(fwidth(m),.0001);\n float moon=(1.-smoothstep(.0092-ma*.57,.0092+ma*.57,m))*phase17.y;\n sky+=vec3(.572,.717,.964)*(.043*exp(-45.*m*m)+.11*exp(-691.*m*m))*phase17.y;\n sky+=vec3(.866,.936,1.)*moon*(1.-cover*.634);\n // The geometric horizon merges with the ground fog, especially at lake level.\n sky=mix(horizon,sky,smoothstep(-.065,.011,u.y));\n // Diffuse light above the damp east court, fading out above the tree line.\n vec3 airA=cameraPosition-vec3(861.38,1.7,687.83);\n float humid=(1.-smoothstep(10.,42.,length(airA*vec3(1.,2.9,1.))))*night17*night17;\n sky+=vec3(.293,.246,.221)*humid*mix(.63,1.,cover)*exp(-.592*elev);\n // A grey luminous upper sky is the source of diffuse illumination.\n // Use two bands from the existing cloud atlas, without the baked sun.\n float veil177=dot(haze,vec3(.22,.63,.15));\n float fluff177=clamp(.53*(veil177-.43)+.21*edge17+.129*(cloud-.5),-.23,.21);\n float slope177=mix(.98,.72,smoothstep(.0,.82,elev));\n vec3 blanket177=weather177.xyz*(slope177+fluff177*smoothstep(.02,.42,elev));\n sky=mix(sky,blanket177,weather177.w);\n gl_FragColor=vec4(sky,1.);\n #include <colorspace_fragment>\n}\n"
+  fragmentShader:"uniform sampler2D cloud16;uniform vec4 weather177;\nuniform vec3 top,horizon,solarRay17,lunarRay17,tone17,phase17;\nuniform float night17;\nvarying vec3 dir;\nfloat hashPoint17(vec2 q){\n vec3 p=fract(q.xyx*vec3(.1031,.1041,.0973));\n p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);\n}\nfloat stars17(vec3 u){\n // A stereographic star field avoids singularities at both the seam and the zenith.\n vec2 p=u.xz/(1.+max(u.y,0.))*173.;\n vec2 id=floor(p);\n float r=hashPoint17(id);\n vec2 offset=vec2(hashPoint17(id+3.04),hashPoint17(id+1.48))*.68+.16;\n float d=length(fract(p)-offset);\n float w=clamp(fwidth(p.x)*.32,.031,.157);\n return smoothstep(.965,.998,r)*(1.-smoothstep(0.,w*1.57,d))*(.17+.183*hashPoint17(id-.42));\n}\nvoid main(){\n vec3 u=normalize(dir);\n float elev=max(u.y,0.);\n float theta=atan(u.z,u.x);\n vec2 tc=vec2(.5+(theta-2.13)*.15915494,.5+asin(clamp(u.y,-1.,1.))*.31831);\n // Retain the real cirrus, but pull the baked glare out of the photographic dome.\n float spot=length((fract(tc)-vec2(.4997,.718))*vec2(1.63,1.));\n vec3 photo=textureLod(cloud16,tc,.664).rgb;\n vec3 haze=textureLod(cloud16,tc,7.27).rgb;\n float r17=photo.r-.213*photo.b;\n float slope17=haze.r-.213*haze.b;\n float optical=max(.0,r17-slope17*.87+.03);\n float cloud=smoothstep(.042,.352,optical)*smoothstep(.018,.211,elev);\n float cover=clamp(cloud*(.692+.34*photo.g),.0,1.)*smoothstep(.025,.12,spot);\n float edge17=(photo.g-haze.g)*smoothstep(.021,.102,spot);\n\n float low=phase17.z;\n float viewHeight=smoothstep(-.027,.609,elev);\n \n vec3 greyBlue=mix(horizon,top,viewHeight);\n vec3 rich=mix(greyBlue,vec3(.945,.987,1.),cover*.883);\n rich+=edge17*vec3(.303,.287,.238);\n rich+=smoothstep(.0,.71,elev)*smoothstep(.02,.135,spot)*.039;\n vec3 sky=mix(greyBlue,rich,(1.-low)*smoothstep(.013,.17,u.y));\n // Forward scattering is strongest at a low sun. The shaded sky behind the\n // observer keeps its blue-purple hue. Clouds don't pan with the light.\n float sep=length(u-solarRay17),sq=sep*sep;\n float twi=low*(1.-phase17.y);\n float skyArc=exp(-4.84*elev);\n float stripe=exp(-112.*(elev-.095)*(elev-.095));\n float towards=pow(max(0.,dot(u,solarRay17)),4.);\n vec3 amber=mix(vec3(1.,.355,.157),vec3(1.,.63,.31),phase17.x);\n vec3 shade=mix(top,horizon,.254+.481*skyArc);\n float lightCloud=mix(.122,.96,1.-night17);\n vec3 cloudLight=mix(vec3(.21,.276,.428),vec3(1.,.71,.49),min(1.,.29+1.08*towards))*lightCloud;\n vec3 late=mix(shade,horizon,min(1.,.11+skyArc*.69+stripe*.061));\n late=mix(late,amber*(1.22-.65*night17),.763*towards*skyArc);\n late=mix(late,cloudLight,cover*(.69+.283*towards));\n sky=mix(sky,late,twi);\n sky+=twi*towards*vec3(.245,.063,.009)*stripe;\n sky+=night17*night17*cover*vec3(.012,.016,.027);\n sky+=stars17(u)*phase17.y*smoothstep(.07,.42,u.y)*(1.-cover);\n // Use the same world-space ray as the directional light and lake glint.\n // Keep a defined, warm limb even in bright cumulus or on an 8-bit target.\n float size=.0188+.0068*low;\n float aa=clamp(fwidth(sep),.00014,.0084);\n float direct=phase17.x*smoothstep(-.008,.0045,u.y);\n float disc=1.-smoothstep(size-aa*.65,size+aa*.65,sep);\n vec3 beam=mix(vec3(1.,.913,.665),vec3(1.,.372,.092),low);\n float corona=.072*exp(-2.79*sq)+.135*exp(-32.*sq)+.224*exp(-269.*sq)+.18*exp(-1007.*sq);\n float trans=1.-.50*cover;\n sky+=direct*beam*corona*trans*(.89+.23*low);\n float rim=1.-smoothstep(.1,.99,sep/size);\n vec3 solar=mix(vec3(3.8,3.34,2.21),vec3(3.79,1.92,.681),low);\n solar*=mix(vec3(.74,.615,.452),vec3(1.,1.,.987),rim);\n float halo=exp(-max(sep-size,0.)*99.);\n sky=mix(sky,sky*.764+beam*.398,direct*halo*trans);\n sky=mix(sky,solar*mix(.88,1.,trans),disc*direct*(1.-.184*cover));\n // Moon is on the other side of the same inclined great circle.\n float m=length(u-lunarRay17);\n float ma=max(fwidth(m),.0001);\n float moon=(1.-smoothstep(.0092-ma*.57,.0092+ma*.57,m))*phase17.y;\n sky+=vec3(.572,.717,.964)*(.043*exp(-45.*m*m)+.11*exp(-691.*m*m))*phase17.y;\n sky+=vec3(.866,.936,1.)*moon*(1.-cover*.634);\n // The geometric horizon merges with the ground fog, especially at lake level.\n sky=mix(horizon,sky,smoothstep(-.065,.011,u.y));\n // Diffuse light above the damp east court, fading out above the tree line.\n vec3 airA=cameraPosition-vec3(861.38,1.7,687.83);\n float humid=(1.-smoothstep(10.,42.,length(airA*vec3(1.,2.9,1.))))*night17*night17;\n sky+=vec3(.293,.246,.221)*humid*mix(.63,1.,cover)*exp(-.592*elev);\n // A grey luminous upper sky is the source of diffuse illumination.\n // Use two bands from the existing cloud atlas, without the baked sun.\n float veil177=dot(haze,vec3(.22,.63,.15));\n float fluff177=clamp(.53*(veil177-.43)+.21*edge17+.129*(cloud-.5),-.23,.21);\n float slope177=mix(.98,.72,smoothstep(.0,.82,elev));\n vec3 blanket177=weather177.xyz*(slope177+fluff177*smoothstep(.02,.42,elev));\n sky=mix(sky,blanket177,weather177.w);\n gl_FragColor=vec4(sky,1.);\n #include <colorspace_fragment>\n}\n"
  }))
  skyDome.frustumCulled=false
 scene.add(skyDome)
@@ -37136,7 +37672,7 @@ const nearShade177=groundShade177()
 const beauty15=new T.WebGLRenderTarget(8,8,{type:float17?T.HalfFloatType:T.UnsignedByteType,samples:Math.min(float17?2:4,renderer.capabilities.maxSamples),depthTexture:new T.DepthTexture(8,8,T.UnsignedIntType),colorSpace:T.NoColorSpace})
 const pass15=new T.Scene(),flatCam15=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const finish15=new T.ShaderMaterial({
- uniforms:{stains177:{value:westTar17.stains177},sill177:nearShade177.map,shadeBox177:nearShade177.origin,dust177:{value:patinaMap},rock177:{value:stoneMap16},weather177,sundown17:finishNight,blush17:{value:glow17.texture},camera17:{value:cam.matrixWorld},offset17:{value:new T.Vector2()},lux17:{value:luxMap17},origin17:{value:luxRect17},colorMap:{value:beauty15.texture},depthMap:{value:beauty15.depthTexture},size:{value:new T.Vector2()},params:{value:new T.Vector4()},day:{value:1}},
+ uniforms:{storm18:{value:new T.Vector4()},phase18:climate18.clock,roofMap18:{value:null},roofOrigin18:{value:new T.Vector3()},stains177:{value:westTar17.stains177},sill177:nearShade177.map,shadeBox177:nearShade177.origin,dust177:{value:patinaMap},rock177:{value:stoneMap16},weather177,sundown17:finishNight,blush17:{value:glow17.texture},camera17:{value:cam.matrixWorld},offset17:{value:new T.Vector2()},lux17:{value:luxMap17},origin17:{value:luxRect17},colorMap:{value:beauty15.texture},depthMap:{value:beauty15.depthTexture},size:{value:new T.Vector2()},params:{value:new T.Vector4()},day:{value:1}},
  depthTest:false,depthWrite:false,
  vertexShader:`varying vec2 fuv;void main(){fuv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`varying vec2 fuv;
@@ -37188,6 +37724,129 @@ vec4 courtRay177(vec3 pt,vec3 dir){
  }
  return vec4(0.);
 }
+
+ // World-space impact rings, enlarged just enough to remain legible near
+// a lake bank. Randomised onset and extinction avoid a regular wave grid.
+uniform vec4 storm18;
+uniform vec3 roofOrigin18;
+uniform sampler2D roofMap18;
+uniform float phase18;
+vec3 drops18(vec2 x){
+ vec3 y=fract(x.xyx*vec3(.1031,.11369,.13787));
+ y+=dot(y,y.yzx+19.19);
+ return fract((y.xxy+y.yzz)*y.zyx);
+}
+float phaseNoise18(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(drops18(i).x,drops18(i+vec2(1.,0.)).x,f.x),
+   mix(drops18(i+vec2(0.,1.)).x,drops18(i+1.).x,f.x),f.y);
+}
+// A bilinear comparison with the depth tile avoids hard-edged masking
+// at the base of a lamp or the edge of a narrow board.
+float shade18(vec2 p,float y){
+ vec2 t=p*1024.-.5,base=(floor(t)+.5)/1024.,f=fract(t);
+ const vec2 d=vec2(1./1024.,0.);
+ vec4 depths=vec4(textureLod(roofMap18,base,0.).r,textureLod(roofMap18,base+d,0.).r,
+      textureLod(roofMap18,base+d.yx,0.).r,textureLod(roofMap18,base+d.xx,0.).r);
+ vec4 k=smoothstep(vec4(.22),vec4(.716),vec4(159.-y)-180.*depths);
+ return mix(mix(k.x,k.y,f.x),mix(k.z,k.w,f.x),f.y);
+}
+float ripple18(vec2 p,float seed){
+ vec2 id=floor(p);
+ vec3 rand=drops18(id+seed);
+ float time=fract(phase18*(.81+rand.y*.647)+rand.z);
+ float d=length(fract(p)-.235-.53*rand.xy);
+ float r=d-.265*time;
+ float w=exp(-437.*r*r)*(1.-smoothstep(.18,.99,time))*smoothstep(.0,.09,time);
+ return w*sin(112.*r+.8);
+}
+float rings18(vec2 p,float rate){
+ return ripple18(p,11.)+ripple18(mat2(.8,.6,-.6,.8)*p*1.172,197.)*rate;
+}
+vec3 outside18(vec3 col,vec3 pt,vec3 pos,vec3 normal,float footprint){
+ float rain=storm18.x,fog=storm18.y,snow=storm18.z;
+ float dist=length(pt),y=pos.y;
+ float up=smoothstep(.724,.986,(mat3(camera17)*normal).y);
+ float damp=max(rain,snow);
+ float daytime=1.-smoothstep(.16,1.,sundown17);
+ vec3 vapour=weather177.rgb;
+ // Under a tree, low building or canopy, use exposure from the actual
+ // height field. Water sits below pavement and never acquires a snow cap.
+ if(damp>0.&&up>.02&&dist<715.&&y<96.){
+  vec2 tc=.5+(pos.xz-roofOrigin18.xy)*vec2(1.,-1.)*roofOrigin18.z;
+  float roofCover=shade18(tc,y);
+  float inner=1.-smoothstep(.423,.496,max(abs(tc.x-.5),abs(tc.y-.5)));
+  float exposed=mix(1.,1.-roofCover,inner);
+  float lum=dot(col,vec3(.229,.657,.114));
+  float leaf=smoothstep(.028,.21,(col.g-col.r)/max(.052,lum));
+  vec2 p=pos.xz;
+  float lod=clamp(log2(39.*footprint),0.,7.);
+  vec3 patch18=textureLod(dust177,p*.069,lod).rgb;
+  float grain=textureLod(rock177,p*.271,lod+1.89).g;
+  float chips=textureLod(dust177,p*.486,lod+2.24).b;
+  float w=up*exposed;
+  float roughTerrain=phaseNoise18(.333*p+patch18.rg*.346);
+  float lowSpot=.66*roughTerrain+.34*phaseNoise18(.92*p+.296*vec2(grain,chips));
+  if(rain>0.){
+   float lake=1.-smoothstep(-.68,-.14,y);
+   float asphalt=(1.-smoothstep(.38,.67,y))*(1.-lake)*(1.-leaf);
+   float rate=rain*(1.-smoothstep(10.,32.,dist))*w;
+   float ripples=0.;
+   if(rate>.015&&(asphalt+lake)>.12){
+    float r=rings18(p*mix(3.21,1.576,lake),rain);
+    ripples=r*rate*(1.-smoothstep(.014,.08,footprint));
+   }
+   float pool=smoothstep(.498-rain*.105,.729-rain*.105,.72*lowSpot+.11*patch18.r+.11*grain+.06*chips);
+   float smoothness=asphalt*rain*up*exposed;
+   vec3 ray=normalize(pos-camera17[3].xyz);
+   float facing=pow(clamp(1.+ray.y,0.,1.),3.);
+   col*=1.-rain*w*mix(.19,.371,asphalt)*(1.-lake*.55);
+   if(lake>.41){
+    col+=ripples*vec3(.054,.064,.076)*(.105+.719*daytime);
+    col+=w*rain*.058*max(0.,chips-.391);
+   }
+   if(smoothness>.01){
+    vec3 glow=vapour*mix(.462,.94,facing);
+    float near=1.-smoothstep(13.,37.,dist);
+    float rough=.042+.027*rain;
+    vec3 heightNormal=normalize(vec3((grain-.44)*rough+ripples*.126,1.,(chips-.48)*rough+ripples*.074));
+    vec3 dir=reflect(ray,heightNormal);
+    float slick=(.077+.927*pool)*(.519+.761*facing)*near;
+    if(slick*smoothness>.03){
+     vec4 hit=courtRay177(pt,dir*mat3(camera17));
+     glow=mix(glow,hit.rgb*.853,min(1.,hit.a));
+    }
+    col=mix(col,glow,smoothness*(.037+.854*slick));
+    col+=ripples*vec3(.112,.102,.081)*(.11+.81*daytime)*(.13+.87*pool);
+   }
+  }else{
+   // Fresh snow lies mainly on grass and upward-facing roofs. Paths remain
+   // passable, with the paving pattern showing through in sheltered areas.
+   float grass=leaf*(1.-smoothstep(.18,.57,y));
+   float roof=smoothstep(2.78,5.89,y);
+   float soil=smoothstep(-.24,-.027,y);
+   float salt=.683*lowSpot+.104*patch18.g+.098*chips+.115*grain;
+   float wet=smoothstep(.627-snow*.146,.818-snow*.185,salt);
+   float settle=mix(.113+.478*wet,.652+.248*wet,max(grass,roof));
+   float gather=w*soil*clamp((.094+snow*1.21)*settle,0.,.978);
+   vec3 white=mix(vec3(.142,.171,.234),vec3(.839,.876,.942),daytime);
+   white*=clamp(.562+1.13*lum+.451*(grain-.446)+.352*(chips-.41)+.14*wet,.39,1.114);
+   col=mix(col,white,gather);
+  }
+ }
+ // Thin banks close to ground, a more transparent aerial view and gradual
+ // extinction toward the skyline. No fog in a separately rendered interior.
+ float heightFall=1./(1.+pow(max(0.,camera17[3].y-5.)/21.,2.));
+ float air=.0043*rain+.0069*snow+(.0019+fog*fog*.061)*step(.001,fog);
+ float span=max(0.,dist-mix(2.,.87,fog));
+ float strength=air*mix(fog>.0?.051:.19,1.,heightFall);
+ float extinction=1.-exp(-span*strength);
+ float solid=1.-smoothstep(params.y*.944,params.y*.989,-pt.z);
+ float low=1.-smoothstep(2.,69.,y);
+ float haze=mix(.52,.94,low);
+ return mix(col,vapour,solid*extinction*haze);
+}
+
 
  vec3 shortVec(vec3 a,vec3 b){return abs(a.z)<abs(b.z)?a:b;}
  void main(){
@@ -37339,6 +37998,7 @@ if(dusk17>.02 && camera17[3].y<10.) {
    col=mix(col,fog177,veil177);
   }
 
+  if(dot(storm18.xyz,vec3(1.))>0.)col=outside18(col,pt,pos17,n,mPerPx);
   col=max(vec3(0.),col);
   vec3 vivid=col*(1.27*col+.48)/max(col*(1.11*col+.11)+.645,vec3(.001))+.0024;
   col=mix(col,vivid,.68*day);
@@ -37361,7 +38021,98 @@ col+=.0013*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-
  }`
 })
 pass15.add(new T.Mesh(new T.PlaneGeometry(2,2),finish15))
+// A top-down depth tile captures actual eaves, arcades, shelters, terrain
+// and rooftops. Keep the tile in world coordinates and refresh only when
+// the observer approaches its boundary. No network, extra camera controls
+// or shadow-map updates are needed for the precipitation pass.
+function makeWeather18(){
+ const top=159,span=180,side=240,n=1024
+ const roof=new T.WebGLRenderTarget(n,n,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthTexture:new T.DepthTexture(n,n,T.UnsignedIntType)})
+ const probe=new T.OrthographicCamera(-side/2,side/2,side/2,-side/2,1,span+1)
+ probe.up.set(0,0,-1)
+ const neutral=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false,fog:false})
+ const u=finish15.uniforms
+ const wet=u.storm18,origin=u.roofOrigin18.value
+ u.roofMap18.value=roof.depthTexture
+ const tile=()=>{
+  const {x,z}=cam.position
+  if(origin.z&&abs(x-origin.x)<side*.306&&abs(z-origin.y)<side*.306)return
+  const a=Math.round(x*4)/4,b=Math.round(z*4)/4
+  probe.position.set(a,top+1,b);probe.lookAt(a,0,b);probe.updateMatrixWorld()
+  origin.set(a,b,1/side)
+  const off=[skyDome,glows].filter(o=>o.visible)
+  for(const g of gardens18.values())if(g.visible)off.push(g)
+  for(const {mesh} of foliageBatches18)if(mesh.visible)off.push(mesh)
+  for(const [mesh] of pendant18)if(mesh.visible)off.push(mesh)
+  for(const m of off)m.visible=false
+  const prev=scene.overrideMaterial,old=renderer.getRenderTarget()
+  const shadow=renderer.shadowMap.needsUpdate,automatic=renderer.shadowMap.autoUpdate
+  try{
+   scene.overrideMaterial=neutral;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false
+   renderer.setRenderTarget(roof);renderer.render(scene,probe)
+  }finally{
+   renderer.setRenderTarget(old);scene.overrideMaterial=prev
+   renderer.shadowMap.autoUpdate=automatic;renderer.shadowMap.needsUpdate=shadow
+   for(const m of off)m.visible=true
+  }
+ }
+ let particles,stamp=0,active=false
+ function inside(x,z,y){
+  if(room)return true
+  if(y>5||x<1050||x>1132||z<322||z>386)return false
+  const [u,d]=westPortal178.entry(...westCoord17(x,z))
+  return d>=11.59&&d<=14.86&&u>2.63&&u<11.28
+ }
+ function flakes(){
+  // Instanced camera-facing ribbons for rain and small depth-tested flakes.
+  // Re-centering the volume is a modulo operation, not a random re-spawn.
+  const g=new T.InstancedBufferGeometry(),N=14100
+  const packs=new Float32Array(N*4)
+  let s=514122
+  for(let i=0;i<packs.length;i++)packs[i]=(s=Math.imul(1664525,s)+1013904223>>>0)/4294967296
+  g.setAttribute('seed18',new T.InstancedBufferAttribute(packs,4))
+  g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3))
+  g.setIndex([0,1,2,0,2,3])
+  const material=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,toneMapped:false,
+   uniforms:{storm18:wet,phase18:climate18.clock,eye18:{value:cam.matrixWorld},clip18:{value:cam.projectionMatrix},
+    roofMap18:u.roofMap18,roofOrigin18:u.roofOrigin18,z18:u.depthMap,res18:u.size,night18:finishNight},
+   vertexShader:"attribute vec4 seed18;\nuniform vec4 storm18;\nuniform float phase18,night18;\nuniform mat4 eye18,clip18;\nuniform vec2 res18;\nuniform vec3 roofOrigin18;\nuniform sampler2D roofMap18;\nvarying vec2 uv18;\nvarying float fade18,grain18;\nvoid main(){\n float snow=step(.01,storm18.z),k=seed18.w,strength=storm18.z+storm18.x;\n float range=mix(11.,31.,step(.35,k));\n vec3 volume=vec3(range*2.,range*1.61,range*2.);\n float f=fract(k*32.147);\n float tick=phase18;\n vec3 speed=mix(vec3(1.28+.69*k,-9.12-3.73*f,.634),vec3(.419,-.879-.77*f,.058),snow);\n vec3 sway=vec3(.651*sin(1.17*tick+f*31.)+.175*cos(2.09*tick+f*31.),.147*cos(f*8.+tick),.774*sin(.938*tick+k*42.));\n vec3 camera=eye18[3].xyz;\n vec3 fall=seed18.xyz*volume+tick*speed+sway*snow;\n vec3 p=mod(fall-camera+volume*.5,volume)-volume*.5;\n vec3 view=p*mat3(eye18);\n vec3 scenePt=camera+p;\n float d=length(p);\n fade18=0.;uv18=position.xy;grain18=f;\n if(view.z>-.28||d>range){gl_Position=vec4(2.,2.,2.,1.);return;}\n vec4 center=clip18*vec4(view,1.);\n if(max(abs(center.x),abs(center.y))>center.w*1.18){gl_Position=vec4(2.,2.,2.,1.);return;}\n vec2 tc=.5+(scenePt.xz-roofOrigin18.xy)*vec2(1.,-1.)*roofOrigin18.z;\n float roof=159.-180.*texture2D(roofMap18,tc).r;\n float clearance=scenePt.y-roof;\n fade18=smoothstep(.029,mix(.224,.075,snow),clearance)*smoothstep(.45,1.702,d)*(1.-smoothstep(.61,1.,d/range));\n fade18*=mix(.368,.802,snow)*(.77+strength*.31)*(.57+.57*f)*mix(1.,.74,night18);\n vec3 velocity=speed*mat3(eye18);\n vec2 sep=velocity.xy-velocity.z*(view.xy/view.z);\n float px=2.*center.w/(res18.y*clip18[1][1]);\n float width=mix(max(px*1.174,.0037+.0026*strength),max(px*1.12,.0097+.0187*f),snow);\n float len=mix(max(width*1.27,min(.182,length(sep)*(.0067+.0049*strength))),width*(1.+.28*k),snow);\n vec2 axis=normalize(sep+vec2(1.e-4));\n view.xy+=axis*(len*position.y)+vec2(axis.y,-axis.x)*(width*position.x);\n gl_Position=clip18*vec4(view,1.);\n}\n",fragmentShader:"uniform vec2 res18;\nuniform vec4 storm18;\nuniform float night18;\nuniform sampler2D z18;\nvarying vec2 uv18;\nvarying float fade18,grain18;\nvoid main(){\n if(fade18<.004||gl_FragCoord.z>texture2D(z18,gl_FragCoord.xy/res18).r)discard;\n float mask=.0;\n if(storm18.z>.01){\n  float d=length(uv18);\n  mask=(1.-smoothstep(.267,.973,d))*(.77+.22*grain18);\n }else{\n  mask=(1.-smoothstep(.0,.96,abs(uv18.x)))*(1.-smoothstep(.335,1.,abs(uv18.y)));\n }\n vec3 c=mix(vec3(.766,.854,.963),vec3(.988,.991,1.),step(.001,storm18.z));\n gl_FragColor=vec4(c*(1.-night18*.236),fade18*mask);\n #include <colorspace_fragment>\n}\n"
+  })
+  material.forceSinglePass=true
+  const m=new T.Mesh(g,material);m.frustumCulled=false;m.renderOrder=99
+  m.name='江湾 · 雨雪';pass15.add(m);return m
+ }
+ function before(target){
+  const {x,y,z}=cam.position
+  const outside=target===scene&&!inside(x,z,y)
+  const v=wet.value
+  if(outside)v.copy(climate18.fx.value);else v.set(0,0,0,0)
+  active=v.x+v.z>0
+  if(particles)particles.visible=active
+  if(!active)return
+  if(!particles)particles=flakes()
+  particles.geometry.instanceCount=Math.round((2020+(v.z>0?8460:11940)*(v.x+v.z))*(innerWidth<540?.8:1))
+  tile()
+ }
+ function tick(now){
+  const minMs=innerWidth<660?41:32
+  if(!active||document.hidden||climate18.reduced.matches||room){stamp=0;return}
+  if(now-stamp<minMs)return
+  climate18.clock.value+=stamp?min(70,now-stamp)*.001:.033
+  stamp=now
+  // Static observers only re-run the screen pass. Keep the colour/depth,
+  // the light probes and all world draws until the actual camera changes.
+  if(!dirty&&particles?.visible&&climate18.sky>=2)renderer.render(pass15,flatCam15)
+ }
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{origin.z=0;dirty=true})
+ return {before,tick,reset(){active=false;wet.value.set(0,0,0,0);if(particles)particles.visible=false},roof,probe}
+}
+const weatherPass18=makeWeather18()
+
+
 function finalPass15(targetScene17=scene){
+ weatherPass18.before(targetScene17)
  if(targetScene17===scene)nearShade177.update();else nearShade177.origin.value.z=0
  const u=finish15.uniforms
  renderer.getDrawingBufferSize(u.size.value)
@@ -37376,7 +38127,7 @@ function finalPass15(targetScene17=scene){
 function draw(){
  updatePool17()
  updateArchDoors17()
- if(room&&!room.north17){cam.clearViewOffset();room.drawHall();dirty=false;return}
+ if(room&&!room.north17){weatherPass18.reset();cam.clearViewOffset();room.drawHall();dirty=false;return}
  let [x,z,y,d,a,b]=view,range=d>700?755:d>260?306:d>149?150:d>53?81:39
  if(walking){x=player.x;z=player.z;range=49}
  if(hypot(x-shadowX,z-shadowZ)>range*.33||range!==shadowRange||shadowX===undefined){
@@ -37417,13 +38168,14 @@ function draw(){
  if(!reflectAt17)moonGlint17()
  const cupView=cupReflection17(reflectAt17)
  const eastView=eastWetPass17(reflectAt17||cupView)
+ const reflectPond18=!reflectAt17&&!cupView&&!eastView&&hypot(cam.position.x-896,max(0,abs(cam.position.z-776)-18))<45&&clipPaving17(lotusBed17)
  if(reflectAt17||cupView||eastView||lakeMayShow177()){
   const shadow=renderer.shadowMap.needsUpdate
   renderer.shadowMap.needsUpdate=false
   renderer.setRenderTarget(mirror);renderer.render(scene,cam);renderer.setRenderTarget(null)
   renderer.shadowMap.needsUpdate=shadow
  }
- if(cupView||eastView)cam.projectionMatrix.copy(savedProj17)
+ if(cupView||eastView||reflectPond18)cam.projectionMatrix.copy(savedProj17)
  eastDryPass17(eastView)
   glows.visible=finishNight.value>.012;basin15.visible=true;world.scale.y=1;world.position.y=0;if(reflectAt17)reflectGallery17(false);skyDome.scale.y=-skyDome.scale.y;water.visible=land.visible=border.visible=true
  clearView177()
