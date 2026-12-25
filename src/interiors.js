@@ -71,12 +71,39 @@ function iiOutlook17(){
   p.map=target.texture;p.color.setRGB(.85,.895,.918);p.needsUpdate=true;t.on=true
  }
 }
+// The floor in the entry hall mirrors the doorway at ground level.
+// Skip its outdoor view only if BOTH openings miss the camera.
+const doorway181=new T.Frustum(),doors181=new T.Matrix4(),gate181=new T.Box3()
+function seesCourt181(t){
+ const w=.5*t.width+.06,h=t.height+.06
+ gate181.min.set(-w,-h,t.back-.05)
+ gate181.max.set(w,h,t.back+.05)
+ return doorway181.setFromProjectionMatrix(doors181.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsBox(gate181)
+}
+
+// Link all programs for a new hall together, ahead of individual draws.
+// Some rooms render directly to the screen. Others composite a linear pass.
+let readingCourt181=null,dining181=null
+function linkHall181(sc,target=beauty15){
+ const old=renderer.getRenderTarget()
+ try{
+  renderer.setRenderTarget(target)
+  renderer.compile(sc,cam)
+ }finally{renderer.setRenderTarget(old)}
+}
+function prepareHalls181(){
+ ii17.ready??=carrel17(rooms.find(info=>info[0]===13))
+ readingCourt181??=libraryCourt17(rooms.find(info=>info[0]===1))
+ readySport17(rooms.find(info=>info[0]===5))
+ dining181??=modelInterior(rooms.find(info=>info[0]===21))
+}
+
 function seeQuad17(pane){
  const t=ii17
  const d=t.back-player.z
  // Render only the outside half-space and prevent the portal texture
  // from sampling itself through any reflection or glint pass.
- if(player.level>.16||d>25.25||d<-.03||abs(player.x)>12.894){
+ if(player.level>.16||d>25.25||d<-.03||abs(player.x)>12.894||!seesCourt181(t)){
   pane.visible=false
   return
  }
@@ -1093,6 +1120,7 @@ function carrel17(info){
   pane17.material.dispose();pane17.geometry.dispose();paint.dispose();solids.dispose();board.dispose();post.dispose();shadeRT.dispose()
   deckOcclusion.dispose();sceneHall.clear();flat.clear()
  }
+ linkHall181(sceneHall);linkHall181(flat,null)
  return {info,drawHall,floorAt,plot,dispose,mezz:true,atrium:true,lookIn17,stand,framePhoto
 }
 }
@@ -2031,7 +2059,10 @@ function libraryCourt17(info){
   geos.forEach(g=>g.dispose());rt.dispose();daylight.shadow.dispose()
   sc.clear()
  }
- return {info,drawHall,dispose,stand,floorAt,plot,library17:true,mezz:false,surface:courtSurface}
+ linkHall181(sc)
+ return {info,drawHall,dispose,stand,floorAt,plot,library17:true,mezz:false,surface:courtSurface,release181(){
+  minute=-1;rt.dispose();daylight.shadow.dispose();daylight.shadow.map=null
+ }}
 
 
 }
@@ -3601,13 +3632,15 @@ vec3 venue17(vec3 dye,vec3 direct){
   models.forEach(m=>{m.dispose();m.geometry.dispose()})
   nearShade.dispose();clear.dispose();skin.dispose();rt.dispose();sc.clear()
  }
+ linkHall181(sc)
  return {info,stand,drawHall,lookIn17,floorAt,locate,plot,dispose,arena17:true,viewpoints,root,bound,mezz:false}
 
 }
 
 function modelInterior(info){
+ if(info===dining181?.info)return dining181
  if(info[0]===5)return readySport17(info)
- if(info[0]===1)return libraryCourt17(info)
+ if(info[0]===1)return readingCourt181||libraryCourt17(info)
  if(info[0]===13)return ii17.ready||(ii17.ready=carrel17(info))
  const [id,description,gx,gz,kind]=info
  const lib=kind==='library',lab=kind==='tech',court=kind==='court',classroom=kind==='class'||kind==='lecture',sport=kind==='sport',food=kind==='food',exhibit=kind==='chem'||kind==='science'
@@ -4044,7 +4077,10 @@ renderer.shadowMap.needsUpdate=true
   sunroom.shadow.dispose()
   sc.clear()
  }
- return {info,drawHall,plot,floorAt,dispose,mezz}
+ linkHall181(sc,null)
+ return {info,drawHall,plot,floorAt,dispose,mezz,release181(){
+  state=-1;sunroom.shadow.dispose();sunroom.shadow.map=null
+ }}
 }
 function enterRoom(info,lecture=false){
  dropSky18()
@@ -4068,7 +4104,9 @@ function leaveRoom(){
  if(!room)return
  const savedWing17=room.wingReturn17
  let i=room.info[0],x=room.info[2],z=room.info[3]
- if(room!==ii17.ready&&room!==sportAperture17.hall)room.dispose();room=null;document.body.classList.remove('atrium17')
+ if(room===readingCourt181||room===dining181)room.release181()
+ else if(room!==ii17.ready&&room!==sportAperture17.hall)room.dispose()
+ room=null;document.body.classList.remove('atrium17')
  shadowX=undefined;renderer.shadowMap.needsUpdate=true
  document.body.classList.remove('inside')
  el('interior').innerHTML=icon('door')+'室内导览'

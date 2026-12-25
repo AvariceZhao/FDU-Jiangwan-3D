@@ -349,6 +349,37 @@ function toggle(){
  touring=true;tourStep=0;tourAt=0
  el('tour').innerHTML=icon('pause')+'暂停漫游';el('tour').setAttribute('aria-pressed','true')
 }
+// Allow up to two frames in flight. If the GPU is behind, input
+// and the flight clock still advance. The pending draw stays dirty, so the
+// final pose is presented even if the pointer or motion stops here.
+const present181=(()=>{
+ const gl=renderer.getContext(),pending=[]
+ let supported=typeof gl.fenceSync==='function'
+ function clear(){
+  while(pending.length)gl.deleteSync(pending.shift().fence)
+ }
+ renderer.domElement.addEventListener('webglcontextlost',()=>{pending.length=0})
+ return ()=>{
+  if(supported){
+   while(pending.length){
+    const {fence,at}=pending[0]
+    const state=gl.clientWaitSync(fence,0,0)
+    if(state===gl.TIMEOUT_EXPIRED&&performance.now()-at<250)break
+    if(state===gl.WAIT_FAILED){clear();supported=false;break}
+    gl.deleteSync(fence)
+    pending.shift()
+   }
+   if(pending.length>=2)return
+  }
+  draw()
+  if(supported){
+   const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+   if(fence)pending.push({fence,at:performance.now()})
+  }
+  project()
+ }
+})()
+
 function tick(now){
  if(!room&&!document.hidden)fieldTick17(now)
  if(walking){advance(now-last);tickNorth17(now-last);tickShop17(now-last);apertureTick17(now-last)};animateOne16(now-last)
@@ -370,7 +401,7 @@ function tick(now){
   dirty=true
  }
  weatherPass18.tick(now)
- if(dirty){draw();project()}
+ if(dirty)present181()
  requestAnimationFrame(tick)
 }
 function interrupt(){
@@ -685,7 +716,7 @@ addEventListener('resize',()=>{
 for(let [i,b] of [...el('level17').children].entries()){
  b.onclick=()=>{if(room?.atrium)i===4?room.framePhoto():room.stand(i)}
 }
-initWalk();initRooms();resize();view=home(0);lighting(0);stop();dock.firstChild.setAttribute('aria-pressed',true)
+initWalk();initRooms();resize();view=home(0);lighting(0);prepare181();stop();dock.firstChild.setAttribute('aria-pressed',true)
 let [first15,focus16]=location.hash.slice(1).split("-").map(Number);if(first15>0&&sites[first15]){pickSite(first15);flight=null;view=home(first15);if([1,2,3].includes(focus16)){choose15(focus16);view=angleView15(first15,focus16)}}
 if(/^#(20|6|45)-hall$|^#6-(relief|gallery|vault|arches|stairs)$/i.test(location.hash)){
   flight=null;wingStand17(Number(location.hash.slice(1).split('-')[0]),({relief:4,gallery:1,vault:2,arches:5,stairs:7})[location.hash.split('-')[1]]||0,true)

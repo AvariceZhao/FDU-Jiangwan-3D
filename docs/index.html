@@ -7,7 +7,7 @@
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
 <link rel="preload" href="./initial-8f88e2900d41.pack" as="fetch" crossorigin>
 <title>江湾漫游 · 复旦大学江湾校区 3D 导览</title>
-<link rel="stylesheet" href="./style.css?v=18.0"><link rel="license" href="./LICENSE.txt">
+<link rel="stylesheet" href="./style.css?v=18.1"><link rel="license" href="./LICENSE.txt">
 </head>
 <body>
 <canvas id="map" aria-label="江湾校区三维模型"></canvas>
@@ -87,7 +87,7 @@
   } else if (surface.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})) {
     function start(attempt) {
       const bundle = document.createElement('script')
-      bundle.src = './campus.js?v=18.0' + (attempt ? '&retry=' + attempt : '')
+      bundle.src = './campus.js?v=18.1' + (attempt ? '&retry=' + attempt : '')
       bundle.onerror = () => {
         bundle.remove()
         if (attempt < 3) {

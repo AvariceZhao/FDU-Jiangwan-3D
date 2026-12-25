@@ -6,6 +6,12 @@
 
 从中心广场出发，沿日湖散步，或把时间条拖到傍晚，看校园亮起灯光。支持电脑和手机浏览器，需要 WebGL 2。
 
+## 18.1 漫游性能
+
+拖动鸟瞰、切换地点和第一人称转身时，保持原有分辨率、抗锯齿、阴影、倒影、植被和天气效果。显卡忙时优先绘制最新视角，停止移动后也会补齐最后一帧。
+
+电脑端会提前准备常用场景、材质和部分室内空间，减少第一次按 F 漫游、按 E 进楼时的停顿。这会多用一些内存。触屏设备和浏览器报告内存较少的设备仍按需加载。网络较慢时，树冠会在高清贴图到达后自动更新。
+
 ## 18.0 四季江湾与二号交叉学科楼
 
 [从四楼看中庭](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-atrium)　·　[三楼乒乓球桌](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-pingpong)　·　[二楼学习平台](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-platform)　·　[一楼入口](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-hall)
