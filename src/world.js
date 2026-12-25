@@ -44,6 +44,8 @@ let southPatch17=canvas(994,1095)
  westPatch17.getContext("2d").drawImage(ctx.canvas,1570,1350,738,804,0,0,738,804)
  let civicPatch17=canvas(429,355)
  civicPatch17.getContext("2d").drawImage(ctx.canvas,2084,1849,429,355,0,0,429,355)
+ let villagePatch17=canvas(1036,783)
+ villagePatch17.getContext("2d").drawImage(ctx.canvas,226,2184,1036,783,0,0,1036,783)
  let lotusPatch17=canvas(846,703)
  lotusPatch17.getContext("2d").drawImage(ctx.canvas,1916,2142,846,703,0,0,846,703)
  let greenPatch17=canvas(706,785)
@@ -76,7 +78,7 @@ pond([[366,1254],[422.223,1115.029],[459.562,997.526],[492.091,934.273],[512.455
 pond([[877,790],[882,758],[903,741],[923,760],[916,803],[891,814]])
 pond([[946,131],[995,87],[1122,175],[1335,263],[1490,289],[1484,316],[1312,300],[1120,226]])
 for(const p of [
- [[306,1210],[459,925],[527,799],[585,694],[646,554],[802,305],[950,79]],[[844,82],[1012,180],[1195,268],[1379,335],[1520,359]],[[907,1241],[963,990],[1077,834],[1217,684],[1339,504],[1392,319],[1428,207]],[[161,902],[252,888],[352,944],[434,984]]
+ [[306,1210],[459,925],[527,799],[585,694],[646,554],[802,305],[950,79]],[[844,82],[1012,180],[1195,268],[1379,335],[1520,359]],[[907,1241],[963,990],[1077,834],[1217,684],[1339,504],[1392,319],[1428,207]],[[161,913],[189.72,904.57],[217.503,900.153],[241.043,900.743],[259.877,903.373],[278.673,908.431],[293.11,914.323],[329.61,933.344],[376.759,958.017],[413.344,978.44],[429.153,987.31]]
 ])road(p,17,'#b3b7ad')
 for(const p of [
  [[850.23,834.482],[861.8,741.67],[869.6,701.7],[876.49,672.1],[918,642],[979,572],[995.8426,540.4737],[1009.4134,530.6119],[1014.0483,527.2517],[1022.6778,520.6398],[1031.4738,514.5217],[1039.0736,510.2969],[1048.0005,505.6948],[1059.6213,499.8139],[1071.5421,494.4088],[1083.768,489.7059],[1093.7889,486.2734],[1099.734,484.166]],
@@ -485,7 +487,42 @@ function applyAlbum17(s,kind){
     evening17*=mix(1.,.82,grazing);
     outgoingLight=mix(mix(outgoingLight,pane17,.848),evening17,night);
    }
-   #include <opaque_fragment>`)
+      // A sunlit frame, recessed glazing and the curtain a little further
+   // back should not slide in unison. Project the view vector in metres
+   // onto the sash. Keep light state and blind height fixed per room.
+   if(window17.z>.9 && room17.z>.62 && room17.w>.38 && dist15<94.){
+    vec3 eye177=inverseTransformDirection(normalize(vViewPosition),viewMatrix);
+    vec3 nw177=inverseTransformDirection(normal,viewMatrix);
+    vec3 side177=vec3(nw177.z,0.,-nw177.x);
+    vec2 gaze177=vec2(dot(eye177,side177),eye177.y)/max(.42,abs(dot(eye177,nw177)));
+    float row177=max(1.,floor(room17.z/3.18+.64));
+    vec2 dim177=vec2(room17.w,room17.z/row177);
+    vec2 q177=vec2(window17.x,fract(window17.y*row177));
+    float level177=floor(window17.y*row177);
+    float family177=fract(room17.x*.742+.478*room17.y+.682*level177+.14*window17.w);
+    float seed177=fract(room17.y*.613+window17.w*.882+.377*level177);
+    float sideLight177=smoothstep(.15,.56,seed177);
+    vec2 reveal177=q177-.126*gaze177/dim177;
+    vec2 edge177=min(reveal177,1.-reveal177)*dim177;
+    float rebate177=smoothstep(-.077,.059,min(edge177.x,edge177.y));
+    vec2 curtain177=q177-.286*gaze177/dim177;
+    float closed177=smoothstep(.532,.613,family177);
+    float pull177=1.01-.676*seed177-.162*sideLight177;
+    float blind177=closed177*smoothstep(pull177-.014,pull177+.008,curtain177.y);
+    float floor177=smoothstep(.17,.28,curtain177.y);
+    float ribs177=sin(curtain177.y*dim177.y*92.)*(1.-smoothstep(9.,32.,dist15));
+    float cloth177=sin(curtain177.x*dim177.x*22.+seed177*8.);
+    float c177=mix(.578+.293*family177,.852+.087*ribs177+.083*cloth177,blind177);
+    float alpha177=(1.-smoothstep(55.,94.,dist15))*(1.-.962*night);
+    vec3 colour177=mix(vec3(.946,1.,1.021),vec3(1.012,.981,.944),room17.y);
+    vec3 light177=outgoingLight*mix(.74,1.,rebate177)*colour177*c177;
+    light177+=vec3(.082,.074,.063)*blind177*(.79+.19*cloth177)*rebate177;
+    light177*=mix(.851,1.,floor177);
+    light177+=ref15*(.088+.141*grazing)*(.52+.445*sideLight177);
+    outgoingLight=mix(outgoingLight,light177,alpha177);
+   }
+   #include <opaque_fragment>
+`)
  }else if(kind==='wall'){
   s.uniforms.ivory17={value:new T.Vector4(...photoRects17.chFlat)}
   s.uniforms.brown17={value:new T.Vector4(...photoRects17.chGranite)}
@@ -574,6 +611,7 @@ function fixture17(title,sitesX,sitesZ,yaw,interior=0){
   }
  }
  const shapes={b:boxGeo,c:new T.CylinderGeometry(1,1,1,14),f:new T.CylinderGeometry(1,1,1,36),t:new T.CylinderGeometry(1,.682,1,19),o:new T.SphereGeometry(1,15,10),p:new T.CylinderGeometry(.074,1,1,10),r:new T.TorusGeometry(1,.057,5,48)}
+ for(const id of ['o','c','f'])shapes[id].userData.round178=id
  const bins={},labels=[]
  let member=null
  function put(k,x,y,z,w,h,d,color,id='m',a=0,pitch=0,roll=0,quat=null){
@@ -1091,6 +1129,10 @@ function registerStoop17(label,x,z,a,w,back,top,n,tread,rise,base=.046){
  return q
 }
 function porchLevel17(x,z){
+ if(x>358&&x<366&&z>877&&z<885){
+  const level=vestibule16Rule178(x,z,true)
+  if(level!==null)return level
+ }
  if(abs(x-765)<13&&abs(z-975)<16){let deck=moonFoot17(x,z);if(deck!==null)return deck}
  if(abs(x-918)<30&&abs(z-642)<30){let h=civicLedges17(x,z);if(h!==null)return h}
  if(x>849&&x<929&&z>579&&z<668){let h=lawGrade17(x,z);if(h!==null)return h}
@@ -2674,7 +2716,7 @@ function frame(x,z,a,f){
 function part(g,x,y,z,w,h,d,c,a=0,tilt=0){
  if(roomFacade17===22)y+=northLift17
  if(suppress8)return
- const [xx,zz]=xy(x,z),mat=g===frond16?fern16:g===sprig15?foliage15:dressing(g,c,h,w,d)
+ const [xx,zz]=xy(x,z),mat=g===frond16?fern16:g===sprig15?foliage15:g===branches?bark177:dressing(g,c,h,w,d)
  if(!archDecor&&y-h/2<1.55&&y+h/2>.56&&g!==leafGeo&&g!==coneGeo&&g!==sprig15&&h>.26){
  oc.save();oc.translate(xx,zz);oc.rotate(A+a*D)
  oc.fillStyle=(w>3&&d>3&&h>3)?'#ad7c47':'#423427'
@@ -5083,67 +5125,62 @@ const college15=(()=>{
    }
    abVault17(1)
   })
-  // A opens on the short east side. Galleries at two levels project from the fanlight.
+  // East entrance. Four second-floor lights stand above a raised glazed
+  // vestibule. The two roundels and paired piers sit outside these lights.
   const cz=p-1.983,r=7.43,front=cz+r
-  cyl(0,4.226,cz,r,8.452,face,fineGeo)
+  cyl(0,5.153,cz,r,10.306,face,fineGeo)
   for(let s of [-1,1])towerFront17(s*9.671,p-.441,20.955,4.556)
   finishDetail(()=>{
-   for(let [v,t,dr,c] of [[1.966,3.918,.136,deep],[3.996,.184,.262,bronze],[4.207,.234,.231,sand],[4.394,.173,.31,cap],[8.199,.144,.134,sill],[8.391,.204,.312,face],[8.597,.186,.373,cap],[8.734,.102,.275,flash]])cyl(0,v,cz,r+dr,t,c,fineGeo)
-   for(let j=-4;j<=4;j++)frame(0,cz,j*12.6,()=>{
-    if(abs(j)<3){
-     box(0,6.43,r-.026,.866,2.62,.128,ironwork)
-     flat17('teachLight',0,5.118,r+.072,.737,2.648,1,{gain:.943+.104*cos(j)})
-     for(let side of [-1,1])box(side*.517,6.44,r+.092,.198,3.308,.298,face)
-    }else{
-     box(0,6.43,r+.089,1.186,1.24,.19,sand)
-     flat17('teachRose',0,5.896,r+.197,1.046,1.08,1)
-    }
-    box(.765,6.411,r-.015,.099,3.414,.224,sill)
-   })
-   // Open drum, a parapet with individual sandstone mullions, then the upper fan.
-   for(let i=-5;i<=5;i++)frame(0,cz,i*13,()=>{
-    let rr=6.587
-    box(0,10.216,rr,.539,3.235,.583,face)
-    box(0,11.617,rr,.691,.34,.789,sand)
-    box(0,8.959,rr,.66,.348,.708,cap)
-    frame(0,0,6.5,()=>{
-     box(0,11.935,rr+.049,1.606,.365,.795,face)
-     box(0,12.176,rr+.066,1.659,.141,.943,cap)
-     box(0,12.312,rr+.036,1.644,.141,.807,flash)
+   for(let [v,t,dr,c] of [[2.679,5.324,.115,deep],[5.336,.148,.227,bronze],[5.516,.21,.185,sand],[6.338,.123,.199,sill],[6.45,.097,.286,cap],[9.761,.188,.126,sill],[10.034,.38,.262,face],[10.282,.163,.421,cap],[10.446,.188,.307,flash]])cyl(0,v,cz,r+dr,t,c,fineGeo)
+   // Individual reveals and the raised inscription are built with the entry below.
+   for(let s of [-1,1]){
+    for(let j of [0,1])frame(0,cz,(37.57+19.51*j)*s,()=>{
+     box(0,8.37,r+.094,1.452,1.594,.223,sand)
+     flat17('teachRose',0,7.743,r+.216,1.313,1.26,1)
+     for(let e of [-1,1])box(e*1.091,8.073,r+.004,.197,3.203,.265,sill)
+    })
+    frame(0,cz,24.76*s,()=>box(0,8.037,r+.023,.314,3.253,.319,face))
+   }
+   // Open the axis of the colonnade for the smaller glazed arch.
+   for(let s of [-1,1])for(let i=0;i<5;i++)frame(0,cz,(13.17+13.05*i)*s,()=>{
+    const rr=6.698
+    box(0,12.205,rr,.504,3.438,.58,face)
+    box(0,13.668,rr,.742,.319,.761,sand)
+    box(0,10.741,rr,.696,.366,.719,cap)
+    for(let [y,h] of [[10.982,.144],[13.457,.114],[13.842,.084]])box(0,y,rr,.599,h,.698,cap)
+    frame(0,0,6.524*s,()=>{
+     box(0,14.069,rr+.069,1.666,.457,.885,face)
+     box(0,14.368,rr+.075,1.687,.163,.984,cap)
+     box(0,14.481,rr+.059,1.672,.091,.877,flash)
     })
    })
    const fy=16.628,f=p+1.374
-   box(0,12.667,p+.616,9.38,8.418,1.374,sand)
-   box(0,12.812,f,7.858,7.63,.137,glass)
-   for(let i=-2;i<=2;i++)box(i*1.44,12.812,f+.128,.089,7.614,.121,ironwork)
+   box(0,13.606,p+.616,9.38,6.572,1.374,sand)
+   box(0,13.61,f,7.858,6.53,.137,glass)
+   for(let i=-2;i<=2;i++)box(i*1.44,13.61,f+.128,.089,6.53,.121,ironwork)
    box(0,fy+.146,p+.841,9.384,1.248,.834,sand)
    part(half,0,fy,f+.062,4.73,4.73,1,glass)
    for(let [rr,t,z,c] of [[4.426,.17,.086,ironwork],[4.718,.276,.175,face],[4.907,.174,.324,cap],[5.098,.191,.197,sand],[5.195,.13,.272,face]])arc(0,fy,f+.047,rr,t,c,z)
-
    arc(0,fy,f+.161,2.659,.502,cap,.61)
    for(let s of [-1,1]){
     box(s*2.399,14.365,f+.355,.543,4.683,.722,face)
     box(s*4.791,14.219,f+.167,.776,5.384,.571,sand)
    }
-   facePatch17('teachArch',0,fy-.003,f+.234,10.16,5.177,({panel,arch})=>{panel(arch(2,3,98,100,97),.319,.065,1)},{gain:.971,band:[.7,1.5,99.4,72]})
-   entry(front+.121,5.875,.441)
-   box(0,3.866,front+.185,7.219,.678,1.416,deep)
-   box(0,4.393,front+.391,5.508,1.198,1.576,'#877871')
-   flat17('teachName',0,3.772,front+1.189,4.835,1.342,0,{gain:1.03})
+   facePatch17('teachArch',0,fy-.003,f+.234,10.16,5.177,({panel,arch})=>{panel(arch(2,3,98,100,97),.319,.065,1)},{gain:.851,band:[.7,1.5,99.4,72]})
+   // Dark jambs, the projecting name stone, and the short window returns.
    for(let s of [-1,1]){
-    box(s*3.38,1.989,front+.144,.891,3.978,1.464,deep)
-    flat17('teachRed',s*3.38,.078,front+.887,.852,3.567,0,{gain:1.12})
-    box(s*3.38,.306,front+.166,1.021,.56,1.533,bronze)
+    box(s*3.546,2.629,front+.148,.867,5.258,2.039,deep)
+    flat17('teachRed',s*3.546,.068,front+1.178,.846,5.127,0,{gain:1.058})
+    box(s*3.546,.324,front+.161,1.012,.625,2.138,bronze)
     frame(s*6.593,p+1.562,0,()=>{
-     box(0,2.173,0,2.566,4.346,4.181,face)
-     box(0,4.394,0,2.786,.175,4.379,cap)
-     window15(0,.434,2.113,.837,2.79,true,true)
+     box(0,2.939,0,2.566,5.878,4.181,face)
+     box(0,5.932,0,2.786,.176,4.379,cap)
+     window15(0,1.12,2.113,.994,3.604,true,true)
     })
    }
-   frame(0,front,0,()=>stoneFlight17('A 教学楼 · 东门',5.906,.333,1.111,3,.343,.133,{parapet:.361,cap:.046,base:.042}))
+   frame(0,front,0,()=>aEntrance17(fy,f-front,r))
   })
  }
-
 
  function buildingB17(){
   function body(u,v,w,d,h,sides,plant=false){
@@ -8135,11 +8172,17 @@ function sci15(x,z,w,d,a,h,type){
    }
   }
  }
- function shell(W,L,H,b=4.45,n=1,flat=false){
+ function shell(W,L,H,b=4.45,n=1,flat=false,cutBase=null){
   pad(W,L)
-  B(0,H/2,0,W,H-.02,L,stone15)
-  B(0,b/2,0,W+.17,b,L+.17,ash)
-  B(0,.298,0,W+.31,.54,L+.31,shade15)
+  if(cutBase){
+   cutBase(W,L,.01,H-.01,stone15)
+   cutBase(W+.17,L+.17,0,b,ash)
+   cutBase(W+.31,L+.31,.028,.568,shade15)
+  }else{
+   B(0,H/2,0,W,H-.02,L,stone15)
+   B(0,b/2,0,W+.17,b,L+.17,ash)
+   B(0,.298,0,W+.31,.54,L+.31,shade15)
+  }
   finishDetail(()=>{
    B(0,b-.31,0,W+.32,.23,L+.32,shade15)
    B(0,b-.09,0,W+.52,.29,L+.52,crownC)
@@ -8155,14 +8198,15 @@ function sci15(x,z,w,d,a,h,type){
    frame(0,Z,0,()=>finishDetail(()=>fn(U,rot)))
   })
  }
- function panel(W,H,b=4.45,rows=5,style='normal',near=false,offset=0){
+ function panel(W,H,b=4.45,rows=5,style='normal',near=false,offset=0,sideEntry=false){
   let n=group==='second'&&W===15.995?5:max(1,Math.round((W-.65)/(style==='pair'?4.1:3.12))),step=(W-.59)/n
   let pitch=(H-b-.77)/rows
   for(let j=0;j<n;j++){
    let u=offset+(j+.5-n/2)*step
    let wide=min(step*.576,2.36)
-   fen(u,b*.501,wide,b*.532,.18,near)
-   if(near){
+   const keepSill=!sideEntry||j<n-1
+   if(keepSill)fen(u,b*.501,wide,b*.532,.18,near)
+   if(keepSill&&near){
     for(let s of both)B(u+s*(wide*.5+.27),b*.493,.231,.257,b*.72,.284,ash)
     B(u,b*.864,.234,wide+.75,.17,.39,crownC)
    }
@@ -8307,13 +8351,7 @@ function sci15(x,z,w,d,a,h,type){
    const coolBase='#67635f',cool='#f3f2ee'
    if(west){
     B(0,15.553,.016,33.812,20.413,.039,cool)
-    if(s===1){
-     // One opening at the inner end of the western arm. Both the reveal
-     // and the room behind it are cut out of the original solid mass.
-     B((-16.908-16.328)/2,2.676,.094,.58,4.743,.037,coolBase)
-     B((-14.566+16.908)/2,2.676,.094,31.474,4.743,.037,coolBase)
-     B(-15.447,3.887,.094,1.762,2.321,.037,coolBase)
-    }else B(0,2.676,.094,33.817,4.743,.037,coolBase)
+    B(0,2.676,.094,33.817,4.743,.037,coolBase)
     B(0,4.993,.165,33.848,.17,.167,'#484742')
     B(0,5.208,.241,33.848,.209,.162,'#716c65')
     B(0,5.338,.256,33.848,.077,.193,'#7b7870')
@@ -8479,28 +8517,7 @@ function sci15(x,z,w,d,a,h,type){
     for(let s of both){
      // Revolve about the root of each arm, never through the central court.
      frame(s*17.43,.51,dir*s*8.018,()=>frame(s*16.905,0,0,()=>{
-      if(s===-1&&!rear){
-       const W=33.81,L=14.031,h=H-.036
-       pad(W,L)
-       // In the arm frame x decreases away from the corner and -z is
-       // the court. Leave a clear vestibule up to v=15.1, t=11.3.
-       function recess(w,d,low,top,color){
-        const x=8.256,z=-3.69,y=min(3.29,top)
-        B((x-w*.5)/2,(y+low)/2,0,x+w*.5,y-low,d,color)
-        B((w*.5+x)/2,(y+low)/2,(d*.5+z)/2,w*.5-x,y-low,d*.5-z,color)
-        if(top>y)B(0,(y+top)/2,0,w,top-y,d,color)
-       }
-       recess(W,L,.01,h-.01,stone15)
-       recess(W+.17,L+.17,0,b,ash)
-       recess(W+.31,L+.31,.028,.568,shade15)
-       finishDetail(()=>{
-        B(0,b-.31,0,W+.32,.23,L+.32,shade15)
-        B(0,b-.09,0,W+.52,.29,L+.52,crownC)
-        B(0,h-.58,0,W+.22,.177,L+.22,joint)
-        B(0,h-.36,0,W+.56,.27,L+.56,highlight)
-        roof15(W,L,h,2,true)
-       })
-      }else shell(33.81,14.031,H-.036,b,2,true)
+      shell(33.81,14.031,H-.036,b,2,true)
       elevations(33.81,14.031,(w,rot)=>{
        if(rot===0)fivePairs(s,false)
        if(rot===180)fivePairs(-s,true,s*dir<0)
@@ -8526,10 +8543,30 @@ function sci15(x,z,w,d,a,h,type){
    })
   }
   arms(false);arms(true)
+  // Both the spine and the adjoining front block occupy the turn inside
+  // the entrance. Leave a real passage under the gallery, keeping the
+  // outer leaf continuous except at the narrow end bay of the spine.
+  const opening178=portal178()
+  const hallBase178=(x,z)=>(w,d,bottom,top,col)=>{
+   const left=x-w/2,right=x+w/2,near=z-d/2,far=z+d/2
+   const {wallX,wallZ}=opening178
+   const a=wallZ-1.564,j=wallZ-.895,k=wallZ+.895,end=wallZ+7.24
+   const stop=wallX+.684,back=wallX+3.421,y=min(top,3.273)
+   function piece(l,r,u,v){
+    l=max(left,l);r=min(right,r);u=max(near,u);v=min(far,v)
+    if(r-l>.0001&&v-u>.0001)B((l+r)/2-x,(bottom+y)/2,(u+v)/2-z,r-l,y-bottom,v-u,col)
+   }
+   piece(left,right,near,a)
+   piece(left,stop,a,j)
+   piece(left,stop,k,end)
+   piece(back,right,a,end)
+   piece(left,right,end,far)
+   if(top>y)B(0,(y+top)/2,0,w,top-y,d,col)
+  }
   // Upper walkways wrap a lightwell, with a partially glazed roof over the lower hall.
   for(let s of both)frame(11.956*s,-18.402,0,()=>{
-   shell(10.988,26.52,H+.037,b,1,true)
-   elevations(10.988,26.52,(W,rot)=>panel(W,H,b,6,'normal',true),[0,180])
+   shell(10.988,26.52,H+.037,b,1,true,s<0?hallBase178(-11.956,-18.402):null)
+   elevations(10.988,26.52,(W,rot)=>panel(W,H,b,6,'normal',true,0,s<0&&rot===90),[0,180])
    for(let t of both){
     B(s*1.57,H+.932,10.753*t,3.246,1.815,3.913,stone15)
     B(s*1.57,H+1.941,10.753*t,3.451,.222,4.053,highlight)
@@ -8547,7 +8584,7 @@ function sci15(x,z,w,d,a,h,type){
    B(j*1.541,11.812,-18.39,1.51,.244,19.88,'#9eb4bc')
    for(let t=-9;t<=9;t++)B(j*1.541,11.974,t-18.39,1.527,.072,.055,highlight)
   }
-  shell(35.799,14,H+.02,b,1,true)
+  shell(35.799,14,H+.02,b,1,true,hallBase178(0,0))
   elevations(35.799,14,(W,rot)=>{if(rot===0)portal();else panel(13.524,H,b,6,'tall',true)},[90,270])
   frame(0,-36.597,180,()=>{
    shell(35.733,13.711,H-.094,b,1,true)
@@ -10975,7 +11012,7 @@ function living15(x,z,w,d,a,h,type){
  frame(x===891?mealX17:x,x===891?mealZ17:z,a,()=>{
   if(x===750)return // the original rectangular annex overlapped the round dining hall
   else if(x===891)cafeNorth15(w,d)
-  else if(x<500)oldDorm15(w,d,h,x,z)
+  else if(x<500)return
   else dormNorth15(x,w,d)
  })
  return true
@@ -12616,59 +12653,6 @@ function dormLobby17(num,u,y){
 }
 
 
-function oldDorm15(w,d,h,x,z){
- const body='#ded1b6',jamb='#896f5e',base='#685349',n=Math.round(h/3.1),p=h/n
- pad(w,d)
- box(0,h/2,0,w,h,d,body)
- box(0,.546,0,w+.24,1.09,d+.24,base)
- box(0,h+.081,0,w+.94,.34,d+.94,'#eee4d1')
- box(0,h+.301,0,w-.271,.154,d-.271,'#8e8d87')
- for(const side of [0,180,90,270])frame(0,0,side,()=>{
-  const span=side%180?d:w,dep=(side%180?w:d)/2,nn=side%180?3:9
-  for(let i=0;i<nn;i++){
-   let u=(i-(nn-1)/2)*(span-1.31)/nn
-   const stairCore=i===(nn-1)/2&&! (side%180)
-   if(stairCore)box(u,h/2,dep+.114,4.337,h,.411,'#bda48a')
-   for(let j=0;j<n;j++){
-    if(j===0&&stairCore)continue
-    let yy=(j+.535)*p,zz=dep+(stairCore?.461:.104)
-    box(u,yy,zz,2.266,1.814,.158,(i+j)%3?glass:clockGlass)
-    box(u,yy-.973,zz+.061,2.507,.162,.387,'#d3c7af')
-    finishDetail(()=>{
-     for(let k of [-1,1])box(u+k*.413,yy,zz+.122,.053,1.792,.092,'#464347')
-     box(u,yy+.521,zz+.13,2.266,.05,.081,'#514c4a')
-    })
-   }
-  }
-  for(let k of [-1,1]){
-   box(k*(span/2-.427),h*.5,dep+.079,.797,h,.326,'#b89877')
-   box(k*(span/2-.713),h*.5,dep+.286,.096,h,.099,'#867563')
-  }
-  box(0,h-.472,dep+.08,span+.507,.229,.415,'#ad937a')
-  box(0,h-.813,dep+.122,span+.428,.119,.348,'#ecdfc5')
-  if(side%180===0){
-   for(let s of [-1,1]){
-    box(s*3.029,1.776,dep+2.253,.254,3.131,.308,jamb)
-    box(s*3.029,.389,dep+2.253,.348,.778,.38,base)
-   }
-   for(let j=1;j<n;j++)for(let i of [-3,-1,1,3]){
-    const xx=i*(span-1.31)/9-(i<0?1:-1)*1.538,yy=(j+.341)*p
-    box(xx,yy,dep+.261,.738,.519,.396,'#bdb9ae')
-    box(xx,yy-.293,dep+.26,.791,.066,.492,'#77695b')
-    finishDetail(()=>{
-     for(let l=0;l<5;l++)box(xx,yy+l*.082-.164,dep+.475,.586,.032,.041,'#696966')
-    })
-   }
-   box(0,1.588,dep+.45,6.276,3.176,.661,jamb)
-   for(let s of [-1,1])entry15(s*1.618,dep+.841,.127,2.51,2)
-   box(0,3.257,dep+1.27,7.14,.236,2.894,'#554e48')
-   box(0,3.406,dep+1.263,7.283,.111,2.93,'#d8cbb3')
-   box(0,2.825,dep+.83,.743,.614,.089,'#473832')
-   type15('公寓',0,2.832,dep+.883,.611,.353,'#fff7e4')
-  }
- })
-}
-
 
 // Composite plan reconstructed from the two outer rectangles, two
 // quadrant radii and the measured setback of each corner. The wings
@@ -12843,6 +12827,7 @@ const gymCore17=[715.015,897.617,-1.524],gymCorner17=[
  {c:35.823,r:20.817,step:8,a:180}
 ]
 function gymOpen17(x,z){
+ if(x<513&&x>173&&z>690&&z<995&&x<951-z*.515)return true
  if(x>782&&x<951&&z>711&&z<836||x>852&&x<963&&z>698&&z<740&&z>699+(x-878)*.15||x>931&&z>731&&x<1046&&z<911&&z<2256-x*1.365)return true
  if(x>451&&x<923&&z>1088&&z<1144||x>762&&x<944&&z>1001&&z<1110||x>854&&x<968&&z>826&&z<1023)return true
  if(x>772&&x<881&&z>829&&z<1007)return true
@@ -13622,7 +13607,8 @@ for(let p of [
  [925,968,44,17,-13,9],[822,1075,37,12,0,7]
 ])block(...p)
 
-for(let i=0;i<4;i++)for(let j=0;j<3;j++)block(286+46*i-17*j,771+21*i+35*j,35,13,26,16+j*2)
+// Keep the planting mask stable across the canal.
+for(let i=0;i<4;i++)for(let j=0;j<3;j++)frame(286+46*i-17*j,771+21*i+35*j,26,()=>pad(35,13))
 runPhoto17(5,()=>sports15())
 const pitchLayout17=[632.228,825.462,14.378]
 const courtLayout17=[661.41,729.402,4.858]
@@ -14421,8 +14407,8 @@ const entry16=[
  [1005,207,-162,11.4,10.3,15,25],
  [604,694,90,7.9,9.8,12,23],
  [477.131,929.028,119.366,12,5.65,12.4,25],
- [443,917,-61,8.1,9.2,11.8,21],
- [358,931,28,7.25,6.8,11.5,18]
+ [445.583,912.679,-60.634,11.4,16.4,15.8,21],
+ [364.246,931.69,29.366,7.25,7.8,13.5,18]
 ]
 function at16(i,u,v){
  const [x,z,a]=entry16[i],c=cos(a*D),s=sin(a*D)
@@ -14448,7 +14434,7 @@ const avenues16=[
 ]
 for(let i=1;i<8;i++){
  let [x,z,a,l,r]=entry16[i]
- if(i===2)continue
+ if(i===2||i>=6)continue
  road(avenues16[i-1],i<6?8.3:5.6,'#999791')
  local(x,z,a,()=>{
   rect((r-l)/2,0,l+r+4,10.5,'#c1b9a9')
@@ -14558,26 +14544,84 @@ const mask=ctx.getImageData(0,0,4096,4096).data
   ctx.restore();lotusPatch17=null
  }
 
+ {
+  ctx.save();ctx.beginPath()
+  for(let [x,z] of [[192,805],[265,712],[325,714],[499,817],[468,888],[431,957],[328,921],[291,900],[267,893],[232,889],[191,879]])ctx.lineTo(x,z)
+  ctx.closePath();ctx.clip();ctx.setTransform(1,0,0,1,0,0)
+  ctx.drawImage(villagePatch17,226,2184);ctx.restore();villagePatch17=null
+ }
  function free(x,z){
  const i=(Math.floor((z+65)*scale)*4096+Math.floor((x-100)*scale))*4
  return mask[i+1]>mask[i]+6&&mask[i+1]>mask[i+2]+35
 }
+const bark177=new T.MeshLambertMaterial()
+bark177.customProgramCacheKey=()=>'weathered-stems'
+bark177.onBeforeCompile=s=>{
+ s.uniforms.trunkAge177={value:patinaMap}
+ s.uniforms.trunkChip177={value:stoneMap16}
+ s.vertexShader='varying vec3 barkUv177;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  float g177=length(instanceMatrix[0].xyz);
+  float h177=length(instanceMatrix[1].xyz);
+  float shaft177=fract(dot(instanceMatrix[3].xz,vec2(.517,.327)));
+  barkUv177=vec3(uv*vec2(g177*5.37,h177)+shaft177,(instanceMatrix*vec4(position,1.)).y);
+ `)
+ s.fragmentShader='varying vec3 barkUv177;uniform sampler2D trunkAge177,trunkChip177;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  vec2 trunk177=barkUv177.xy;
+  float age177=texture2D(trunkAge177,trunk177*vec2(1.42,.5)).r;
+  float chip177=texture2D(trunkChip177,trunk177*vec2(6.84,.888)).r;
+  float old177=texture2D(trunkChip177,trunk177*vec2(1.62,.413)).r;
+  vec3 stain177=mix(vec3(.75,.722,.69),vec3(1.32,1.395,1.26),smoothstep(.428,.63,.63*age177+.37*old177));
+  diffuseColor.rgb*=stain177*(.553+.834*chip177)*(.577+.699*smoothstep(.015,1.39,barkUv177.z+.37*old177));
+ `)
+}
+
 const sprig15=new T.PlaneGeometry(1,1)
+// Two scales of curled shoots. The old evenly packed discs had a continuous
+// outer edge. Irregular twig lengths and luminous tips open holes to the sky.
 const foliageMap15=(()=>{
- let cv=canvas(512),k=cv.getContext('2d'),st=541
- function r(){st=(st*16807)%2147483647;return st/2147483647}
- for(let j=0;j<117;j++){
-  let a=j*2.399,rad=196*Math.sqrt(r()),x=256+cos(a)*rad,y=254+sin(a)*rad,h=24+24*r()
-  k.beginPath();k.moveTo(256,329);k.quadraticCurveTo(x*.656+88,y+64,x,y);k.lineWidth=.54+r();k.strokeStyle='#4f4b3a';k.stroke()
-  let tone=70+53*(j/148)+71*r()+.10*(256-y)
-  for(let i=0;i<79;i++){
-   let p=r()*pi*2,s=Math.sqrt(r())*h,u=x+cos(p)*s,v=y+sin(p)*s*.84,c=Math.round(tone+r()*58+(y-v)*.98)
-   k.beginPath();k.ellipse(u,v,3+r()*6,2+r()*3,p*.61+r()*1.43,0,pi*2);k.fillStyle='rgb('+min(255,c*1.03)+','+min(255,c)+','+min(255,c*.91)+')';k.fill()
+ const cv=canvas(512),g=cv.getContext('2d')
+ let seed=97847
+ const R=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+ const leaves=[]
+ function branch(x,y,dx,dy,w){
+  g.beginPath();g.moveTo(x,y)
+  g.quadraticCurveTo(x+dx*.51-dy*.058,y+dy*.51+dx*.058,x+dx,y+dy)
+  g.lineWidth=w;g.strokeStyle=w>1.1?'#7a6e58':'#9b936a';g.stroke()
+ }
+ for(let j=0;j<17;j++){
+  const a=j*2.3999,rad=j<13?139+66*R():55+73*R()
+  const dx=cos(a)*rad,dy=sin(a)*rad
+  branch(250,292,dx,dy-38,1.98)
+  for(let k=0;k<9;k++){
+   const m=1.-(k/9)*.67,q=a+(k%2?1:-1)*(.412+1.1*R())
+   const x=250+dx*m,y=292+(dy-38)*m
+   const l=(37+29*R())*(k?1:.76)
+   const X=clamp(x+l*cos(q),32,479),Y=clamp(y+l*sin(q),32,479)
+   branch(x,y,X-x,Y-y,1.03)
+   const tone=101+68*R()+.197*(256-Y)+24*m
+   for(let t=-2;t<=2;t++){
+    const b=q+t*.688+R()*.184,e=10+R()*18
+    branch(X,Y,cos(b)*e,sin(b)*e,.75)
+    for(let i=0;i<7;i++){
+     const p=(i-1.25)*.219,l=sin(i*1.717+q)*(4+R()*9)
+     const u=X+cos(b)*p*e+sin(b)*l,v=Y+sin(b)*p*e-cos(b)*l
+     leaves.push([u,v,b+(i%2?.57:-.57)+R()*.6,4.7+5*R(),.314+R()*.386,clamp(tone+R()*57+p*17-9,64,249)])
+    }
+   }
   }
  }
- let tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace
+ for(let [x,y,a,w,h,c] of leaves){
+  const f=cos(a)*w,s=sin(a)*w
+  g.beginPath();g.moveTo(x-f,y-s)
+  g.bezierCurveTo(x-f*.53-s*h,y-s*.53+f*h,x-s*h,y+f*h,x+f,y+s)
+  g.bezierCurveTo(x+f*.23+s*h,y+s*.23-f*h,x-.48*f+s*h,y-.48*s-f*h,x-f,y-s)
+  g.fillStyle='rgb('+Math.round(c*(.879+.216*R()))+','+Math.round(c)+','+Math.round(c*(.73+.195*R()))+')';g.fill()
+ }
+ const tex=new T.CanvasTexture(cv)
+ tex.colorSpace=T.SRGBColorSpace
  return tex
 })()
+
 const foliage15=new T.MeshLambertMaterial({map:foliageMap15,alphaTest:.34,side:T.DoubleSide})
 const leafDepth15=new T.MeshDepthMaterial({map:foliageMap15,alphaTest:.34,depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
 for(const m of [foliage15,leafDepth15])m.onBeforeCompile=s=>{
@@ -14588,7 +14632,14 @@ for(const m of [foliage15,leafDepth15])m.onBeforeCompile=s=>{
  mvPosition.xy+=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*uv15;
  gl_Position=projectionMatrix*mvPosition;`)
  if(m===foliage15)s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
- outgoingLight=outgoingLight*.37+diffuseColor.rgb*(.27+vMapUv.y*.20)*max(.13,hemisphereLights[0].skyColor.r*.81);
+
+ vec3 toward177=normalize(vViewPosition);
+ float edge177=clamp(dot(-toward177,directionalLights[0].direction),0.,1.);
+ float radiance177=max(.097,hemisphereLights[0].skyColor.g);
+ vec3 bounce177=vec3(1.05,1.02,.961)*mix(.262,.528,vMapUv.y)*radiance177;
+ bounce177+=vec3(.106,.097,.059)*directionalLights[0].color*edge177*edge177;
+ outgoingLight=.512*outgoingLight+diffuseColor.rgb*bounce177;
+
  #include <opaque_fragment>`)
 }
 
@@ -14613,8 +14664,8 @@ function tree(x,z,h=5+rnd()*6,c=pick(greens),full=true,planned=false){
  const baseT=new T.Color(pine?'#42684c':c).lerp(new T.Color('#537238'),.25)
  const num=full?11:6
  for(let j=0;j<num;j++){
-  const a=j*2.409+x,e=(j+.5)/num,spread=(.54+.22*randomFinish())*(pine?1.1-e:Math.sin(e*pi)*.8+.12),size=sz*(pine?1.55-e:.99+randomFinish()*.59)
-  const t=baseT.clone().multiplyScalar((.73+e*.83+.23*randomFinish())*(pine?1:.85))
+  const a=j*2.409+x,e=(j+.5)/num,spread=(.57+.354*randomFinish())*(pine?1.1-e:Math.sin(e*pi)*.8+.12),size=sz*(pine?1.55-e:.942+randomFinish()*.607)
+  const t=baseT.clone().multiplyScalar((.611+e*.971+.245*randomFinish())*(pine?1:.971))
   part(sprig15,x+cos(a)*sz*spread,h*(.457+e*(pine?.56:.477)),z+sin(a)*sz*spread,size,size*(.875+randomFinish()*.255),size,t,j*36)
  }
 
@@ -14692,18 +14743,12 @@ for(let i=0;i<0;i++){
   if(i%3!==0)box(0,1,-.169,.295,.361,.155,i%2?'#463a34':'#24374c')
  })
 }
-// Surrounding neighborhoods are kept below the focal silhouettes.
 for(let i=0;i<175;i++){
- let x=110+rnd()*1430,z=rnd()*1365
- if(x>936-.57*z&&x<1890-z*.76&&z>33+.42*(x-925)&&z<1180||x>151&&x<540&&z>600&&z<1070)continue
- let h=10+rnd()*24,w=16+rnd()*13
- if(z>1102&&x>267&&x<1039)continue
- frame(x,z,26,()=>{
-  box(0,h/2,0,w,h,19,'#c9c3b7')
-  for(let s of [-1,1])for(let j=2;j<h-1;j+=3.2)box(0,j,s*9.52,w-2,1.41,.084,'#7c8587')
-  box(0,h+.36,0,w+.4,.68,19.4,'#aca99e')
- })
-}
+   const x=110+rnd()*1430,z=rnd()*1365
+   if(x>936-.57*z&&x<1890-z*.76&&z>33+.42*(x-925)&&z<1180||x>151&&x<540&&z>600&&z<1070)continue
+   rnd();rnd()
+  }
+
 // A line of precast kerbs, dark surrounds, bicycles and low clipped planting at ground level.
 for(let [x,z,a,w,depth,m] of [[818.002,672.021,-68.901,23.211,23.916,5.776],[744.649,659.062,21.099,22,6.047,5.684]]){
  frame(x,z,a,()=>{for(let s of [-1,1]){
@@ -14721,19 +14766,10 @@ for(let [x,z,a,w,depth,m] of [[818.002,672.021,-68.901,23.211,23.916,5.776],[744
   })
  }})
 }
-for(let i=0;i<3;i++){
- const x=286+46*i-17*2,z=771+21*i+70
- road([[x-16,z+10],[x+34,z+31]],3.8,'#c5bdae',false)
-}
-for(let j=0;j<3;j++){
- const x=286-j*17,z=771+35*j
- local(x,z,26,()=>{rect(68,16,218,5.8,'#9f9b92')
-  for(let k=0;k<4;k++){rect(50.6*k,10.6,5.3,8.4,'#c3bdb0');rect(50.6*k,-12.8,37,9,'#839b54')}
- })
-}
+
 for(let i=0;i<5;i++){
  const x=262+45.6*i,z=759+21.7*i
- road([[x,z-6],[x-51,z+97]],5.2,'#b2aba0',false)
+
  for(let j=0;j<10;j++)tree(x-5.37*j-5.8,z+10*j,5.1+rnd()*3.23,pick(greens),false)
 }
 for(let j=0;j<22;j++)tree(220+10.45*j,845+4.93*j,7.6+rnd()*2.78,pick(greens),false)
@@ -14933,7 +14969,9 @@ function avenueNursery17(x,z,yaw){
  foliage.onBeforeCompile=p=>{
   p.fragmentShader=p.fragmentShader.replace('#include <opaque_fragment>',`
    float fanLight=max(.066,hemisphereLights[0].skyColor.r*.787);
-   outgoingLight=.611*outgoingLight+diffuseColor.rgb*fanLight*(.261+.232*vMapUv.y);
+
+   float rim177=max(0.,dot(-normalize(vViewPosition),directionalLights[0].direction));
+   outgoingLight=.609*outgoingLight+diffuseColor.rgb*(fanLight*(.277+.287*vMapUv.y)+directionalLights[0].color*vec3(.216,.193,.124)*rim177*rim177);
    #include <opaque_fragment>`)
  }
  const shades=['#638440','#778d47','#6f9348','#588141','#759748','#648441','#638145']
@@ -15113,11 +15151,11 @@ function city16(){
   [[321,1181],[459,925],[527,799],[585,694],[646,554],[802,305],[950,79]],
   [[904,118],[1012,180],[1195,268],[1379,335],[1520,359]],
   [[919,1188],[963,990],[1077,834],[1217,684],[1339,504],[1392,319],[1428,207]],
-  [[161,902],[252,888],[352,944],[434,984]]
+  [[161,913],[189.72,904.57],[217.503,900.153],[241.043,900.743],[259.877,903.373],[278.673,908.431],[293.11,914.323],[329.61,933.344],[376.759,958.017],[413.344,978.44],[429.153,987.31]]
  ])drive16(curve(roadPath),15.94,.018)
  for(let p of [[[584,694],[507,659]]])drive16(p,6.4,.029)
  for(let [j,arr] of avenues16.entries()){
-  if(j===1)continue; if(j===3){drive16([[583,694],[605,694]],8.3,.029);continue}
+  if(j===1||j>=5)continue; if(j===3){drive16([[583,694],[605,694]],8.3,.029);continue}
   drive16(curve(arr),j<5?8.3:5.6,.027)
  }
 }
@@ -15323,7 +15361,7 @@ function probeShader16(s){
 }
 
 // Fronds with actual depth inside the canopy. A sparser understorey uses the same leaf geometry.
-frond16=new T.PlaneGeometry(1,1,7,5)
+frond16=new T.PlaneGeometry(1,1,5,3)
 {
  const p=frond16.attributes.position,uv=frond16.attributes.uv
  for(let i=0;i<p.count;i++){
@@ -15336,7 +15374,7 @@ frond16=new T.PlaneGeometry(1,1,7,5)
 const leafAlpha16=load16('./assets/map-e74c640daade.webp',false),leafTex16=load16('./assets/map-edb34c6567eb.webp')
 fern16=new T.MeshLambertMaterial({map:leafTex16,alphaMap:leafAlpha16,alphaTest:.29,side:T.DoubleSide})
 const fernDepth16=new T.MeshDepthMaterial({alphaMap:leafAlpha16,alphaTest:.29,depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
-fern16.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=.61*outgoingLight+.59*diffuseColor.rgb*hemisphereLights[0].skyColor;\n#include <opaque_fragment>')}
+fern16.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=.638*outgoingLight+diffuseColor.rgb*(hemisphereLights[0].skyColor*vec3(.654,.741,.735)+directionalLights[0].color*vec3(.221,.195,.127)*pow(max(0.,dot(-normalize(vViewPosition),directionalLights[0].direction)),2.));\n#include <opaque_fragment>')}
 let growSeed16=38174
 function grow16(){return (growSeed16=Math.imul(growSeed16,16807)>>>0)/4294967296}
 function burst16(x,y,z,r,n=18,shade=1){
@@ -15356,17 +15394,24 @@ function planeTree16(x,z,h=9){
  }
  finishDetail(()=>{
   for(let k=0;k<9;k++){
-   let a=k*2.4+z,baseY=y*(.672+grow16()*.395)
-   let spread=h*(.22+.1*grow16())*(1-k*.103),b=h*(.423+.12*grow16()+k*.045)
-   let px=x+cos(a)*spread*.42,pz=z+sin(a)*spread*.42,yy=baseY+(b-baseY)*.59
-   pole(x,baseY,z,px,yy,pz,.0091*h)
+   let bend=.146*sin(x*5.391+z*.176+k*1.067)
+   let a=k*2.4+z+bend*1.476,baseY=y*(.719+grow16()*.367)
+   let spread=h*(.199+.146*grow16())*(1-k*.097),b=h*(.423+.12*grow16()+k*.045)
+   spread*=.988+.191*sin(a*2.42+x*.573)+bend*.82
+   b+=h*(.052*sin(a+3.113*x)+bend*.197)
+   let px=x+cos(a+bend)*spread*.512,pz=z+sin(a+bend)*spread*.512,yy=baseY+(b-baseY)*(.479-.713*bend)
+   pole(x,baseY,z,px,yy,pz,h*(.0103+.0024*sin(k+x+z)))
    for(let i=0;i<3;i++){
-    let angle=a+.54*(i-1),height=b+.106*h*grow16(),u=px+cos(angle)*spread*.67,v=pz+sin(angle)*spread*.67
-    pole(px,yy,pz,u,height,v,h*.0063)
-    let size=h*(.29+.14*grow16())
-    const c=new T.Color(tint).multiplyScalar(.67+.43*grow16()+k*.049)
+    let angle=a+.593*(i-1)+bend*.721,height=b+h*(.106*grow16()+.031*cos(k+z+i*2)),u=px+cos(angle)*spread*.631,v=pz+sin(angle)*spread*.631
+    const hinge=angle+bend*2.025+.34*sin(x+i)
+    const px2=px+.417*(u-px)+.026*h*cos(hinge+1.57),pz2=pz+.417*(v-pz)+.026*h*sin(hinge+1.57),py2=yy+.513*(height-yy)
+    pole(px,yy,pz,px2,py2,pz2,h*.0062)
+    pole(px2,py2,pz2,u,height,v,h*.0039)
+    let size=h*(.219+.183*grow16())*(.91+.073*sin(x*1.17+z+k*3.227))
+    const c=new T.Color(tint).lerp(new T.Color('#687842'),.163+.13*cos(x+.374*z))
+     .multiplyScalar(.631+.547*grow16()+k*.084)
     part(sprig15,u,height+size*.112,v,size,size*.932,size,c,a/D)
-    burst16(u,height+.11,v,size*.48,11,.77+k*.034)
+    burst16(u,height+.11,v,size*.439,11,.763+k*.058)
    }
   }
  })
@@ -16166,42 +16211,6 @@ function six16(){
  })
 }
 
-// A split lower plinth is quite a bit darker than the engraved top panels.
-// Use just the upper part of the tablet. Extra reflections follow the viewer.
-function granite34(){
- const width=5.194
- const upper=new T.MeshPhongMaterial({map:album17,specular:'#383a37',shininess:37})
- upper.customProgramCacheKey=()=> 'east-inscription17'
- upper.onBeforeCompile=s=>{
-  probeShader16(s)
-  s.uniforms.night34=finishNight
-  s.fragmentShader='uniform float night34;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-   vec3 ink=diffuseColor.rgb;
-   float script=smoothstep(.028,.26,ink.r-ink.b);
-   vec3 ray17=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-   vec3 shine=environment16(ray17,1.9).rgb;
-   float fade=smoothstep(-.12,.17,ray17.y);
-   float k17=1.-.941*night34;
-   vec3 gold=mix(vec3(.65,.492,.136),vec3(1.,.895,.521),smoothstep(.24,.957,ink.g));
-   vec3 stone17=outgoingLight*.492+ink*(.673*k17)+shine*.127+.021*fade*k17;
-   outgoingLight=mix(stone17,gold*(.76+.114*k17)+.351*outgoingLight,script);
-   #include <opaque_fragment>`)
- }
- const [a,b,c,d]=photoRects17.eastSign
- const end=4.702
- for(let j=0;j<5;j++){
-  const left=j/5*width,right=Math.min((j+1)/5*width,end)
-  const mat=face16(-width/2+(left+right)*.5,1.591,.289,right-left-.006,1.254,upper)
-  mat.receiveShadow=true
-  let v=mat.geometry.getAttribute('uv')
-  for(let k=0;k<v.count;k++)v.setXY(k,a+c*(left+(right-left)*v.getX(k))/end,b-d*(1-v.getY(k)))
-  v.needsUpdate=true
-  box((j-2)*1.04,.657,.27,1.031,.587,.052,j%2?'#0f1114':'#14161b')
-  box((j-2)*1.04,.371,.285,1.035,.026,.044,'#817c71')
- }
- box(2.336,1.592,.265,.495,1.249,.047,'#303039')
- notePatch17('eastSign',34)
-}
 const gateBars17=[]
 function barrier17(side,x,z,rest=0,gateIndex=1,height=.958,length=3.948){
  const pos=xy(x,z),arm=new T.Group(),root=new T.Group()
@@ -16388,6 +16397,389 @@ function cornerStone34(){
 }
 
 
+// Gate 2. Contours measured in millimetres from the left of the panel.
+function eastGold34(){return [
+[1091,1306,1090,1329,1088,1351,1085,1374,1081,1396,1075,1418,1068,1439,1060,1460,1051,1481,1041,1501,1029,1520,1017,1539,1003,1557,988,1575,973,1591,957,1606,939,1621,921,1635,902,1647,883,1659,863,1669,842,1678,821,1686,800,1693,778,1699,756,1703,733,1706,711,1708,688,1709,665,1708,643,1706,620,1703,598,1699,576,1693,555,1686,534,1678,513,1669,493,1659,474,1647,455,1635,437,1621,419,1606,403,1591,388,1575,373,1557,359,1539,347,1520,335,1501,325,1481,316,1460,308,1439,301,1418,295,1396,291,1374,288,1351,286,1329,285,1306,286,1283,288,1261,291,1238,295,1216,301,1194,308,1173,316,1152,325,1131,335,1111,347,1092,359,1073,373,1055,388,1037,403,1021,419,1006,437,991,455,977,474,965,493,953,513,943,534,934,555,926,576,919,598,913,620,909,643,906,665,904,688,903,711,904,733,906,756,909,778,913,800,919,821,926,842,934,863,943,883,953,902,965,921,977,939,991,957,1006,973,1021,988,1037,1003,1055,1017,1073,1029,1092,1041,1111,1051,1131,1060,1152,1068,1173,1075,1194,1081,1216,1085,1238,1088,1261,1090,1283],
+[1069,1306,1068,1327,1067,1349,1064,1370,1059,1391,1054,1411,1048,1432,1040,1452,1031,1471,1021,1490,1011,1509,999,1526,986,1544,972,1560,957,1575,942,1590,926,1604,908,1617,891,1629,872,1639,853,1649,834,1658,814,1666,793,1672,773,1677,752,1682,731,1685,709,1686,688,1687,667,1686,645,1685,624,1682,603,1677,583,1672,562,1666,542,1658,523,1649,504,1639,485,1629,468,1617,450,1604,434,1590,419,1575,404,1560,390,1544,377,1526,365,1509,355,1490,345,1471,336,1452,328,1432,322,1411,317,1391,312,1370,309,1349,308,1327,307,1306,308,1285,309,1263,312,1242,317,1221,322,1201,328,1180,336,1160,345,1141,355,1122,365,1103,377,1086,390,1068,404,1052,419,1037,434,1022,450,1008,468,995,485,983,504,973,523,963,542,954,562,946,583,940,603,935,624,930,645,927,667,926,688,925,709,926,731,927,752,930,773,935,793,940,814,946,834,954,853,963,872,973,891,983,908,995,926,1008,942,1022,957,1037,972,1052,986,1068,999,1086,1011,1103,1021,1122,1031,1141,1040,1160,1048,1180,1054,1201,1059,1221,1064,1242,1067,1263,1068,1285],
+[582,1660,577,1655,585,1647,590,1638,602,1603,601,1589,597,1582,592,1579,579,1576,574,1577,570,1580,556,1612,550,1633,551,1645,546,1646,532,1642,524,1638,522,1634,529,1628,536,1614,541,1594,550,1576,563,1566,581,1563,595,1566,608,1577,614,1586,616,1598,612,1616,599,1650,600,1663,595,1665],
+[631,1671,630,1669,630,1667,635,1662,636,1657,637,1599,634,1586,651,1583,655,1586,651,1595,649,1605,648,1641,649,1643,651,1644,657,1639,678,1606,692,1590,698,1586,703,1588,706,1593,706,1599,704,1660,706,1665,711,1670,710,1674,706,1676,693,1674,686,1673,685,1671,691,1664,692,1658,692,1636,689,1631,685,1632,666,1659,656,1669,649,1672],
+[741,1669,740,1667,741,1653,733,1602,731,1595,726,1588,726,1586,728,1584,751,1578,755,1581,752,1596,761,1653,768,1663,767,1665,763,1667,748,1670],
+[791,1660,790,1656,792,1642,786,1575,788,1570,793,1564,797,1561,804,1560,812,1566,860,1615,871,1621,872,1625,869,1628,857,1634,849,1633,848,1632,849,1623,846,1618,817,1587,813,1584,810,1588,809,1595,812,1635,815,1640,820,1643,821,1647,818,1650,800,1658],
+[441,1582,431,1570,431,1565,441,1563,448,1560,469,1542,471,1538,470,1536,408,1543,404,1541,400,1537,395,1531,393,1525,394,1522,396,1521,406,1521,413,1515,449,1483,452,1479,454,1470,458,1469,471,1479,471,1486,458,1488,429,1513,425,1518,425,1521,461,1519,495,1513,503,1514,505,1518,502,1525,453,1567,450,1572,448,1582,447,1584],
+[957,1306,957,1321,955,1336,953,1351,950,1366,946,1380,942,1395,937,1409,930,1423,923,1436,916,1449,907,1462,898,1474,889,1485,878,1496,867,1507,856,1516,844,1525,831,1534,818,1541,805,1548,791,1555,777,1560,762,1564,748,1568,733,1571,718,1573,703,1575,688,1575,673,1575,658,1573,643,1571,628,1568,614,1564,599,1560,585,1555,571,1548,558,1541,545,1534,532,1525,520,1516,509,1507,498,1496,487,1485,478,1474,469,1462,460,1449,453,1436,446,1423,439,1409,434,1395,430,1380,426,1366,423,1351,421,1336,419,1321,419,1306,419,1291,421,1276,423,1261,426,1246,430,1232,434,1217,439,1203,446,1189,453,1176,460,1163,469,1150,478,1138,487,1127,498,1116,509,1105,520,1096,532,1087,545,1078,558,1071,571,1064,585,1057,599,1052,614,1048,628,1044,643,1041,658,1039,673,1037,688,1037,703,1037,718,1039,733,1041,748,1044,762,1048,777,1052,791,1057,805,1064,818,1071,831,1078,844,1087,856,1096,867,1105,878,1116,889,1127,898,1138,907,1150,916,1163,923,1176,930,1189,937,1203,942,1217,946,1232,950,1246,953,1261,955,1276,957,1291],
+[892,1611,888,1598,879,1585,851,1551,846,1549,840,1547,838,1545,840,1541,882,1506,889,1504,894,1505,899,1508,900,1513,898,1515,888,1515,882,1518,868,1529,866,1534,865,1539,867,1544,878,1556,882,1558,897,1547,904,1536,910,1537,914,1541,916,1547,914,1549,904,1552,891,1564,890,1570,894,1575,903,1585,909,1587,915,1584,929,1572,935,1557,941,1561,943,1566,942,1573,938,1577,898,1609],
+[935,1306,935,1320,933,1334,932,1347,929,1361,925,1374,921,1388,916,1401,911,1413,904,1425,897,1437,889,1449,881,1460,872,1471,863,1481,853,1490,842,1499,831,1507,819,1515,807,1522,795,1529,783,1534,770,1539,756,1543,743,1547,729,1550,716,1551,702,1553,688,1553,674,1553,660,1551,647,1550,633,1547,620,1543,606,1539,593,1534,581,1529,569,1522,557,1515,545,1507,534,1499,523,1490,513,1481,504,1471,495,1460,487,1449,479,1437,472,1425,465,1413,460,1401,455,1388,451,1374,447,1361,444,1347,443,1334,441,1320,441,1306,441,1292,443,1278,444,1265,447,1251,451,1238,455,1224,460,1211,465,1199,472,1187,479,1175,487,1163,495,1152,504,1141,513,1131,523,1122,534,1113,545,1105,557,1097,569,1090,581,1083,593,1078,606,1073,620,1069,633,1065,647,1062,660,1061,674,1059,688,1059,702,1059,716,1061,729,1062,743,1065,756,1069,770,1073,783,1078,795,1083,807,1090,819,1097,831,1105,842,1113,853,1122,863,1131,872,1141,881,1152,889,1163,897,1175,904,1187,911,1199,916,1211,921,1224,925,1238,929,1251,932,1265,933,1278,935,1292],
+[661,1529,656,1523,651,1506,642,1486,627,1467,607,1446,600,1434,601,1427,613,1420,629,1423,651,1436,656,1435,656,1433,654,1427,634,1403,621,1385,619,1384,617,1385,612,1398,606,1406,598,1413,591,1416,571,1420,545,1421,507,1415,487,1403,479,1393,470,1370,466,1329,469,1290,480,1268,487,1261,503,1249,520,1244,537,1242,574,1245,590,1251,597,1256,603,1261,615,1277,620,1292,622,1312,625,1326,649,1372,653,1374,657,1373,657,1370,644,1338,640,1321,635,1288,633,1237,630,1231,623,1230,573,1230,546,1227,535,1227,521,1225,488,1216,482,1210,481,1204,483,1195,487,1189,494,1185,503,1184,517,1185,546,1192,571,1195,604,1196,628,1195,631,1189,631,1174,635,1134,638,1112,642,1098,649,1083,656,1079,661,1078,677,1081,681,1085,682,1090,678,1111,673,1155,671,1255,676,1315,684,1346,690,1362,693,1373,691,1388,684,1409,685,1419,690,1424,710,1433,746,1438,808,1441,836,1438,850,1439,856,1442,859,1451,856,1461,851,1465,840,1471,835,1472,787,1473,747,1470,707,1463,689,1463,685,1466,683,1474,686,1488,693,1503,695,1510,694,1519,689,1528,680,1533,670,1533],
+[352,1460,351,1456,353,1448,403,1399,411,1385,413,1383,415,1384,424,1397,425,1401,421,1403,415,1402,408,1406,401,1416,401,1420,409,1438,414,1442,426,1441,434,1435,439,1435,450,1455,449,1460,444,1461,438,1459,427,1459,379,1462,358,1462],
+[1406,1679,1399,1672,1395,1661,1400,1613,1395,1590,1332,1479,1322,1466,1315,1444,1318,1438,1333,1429,1348,1437,1353,1437,1356,1429,1353,1417,1341,1384,1328,1355,1266,1236,1266,1231,1268,1226,1273,1223,1278,1224,1286,1232,1297,1252,1307,1265,1313,1268,1315,1267,1319,1263,1322,1233,1324,1194,1322,1174,1316,1147,1316,1126,1317,1119,1327,1104,1331,1101,1336,1099,1346,1105,1352,1114,1354,1123,1357,1142,1359,1232,1361,1261,1360,1295,1354,1320,1347,1332,1346,1342,1359,1374,1380,1415,1390,1431,1397,1454,1395,1463,1389,1473,1381,1476,1362,1481,1361,1487,1369,1505,1387,1533,1393,1546,1419,1586,1432,1612,1435,1620,1434,1646,1428,1662,1421,1670,1410,1678],
+[374,1446,373,1442,376,1438,388,1426,393,1426,397,1437,398,1442,395,1444,382,1443],
+[971,1539,962,1527,941,1515,910,1494,901,1493,900,1491,901,1487,910,1473,915,1471,917,1471,922,1481,935,1490,941,1491,947,1485,948,1483,947,1477,937,1461,927,1452,928,1447,933,1438,939,1429,942,1428,946,1431,949,1446,961,1464,967,1466,974,1462,979,1462,990,1463,997,1468,1003,1478,1004,1490,1001,1502,980,1533,974,1538],
+[1465,1623,1459,1617,1456,1612,1428,1539,1427,1522,1429,1514,1439,1497,1444,1497,1476,1527,1503,1541,1529,1565,1539,1571,1508,1531,1483,1494,1442,1415,1436,1399,1433,1384,1423,1360,1409,1311,1408,1304,1412,1290,1417,1279,1420,1276,1426,1274,1430,1274,1438,1280,1450,1310,1478,1407,1491,1440,1501,1460,1527,1491,1547,1504,1554,1506,1559,1504,1561,1498,1561,1491,1553,1485,1558,1480,1558,1473,1545,1423,1540,1399,1536,1401,1518,1422,1512,1427,1506,1425,1501,1423,1490,1406,1487,1397,1485,1378,1487,1335,1482,1315,1465,1278,1444,1240,1433,1206,1410,1170,1398,1144,1396,1134,1399,1130,1405,1125,1410,1123,1415,1125,1439,1170,1459,1194,1490,1225,1499,1233,1525,1249,1552,1261,1565,1264,1573,1260,1573,1253,1567,1237,1559,1221,1555,1217,1551,1213,1545,1211,1515,1219,1508,1218,1503,1215,1497,1206,1498,1195,1503,1185,1515,1170,1535,1155,1543,1156,1560,1171,1564,1171,1575,1164,1593,1147,1612,1136,1615,1135,1618,1136,1620,1139,1619,1146,1617,1152,1598,1168,1580,1189,1576,1194,1577,1201,1582,1219,1590,1237,1592,1257,1588,1268,1579,1279,1571,1282,1556,1282,1512,1261,1479,1240,1476,1240,1474,1246,1475,1260,1481,1277,1498,1300,1501,1302,1506,1301,1510,1299,1521,1290,1527,1290,1534,1298,1542,1317,1549,1351,1551,1374,1560,1416,1584,1495,1584,1510,1581,1520,1569,1530,1563,1531,1552,1528,1536,1519,1513,1497,1467,1429,1462,1424,1462,1427,1464,1435,1479,1463,1487,1474,1496,1495,1509,1514,1545,1557,1583,1589,1605,1612,1608,1616,1608,1619,1605,1624,1596,1629,1588,1631,1584,1630,1554,1605,1488,1557,1486,1558,1486,1560,1489,1583,1492,1593,1490,1607,1486,1617,1482,1621,1472,1625],
+[974,1514,966,1507,957,1504,952,1499,962,1484,970,1479,977,1479,983,1482,987,1485,989,1491,989,1499,986,1507,978,1514],
+[347,1387,335,1380,325,1365,318,1327,320,1317,324,1317,335,1320,343,1320,389,1313,394,1312,400,1307,404,1306,408,1316,413,1345,411,1359,406,1372,394,1382,377,1388,361,1390],
+[346,1369,338,1362,335,1351,335,1344,339,1338,388,1331,394,1332,396,1334,400,1349,399,1357,396,1361,388,1367,379,1371,367,1372,352,1371],
+[518,1380,508,1372,505,1364,504,1348,507,1344,579,1347,585,1349,586,1351,586,1361,584,1373,580,1380,574,1384,557,1387,542,1387,528,1384],
+[727,1421,708,1413,702,1403,700,1397,702,1383,705,1375,712,1368,721,1363,773,1363,843,1365,853,1368,862,1374,870,1389,870,1400,865,1410,855,1417,840,1422,826,1424,780,1424],
+[733,1397,731,1395,731,1389,734,1384,737,1384,826,1386,837,1388,840,1392,838,1399,824,1401,755,1401],
+[970,1421,952,1410,951,1406,952,1402,952,1391,955,1375,960,1366,971,1354,984,1351,991,1352,1000,1356,1007,1362,1010,1369,1012,1377,1014,1410,1019,1414,1022,1415,1028,1413,1035,1403,1034,1385,1024,1368,1028,1366,1035,1367,1046,1371,1049,1374,1046,1387,1047,1402,1042,1416,1032,1426,1017,1431,1004,1427,996,1419,991,1406,989,1373,985,1367,977,1366,970,1373,966,1393,967,1400,978,1416,978,1418,975,1422],
+[321,1284,319,1280,319,1272,321,1266,325,1264,328,1265,333,1272,336,1272,382,1280,395,1276,400,1271,402,1266,400,1248,396,1244,392,1241,343,1232,331,1236,329,1235,326,1230,330,1209,332,1205,337,1205,343,1211,348,1214,394,1223,406,1231,413,1239,416,1255,413,1268,405,1282,393,1289,388,1290,370,1290,334,1284],
+[510,1311,508,1305,509,1298,515,1285,523,1281,535,1277,563,1278,572,1281,581,1288,587,1303,586,1312,581,1316,560,1317,534,1315],
+[715,1345,705,1340,695,1331,691,1324,690,1315,693,1305,699,1296,707,1291,719,1287,737,1286,746,1288,798,1287,844,1289,858,1293,863,1296,870,1305,873,1313,874,1328,870,1337,861,1347,851,1350,826,1353,765,1351,729,1348],
+[725,1323,722,1318,722,1315,725,1312,730,1310,771,1310,816,1312,833,1314,837,1318,835,1325,825,1327],
+[968,1328,966,1323,965,1311,967,1303,971,1301,981,1306,1038,1308,1045,1308,1054,1303,1059,1307,1058,1326,1056,1331,1054,1333,1051,1332,1045,1328,1042,1327,983,1324,971,1328],
+[712,1271,710,1266,709,1263,712,1257,725,1253,748,1254,750,1252,749,1241,745,1239,704,1233,692,1230,683,1222,681,1216,682,1210,690,1203,700,1202,711,1204,736,1214,746,1216,751,1214,752,1202,745,1197,717,1191,692,1178,686,1173,683,1168,684,1161,686,1156,691,1150,703,1150,740,1167,754,1171,759,1166,769,1137,782,1116,788,1111,794,1107,799,1106,806,1107,809,1109,811,1114,812,1125,808,1139,799,1160,796,1177,797,1179,803,1181,842,1180,847,1180,851,1183,859,1195,864,1208,875,1250,875,1257,873,1262,866,1270,857,1270,849,1266,831,1248,800,1245,798,1246,798,1252,807,1267,806,1273,802,1277,730,1276],
+[2219,1557,2216,1551,2215,1543,2214,1487,2193,1358,2187,1329,2179,1318,2148,1296,2128,1278,2120,1275,2107,1277,2104,1273,2104,1269,2110,1251,2116,1248,2119,1248,2128,1253,2151,1280,2166,1291,2170,1293,2172,1292,2172,1286,2170,1277,2164,1264,2156,1256,2151,1241,2137,1222,2117,1208,2105,1204,2077,1199,2075,1197,2075,1194,2079,1189,2084,1187,2096,1183,2105,1183,2112,1184,2128,1190,2145,1199,2158,1212,2170,1228,2192,1263,2200,1289,2204,1295,2213,1267,2231,1203,2239,1186,2253,1171,2271,1162,2277,1161,2301,1163,2333,1174,2337,1177,2336,1182,2313,1195,2292,1209,2264,1235,2242,1266,2218,1310,2218,1316,2220,1318,2281,1354,2291,1365,2298,1378,2295,1387,2288,1391,2257,1388,2253,1384,2252,1367,2245,1357,2222,1342,2219,1341,2217,1343,2217,1352,2227,1408,2240,1473,2249,1530,2247,1540,2238,1551,2225,1558],
+[347,1187,342,1181,343,1175,357,1147,365,1127,370,1121,373,1123,376,1132,380,1135,432,1157,444,1156,447,1158,447,1164,443,1175,435,1185,431,1185,427,1177,423,1174,409,1168,404,1168,401,1172,396,1182,394,1195,392,1196,389,1196,377,1192,375,1188,377,1184,383,1181,392,1162,387,1157,375,1152,368,1152,363,1158,358,1171,357,1177,358,1188,353,1190],
+[1908,1487,1889,1480,1863,1466,1815,1437,1806,1429,1801,1422,1796,1405,1790,1373,1797,1313,1800,1304,1806,1298,1810,1297,1816,1303,1822,1316,1825,1328,1823,1348,1809,1389,1810,1395,1813,1403,1825,1416,1872,1453,1898,1467,1918,1473,1923,1470,1924,1467,1908,1425,1888,1337,1886,1332,1883,1333,1882,1335,1878,1358,1871,1377,1861,1391,1849,1398,1842,1400,1837,1397,1831,1387,1829,1381,1830,1366,1838,1347,1841,1335,1835,1318,1835,1304,1840,1301,1843,1302,1858,1311,1864,1307,1875,1290,1886,1281,1893,1282,1899,1288,1901,1294,1908,1348,1914,1372,1921,1391,1932,1430,1947,1458,1951,1469,1949,1482,1943,1487,1925,1491,1918,1491],
+[967,1275,964,1270,961,1259,960,1250,962,1245,973,1249,977,1249,1034,1239,1037,1235,1037,1228,1026,1214,1028,1210,1036,1208,1044,1210,1046,1214,1056,1261,1058,1273,1055,1280,1047,1283,1038,1282,1038,1278,1043,1269,1044,1263,1042,1255,1039,1254,1023,1259,981,1266,976,1268,971,1274],
+[1536,1369,1530,1364,1523,1352,1522,1346,1525,1338,1535,1350,1537,1365],
+[2610,1576,2607,1572,2601,1555,2584,1520,2584,1513,2588,1509,2592,1511,2618,1536,2627,1548,2628,1558,2626,1565,2618,1573],
+[795,1224,792,1220,791,1215,791,1207,794,1203,819,1204,824,1206,827,1211,828,1218,825,1224,823,1225],
+[2697,1577,2684,1557,2659,1538,2652,1535,2639,1536,2635,1533,2634,1523,2639,1504,2643,1503,2655,1511,2658,1507,2658,1500,2649,1488,2625,1476,2613,1466,2606,1456,2601,1453,2590,1452,2575,1466,2571,1465,2569,1460,2570,1416,2565,1382,2566,1376,2570,1372,2576,1369,2585,1369,2644,1393,2665,1397,2668,1393,2668,1384,2664,1376,2626,1354,2609,1338,2606,1332,2606,1328,2609,1321,2616,1317,2648,1323,2650,1320,2648,1312,2617,1282,2555,1266,2524,1255,2488,1249,2483,1247,2481,1242,2481,1237,2489,1223,2504,1214,2512,1211,2541,1216,2581,1235,2615,1244,2621,1243,2622,1240,2624,1232,2621,1182,2617,1164,2614,1156,2604,1152,2591,1153,2547,1173,2544,1173,2543,1171,2545,1166,2549,1161,2578,1142,2622,1131,2629,1131,2637,1133,2643,1139,2646,1145,2647,1157,2645,1182,2645,1211,2648,1240,2652,1248,2656,1250,2691,1255,2719,1253,2740,1250,2747,1254,2752,1264,2750,1276,2746,1283,2740,1290,2729,1296,2667,1291,2661,1293,2664,1297,2687,1315,2696,1327,2695,1335,2690,1343,2683,1347,2671,1348,2643,1343,2641,1343,2643,1347,2654,1354,2669,1358,2720,1368,2751,1376,2767,1383,2791,1400,2803,1406,2806,1411,2806,1415,2803,1421,2787,1428,2771,1427,2741,1422,2724,1422,2718,1424,2718,1430,2719,1436,2729,1458,2775,1534,2780,1545,2781,1551,2777,1560,2762,1567,2742,1565,2731,1559,2728,1553,2730,1550,2733,1548,2753,1550,2756,1549,2756,1543,2712,1462,2708,1457,2705,1457,2701,1462,2701,1469,2704,1481,2711,1497,2710,1508,2708,1516,2704,1520,2701,1521,2686,1518,2680,1521,2678,1527,2679,1532,2695,1543,2711,1561,2712,1566,2710,1571,2703,1577],
+[948,1204,941,1190,940,1184,942,1182,952,1182,973,1171,984,1156,1004,1123,1007,1121,1012,1123,1020,1138,1019,1144,1018,1145,1015,1145,1011,1143,1007,1144,993,1164,991,1169,993,1172,996,1173,1015,1176,1020,1175,1026,1169,1030,1169,1034,1173,1042,1191,1041,1196,1039,1198,1028,1194,983,1189,972,1192,963,1196,954,1205],
+[2602,1501,2598,1497,2596,1478,2597,1472,2603,1467,2607,1470,2615,1482,2617,1491,2613,1498],
+[513,1074,511,1069,517,1060,516,1052,514,1047,491,1011,486,1008,475,1008,472,1006,475,1002,511,978,514,979,516,981,516,985,512,992,512,1001,537,1044,545,1055,548,1062,546,1066,542,1068],
+[2683,1479,2680,1472,2676,1457,2677,1449,2680,1445,2682,1450,2685,1472],
+[3111,1560,3110,1558,3111,1552,3124,1540,3133,1518,3139,1499,3146,1489,3155,1485,3165,1485,3174,1486,3182,1491,3191,1503,3195,1519,3193,1527,3186,1537,3169,1550,3149,1558,3118,1561],
+[2634,1436,2621,1422,2615,1418,2601,1419,2587,1425,2585,1425,2583,1419,2584,1407,2587,1396,2593,1395,2647,1410,2648,1414,2643,1422,2640,1433,2638,1435],
+[598,1034,587,1026,580,1017,578,1010,579,997,584,988,590,983,602,978,615,975,618,973,615,967,608,962,583,953,579,950,581,947,592,945,617,949,634,960,648,976,652,984,654,995,655,1003,652,1012,649,1019,642,1027,631,1033,620,1036,612,1037],
+[855,1082,820,1061,813,1055,810,1050,812,1043,833,1008,837,1010,852,1026,860,1030,868,1028,876,1021,880,1009,880,1002,877,997,868,992,851,997,845,996,841,993,841,987,844,983,853,978,858,977,874,981,889,991,900,1007,903,1021,901,1029,895,1039,885,1047,877,1049,863,1048,850,1041,840,1031,837,1030,833,1032,831,1042,834,1046,866,1067,867,1071,863,1080,858,1082],
+[1530,1202,1527,1198,1527,1189,1530,1185,1536,1184,1541,1188,1541,1195,1537,1200],
+[3219,1517,3216,1512,3217,1508,3222,1504,3287,1505,3301,1503,3304,1499,3308,1333,3310,1288,3308,1249,3309,1187,3307,1182,3302,1179,3290,1182,3196,1181,3193,1180,3192,1177,3194,1172,3199,1169,3207,1168,3222,1169,3295,1169,3335,1171,3369,1169,3445,1170,3479,1168,3502,1169,3511,1171,3513,1174,3513,1177,3509,1184,3488,1197,3468,1213,3455,1218,3451,1217,3446,1213,3420,1182,3412,1180,3367,1181,3364,1186,3362,1237,3363,1387,3360,1480,3362,1492,3368,1500,3380,1504,3430,1508,3477,1505,3482,1508,3484,1512,3481,1519,3446,1545,3429,1554,3422,1552,3393,1520,3387,1518],
+[2539,1386,2535,1383,2527,1367,2519,1340,2520,1329,2525,1321,2529,1318,2534,1320,2538,1324,2541,1351,2546,1368,2545,1382,2543,1385],
+[617,1025,608,1020,603,1004,604,998,610,989,617,986,625,990,631,1003,632,1010,631,1017,628,1021,621,1025],
+[1901,1251,1875,1241,1844,1236,1786,1217,1758,1212,1752,1204,1751,1195,1759,1179,1768,1168,1779,1164,1789,1164,1796,1167,1802,1172,1819,1195,1840,1209,1895,1225,1903,1225,1912,1222,1920,1223,1939,1229,1945,1235,1946,1239,1943,1246,1935,1254,1915,1255],
+[2719,1403,2706,1398,2701,1391,2699,1383,2701,1382,2708,1382,2735,1389,2756,1398,2763,1403,2766,1408,2764,1409,2756,1409],
+[3209,1495,3204,1488,3190,1447,3165,1387,3156,1358,3131,1298,3109,1262,3104,1257,3091,1248,3092,1245,3103,1234,3107,1222,3110,1206,3112,1180,3116,1160,3124,1150,3135,1145,3143,1145,3161,1151,3169,1161,3174,1172,3173,1191,3164,1219,3160,1240,3160,1265,3164,1295,3176,1352,3192,1420,3213,1489,3213,1494],
+[721,1030,709,1019,701,1002,703,977,707,964,717,951,732,941,752,938,766,942,779,954,786,972,786,992,784,1002,779,1013,768,1026,754,1034,739,1035],
+[3565,1549,3561,1545,3562,1540,3573,1528,3578,1520,3588,1488,3592,1481,3596,1477,3612,1471,3620,1473,3630,1478,3638,1490,3641,1503,3640,1515,3634,1527,3624,1536,3613,1541,3593,1546,3572,1549],
+[737,1025,730,1020,726,1014,726,1004,728,985,733,968,738,958,745,950,751,950,757,953,760,958,761,970,759,991,752,1017,744,1024],
+[3749,1571,3746,1568,3748,1560,3760,1545,3764,1537,3771,1509,3769,1505,3767,1503,3759,1502,3663,1503,3656,1501,3655,1499,3655,1497,3659,1492,3666,1490,3689,1492,3726,1492,3728,1491,3731,1484,3734,1467,3732,1419,3736,1390,3738,1382,3744,1374,3752,1373,3766,1375,3769,1377,3772,1383,3774,1407,3772,1474,3775,1482,3784,1492,3793,1493,3804,1493,3809,1489,3811,1486,3809,1459,3811,1421,3811,1385,3813,1380,3816,1375,3822,1371,3829,1369,3837,1372,3842,1376,3848,1384,3850,1429,3848,1475,3850,1480,3858,1490,3864,1493,3875,1493,3938,1496,3960,1494,3964,1495,3968,1499,3965,1505,3948,1520,3937,1528,3920,1536,3912,1533,3899,1516,3889,1507,3881,1504,3863,1502,3816,1502,3814,1504,3814,1506,3821,1519,3823,1532,3822,1538,3814,1548,3804,1556,3773,1568,3757,1572],
+[3067,1437,3067,1431,3088,1404,3096,1381,3100,1374,3107,1369,3116,1367,3127,1369,3132,1372,3140,1382,3144,1394,3143,1406,3137,1420,3125,1429,3104,1436,3075,1438],
+[4070,1568,4066,1563,4065,1557,4068,1530,4067,1502,4071,1463,4070,1453,4066,1448,4063,1448,4056,1449,4038,1446,4018,1447,4010,1445,4009,1443,4010,1440,4015,1437,4037,1434,4054,1436,4065,1433,4067,1431,4068,1428,4063,1395,4049,1356,4042,1327,4032,1308,4019,1271,4009,1250,4014,1249,4020,1253,4041,1272,4065,1299,4069,1301,4071,1300,4069,1285,4071,1265,4069,1238,4070,1203,4067,1183,4072,1150,4077,1145,4081,1144,4100,1148,4108,1151,4119,1158,4122,1164,4119,1301,4118,1322,4119,1353,4118,1384,4120,1397,4121,1398,4123,1397,4126,1385,4133,1372,4137,1353,4140,1344,4144,1337,4149,1333,4156,1331,4167,1335,4173,1343,4178,1355,4178,1367,4172,1375,4165,1382,4135,1402,4123,1413,4119,1419,4118,1431,4123,1435,4138,1434,4155,1439,4176,1437,4182,1440,4182,1444,4179,1456,4160,1469,4152,1473,4143,1470,4127,1451,4121,1449,4118,1451,4117,1458,4115,1534,4117,1541,4125,1550,4126,1556,4122,1561,4116,1563,4080,1569],
+[3653,1483,3648,1477,3636,1441,3613,1385,3610,1389,3604,1414,3601,1419,3591,1427,3577,1434,3553,1439,3535,1440,3532,1440,3528,1436,3529,1431,3540,1422,3547,1410,3551,1400,3555,1379,3559,1373,3566,1367,3572,1364,3584,1364,3593,1367,3604,1374,3606,1374,3604,1360,3570,1280,3561,1274,3538,1274,3533,1271,3535,1265,3551,1251,3558,1240,3563,1229,3567,1204,3566,1183,3563,1167,3566,1153,3574,1143,3586,1138,3598,1137,3614,1142,3621,1149,3626,1164,3624,1179,3608,1233,3606,1254,3612,1297,3624,1336,3632,1375,3657,1472,3656,1479],
+[1281,1027,1280,1022,1284,1012,1285,928,1284,921,1279,911,1284,910,1307,909,1308,912,1303,923,1301,962,1305,966,1316,967,1321,966,1333,960,1336,964,1337,974,1336,982,1334,986,1322,975,1308,973,1302,976,1300,990,1302,1018,1303,1020,1309,1021,1330,1020,1337,1016,1342,1008,1346,1007,1348,1012,1348,1020,1345,1026,1343,1027,1305,1025],
+[3680,1472,3678,1470,3675,1464,3674,1451,3664,1413,3648,1369,3648,1366,3650,1362,3682,1399,3712,1441,3726,1451,3726,1457,3722,1461,3691,1472,3684,1473],
+[4240,1568,4238,1563,4239,1559,4242,1553,4250,1547,4254,1540,4259,1510,4266,1496,4277,1483,4283,1480,4296,1482,4305,1488,4315,1500,4318,1512,4315,1529,4303,1547,4292,1554,4257,1567,4246,1569],
+[1364,1027,1363,1026,1363,1024,1368,1021,1371,1016,1373,941,1376,931,1380,923,1389,914,1408,907,1422,906,1437,912,1447,920,1455,934,1457,950,1457,1011,1459,1017,1465,1023,1464,1025,1462,1027,1451,1027,1445,1027,1443,1025,1446,1006,1446,948,1443,932,1439,925,1432,919,1425,916,1414,915,1406,917,1397,924,1392,944,1390,1009,1393,1019,1400,1025,1396,1027],
+[1480,1026,1479,1024,1480,1023,1488,1016,1490,1005,1490,923,1488,917,1482,910,1526,907,1546,911,1555,916,1567,925,1574,934,1582,953,1584,969,1583,981,1580,990,1575,1001,1564,1014,1541,1024,1526,1026],
+[3870,1466,3868,1461,3870,1458,3894,1431,3902,1420,3912,1395,3916,1389,3923,1384,3931,1383,3941,1384,3951,1390,3958,1400,3960,1409,3957,1425,3952,1433,3941,1441,3918,1453,3882,1464],
+[1510,1016,1508,1010,1509,922,1510,919,1517,917,1533,917,1540,919,1547,924,1555,934,1559,941,1562,953,1563,968,1559,992,1554,1005,1540,1014,1524,1018,1516,1018],
+[1645,1025,1640,1018,1606,925,1597,911,1601,908,1623,907,1623,910,1617,915,1617,925,1624,944,1626,946,1634,947,1658,947,1663,945,1670,924,1670,913,1671,910,1676,908,1700,909,1701,910,1693,921,1654,1016,1650,1024,1647,1026],
+[4515,1554,4511,1550,4510,1542,4513,1522,4514,1485,4517,1468,4517,1446,4512,1417,4516,1333,4515,1281,4519,1249,4517,1203,4508,1183,4513,1176,4523,1166,4542,1151,4548,1148,4556,1150,4571,1167,4577,1170,4613,1168,4724,1172,4792,1171,4826,1168,4892,1170,4923,1166,4929,1167,4931,1169,4933,1177,4929,1184,4913,1198,4877,1222,4873,1219,4846,1186,4840,1182,4835,1181,4780,1178,4738,1180,4707,1178,4682,1180,4650,1180,4580,1178,4576,1179,4573,1181,4572,1185,4567,1392,4566,1503,4568,1512,4575,1515,4604,1517,4636,1515,4685,1519,4736,1518,4768,1516,4843,1521,4894,1518,4903,1521,4906,1528,4906,1532,4900,1539,4874,1561,4862,1568,4855,1570,4851,1570,4844,1566,4835,1553,4817,1534,4804,1531,4763,1531,4688,1527,4634,1529,4612,1528,4589,1530,4567,1529,4560,1530,4538,1546,4522,1553],
+[1714,1025,1712,1024,1712,1022,1721,1014,1723,1007,1724,922,1720,909,1734,907,1741,909,1736,920,1735,940,1735,983,1738,994,1797,912,1802,908,1806,918,1806,994,1807,1014,1812,1024,1811,1026,1802,1027,1791,1024,1794,1016,1795,997,1795,962,1794,952,1792,950,1788,952,1742,1015,1728,1025],
+[4185,1467,4183,1465,4182,1461,4184,1458,4192,1456,4279,1459,4302,1456,4351,1456,4397,1461,4439,1458,4445,1460,4447,1465,4443,1474,4431,1485,4404,1500,4391,1503,4384,1499,4376,1486,4365,1474,4356,1468,4332,1467,4295,1468,4243,1466,4196,1468],
+[1641,992,1630,964,1629,957,1636,954,1649,954,1656,957,1657,961,1645,991],
+[3670,1363,3669,1360,3670,1358,3675,1355,3682,1354,3846,1356,3853,1353,3855,1346,3856,1317,3854,1314,3846,1312,3818,1311,3807,1312,3794,1311,3783,1313,3770,1311,3759,1313,3742,1311,3731,1312,3714,1311,3701,1315,3684,1325,3673,1327,3669,1324,3665,1296,3657,1272,3654,1267,3643,1259,3641,1252,3648,1242,3668,1227,3675,1225,3682,1227,3696,1237,3705,1239,3848,1239,3872,1238,3879,1235,3881,1232,3879,1225,3871,1208,3858,1194,3847,1187,3835,1184,3812,1182,3782,1187,3777,1187,3773,1182,3776,1178,3800,1167,3810,1159,3817,1152,3827,1134,3832,1129,3840,1129,3869,1136,3894,1153,3912,1172,3926,1196,3935,1217,3951,1229,3950,1235,3927,1252,3913,1260,3897,1266,3890,1263,3878,1252,3860,1249,3729,1250,3707,1249,3700,1250,3699,1253,3710,1298,3715,1301,3732,1302,3749,1301,3804,1303,3852,1302,3855,1298,3861,1282,3865,1278,3877,1278,3897,1284,3901,1289,3903,1295,3904,1312,3903,1342,3905,1349,3909,1353,3909,1360,3903,1368,3884,1380,3874,1382,3865,1381,3858,1377,3848,1364,3844,1363,3825,1364,3792,1363,3778,1364,3751,1362,3734,1364,3674,1364],
+[1878,1024,1876,1022,1879,1011,1880,946,1887,925,1893,916,1909,908,1927,905,1944,910,1955,920,1960,927,1963,936,1965,966,1964,1011,1966,1017,1972,1025,1964,1026,1955,1025,1952,1024,1951,1021,1954,1010,1955,960,1953,936,1950,928,1944,921,1937,919,1930,919,1921,920,1914,924,1905,932,1903,939,1901,963,1903,1024,1901,1026,1893,1026],
+[4225,1443,4222,1441,4219,1436,4216,1416,4213,1407,4197,1368,4179,1328,4177,1322,4179,1316,4189,1323,4223,1357,4253,1394,4263,1410,4275,1421,4278,1426,4277,1429,4272,1433,4249,1440],
+[1993,1026,1991,1023,1991,1020,1997,1014,1998,1006,2000,940,1998,920,1993,911,1997,909,2010,909,2018,911,2011,918,2009,930,2009,979,2010,991,2013,992,2061,928,2072,910,2076,908,2080,912,2081,918,2081,1016,2083,1018,2090,1023,2090,1025,2084,1026,2072,1025,2068,1022,2070,1015,2071,957,2069,951,2067,951,2012,1021,2003,1027],
+[4327,1431,4326,1427,4330,1421,4344,1407,4363,1387,4398,1333,4404,1330,4409,1329,4418,1332,4424,1336,4433,1352,4435,1369,4430,1382,4414,1401,4403,1409,4385,1418,4341,1431,4334,1432],
+[2111,1024,2110,1023,2115,1017,2116,1013,2116,962,2116,924,2114,917,2110,911,2121,909,2143,908,2144,912,2137,916,2135,924,2135,1014,2136,1018,2141,1024,2140,1026,2135,1027,2118,1027],
+[2189,1032,2184,1027,2181,1026,2165,1024,2163,1023,2164,1020,2172,1007,2207,913,2213,908,2215,909,2218,914,2242,973,2256,1010,2265,1019,2265,1022,2264,1025,2257,1028,2249,1028,2242,1024,2241,1022,2243,1014,2243,1008,2235,982,2219,944,2214,947,2193,1001,2190,1015,2194,1025],
+[4781,1484,4775,1477,4762,1432,4751,1410,4740,1397,4736,1396,4728,1397,4677,1421,4651,1431,4625,1437,4614,1436,4632,1422,4659,1408,4677,1397,4712,1365,4716,1359,4717,1351,4713,1342,4697,1319,4666,1281,4637,1250,4609,1225,4606,1219,4609,1219,4631,1227,4680,1254,4713,1283,4749,1319,4754,1317,4759,1312,4791,1263,4819,1235,4827,1230,4839,1227,4849,1229,4857,1236,4865,1250,4865,1262,4862,1275,4853,1293,4846,1303,4831,1322,4816,1337,4791,1356,4787,1362,4787,1366,4791,1375,4806,1399,4827,1439,4832,1444,4845,1451,4846,1459,4844,1462,4838,1467,4810,1480,4793,1485],
+[2288,1026,2286,1021,2289,997,2288,926,2287,919,2282,912,2283,910,2289,908,2356,910,2360,916,2366,935,2364,937,2360,935,2349,921,2343,918,2317,916,2311,919,2309,922,2308,942,2309,963,2311,965,2318,967,2332,968,2338,965,2346,958,2349,960,2350,963,2349,983,2345,987,2339,979,2334,977,2317,975,2311,977,2308,984,2308,1009,2309,1016,2311,1019,2318,1020,2344,1018,2353,1010,2355,1008,2358,1009,2359,1015,2357,1026,2351,1028],
+[2383,1024,2382,1023,2387,1017,2388,1013,2389,929,2386,917,2379,910,2414,907,2418,909,2416,913,2410,916,2408,923,2408,956,2410,963,2413,964,2420,958,2451,911,2461,909,2477,910,2478,914,2465,921,2456,933,2438,963,2437,966,2439,968,2452,977,2457,984,2458,1000,2455,1011,2451,1016,2444,1022,2424,1027,2394,1027],
+[4235,1352,4232,1351,4231,1345,4234,1329,4257,1254,4268,1237,4268,1230,4229,1195,4166,1162,4161,1156,4167,1155,4176,1155,4199,1161,4230,1176,4260,1187,4293,1206,4298,1204,4305,1196,4318,1185,4359,1162,4395,1153,4400,1153,4408,1156,4420,1179,4429,1189,4439,1197,4441,1200,4441,1203,4380,1213,4347,1224,4328,1233,4326,1236,4327,1242,4337,1255,4353,1282,4367,1318,4378,1330,4377,1335,4341,1352,4327,1355,4322,1352,4320,1347,4321,1331,4319,1321,4299,1270,4296,1265,4291,1262,4279,1274,4267,1291,4250,1324,4241,1347,4238,1352],
+[2410,1017,2407,1011,2408,977,2410,970,2412,969,2428,975,2433,979,2438,991,2439,1000,2436,1009,2429,1015,2417,1019],
+[2507,1026,2498,1018,2493,1008,2492,997,2494,985,2504,973,2539,950,2544,943,2547,931,2545,924,2539,917,2530,913,2523,914,2514,917,2507,922,2503,928,2499,942,2495,944,2493,942,2491,933,2493,913,2496,909,2503,911,2520,905,2539,906,2549,911,2559,923,2563,935,2563,947,2558,957,2547,967,2512,989,2509,996,2507,1008,2510,1014,2515,1018,2521,1019,2530,1019,2539,1015,2543,1011,2551,997,2554,996,2557,1001,2558,1010,2557,1026,2554,1030,2546,1023,2527,1029,2515,1028],
+[2591,1025,2589,1023,2591,1015,2592,1003,2592,923,2591,919,2586,912,2586,910,2592,908,2618,908,2622,911,2613,916,2610,922,2610,951,2611,1014,2613,1021,2617,1025,2606,1027],
+[2638,1026,2635,1020,2634,1014,2635,1007,2637,1005,2640,1006,2645,1013,2652,1017,2665,1018,2668,1016,2670,1013,2671,992,2671,924,2669,918,2661,910,2666,908,2695,907,2699,909,2701,912,2691,917,2689,927,2689,999,2690,1016,2693,1018,2696,1019,2709,1017,2714,1014,2722,1004,2725,1007,2726,1010,2725,1022,2723,1026,2716,1028,2642,1027],
+[2736,1026,2736,1023,2745,1015,2752,1005,2779,961,2781,948,2782,927,2780,920,2775,912,2776,910,2796,907,2807,909,2808,911,2807,912,2801,918,2799,926,2800,961,2827,1008,2839,1023,2839,1026,2836,1028,2828,1029,2819,1028,2814,1026,2818,1014,2817,1008,2798,977,2793,974,2785,984,2770,1009,2769,1017,2773,1024,2772,1027,2765,1027,2743,1028],
+[3094,1024,3093,1023,3099,1019,3102,1007,3102,949,3100,917,3095,913,3092,913,3089,915,3090,936,3088,940,3083,944,3077,943,3072,940,3069,934,3069,928,3071,917,3077,910,3085,905,3094,902,3106,904,3114,908,3121,915,3126,926,3128,939,3127,1010,3132,1022,3131,1024,3124,1026,3102,1026],
+[3176,1025,3175,1023,3181,1012,3182,1004,3184,931,3182,918,3174,907,3185,905,3215,905,3218,907,3217,909,3209,915,3209,919,3207,1008,3209,1015,3216,1022,3210,1026],
+[3301,1020,3284,980,3264,923,3255,911,3255,907,3259,904,3276,904,3283,906,3284,908,3278,912,3274,919,3274,928,3277,933,3283,937,3305,938,3311,936,3315,930,3320,906,3327,904,3349,904,3351,907,3351,910,3346,918,3329,960,3310,1015,3306,1020,3303,1021],
+[3392,1023,3390,1021,3395,1013,3397,1005,3399,931,3397,917,3390,907,3390,905,3397,903,3412,903,3416,905,3416,907,3409,916,3407,924,3406,967,3408,989,3412,988,3417,983,3433,957,3443,944,3465,908,3471,906,3474,907,3476,913,3474,1000,3476,1013,3481,1021,3481,1023,3475,1025,3466,1024,3462,1023,3460,1020,3465,1012,3466,1004,3467,969,3465,960,3457,968,3432,1009,3422,1022,3413,1026],
+[3294,979,3285,957,3285,948,3287,947,3304,946,3305,955,3299,974],
+[3560,1025,3548,1018,3541,1012,3533,1002,3528,991,3522,969,3522,951,3526,939,3538,916,3551,907,3567,901,3581,899,3606,904,3614,909,3620,917,3622,941,3626,952,3619,955,3589,955,3587,953,3587,950,3592,945,3595,937,3595,921,3593,915,3588,910,3571,912,3563,917,3554,931,3549,956,3550,977,3559,1008,3563,1013,3575,1017,3585,1017,3591,1015,3606,1003,3613,990,3618,989,3620,995,3619,1021,3616,1025,3608,1021,3604,1021,3581,1028],
+[3666,1021,3665,1017,3683,965,3689,953,3698,924,3707,904,3710,903,3713,908,3717,925,3730,957,3732,963,3737,966,3741,961,3757,911,3761,906,3766,908,3797,1004,3803,1018,3802,1023,3792,1024,3787,1021,3787,1002,3777,968,3772,962,3768,966,3754,1002,3752,1011,3752,1020,3749,1022,3742,1024,3730,1023,3723,1021,3722,1016,3730,987,3720,956,3717,952,3714,957,3701,995,3695,1023,3673,1023],
+[3874,1024,3872,1023,3868,1018,3836,930,3825,911,3824,908,3825,905,3828,903,3840,902,3846,905,3846,907,3842,919,3845,929,3848,934,3873,936,3877,936,3882,931,3886,918,3885,905,3887,904,3914,902,3919,904,3921,907,3921,911,3902,965,3882,1016,3879,1022],
+[3963,1021,3962,1020,3966,1012,3969,999,3970,946,3969,921,3967,915,3960,907,3961,904,3964,902,3971,901,3982,901,3984,903,3979,920,3978,960,3979,982,3979,985,3983,987,4003,960,4039,903,4042,901,4045,902,4047,904,4049,914,4048,997,4050,1011,4055,1021,4053,1022,4041,1023,4035,1023,4034,1021,4038,1006,4039,965,4038,960,4031,964,4004,1007,3996,1018,3985,1022],
+[3864,974,3860,971,3857,965,3854,953,3854,949,3861,946,3871,946,3874,947,3875,951,3868,969],
+[4197,1023,4188,1018,4179,1009,4166,991,4162,978,4159,965,4160,948,4166,927,4177,913,4200,899,4212,898,4223,900,4237,905,4245,911,4254,921,4254,926,4249,927,4237,916,4226,912,4214,912,4201,918,4194,931,4188,953,4187,971,4189,988,4193,1000,4201,1010,4208,1014,4217,1016,4226,1014,4238,1008,4243,1002,4247,991,4249,988,4253,986,4256,995,4257,1019,4254,1023,4241,1019,4218,1026,4210,1025],
+[4345,1024,4340,1018,4331,993,4324,979,4307,929,4297,909,4297,904,4299,903,4313,903,4318,906,4315,914,4316,927,4320,936,4324,940,4332,935,4345,936,4352,934,4359,921,4359,916,4356,906,4356,904,4359,902,4383,902,4391,903,4393,906,4393,909,4377,951,4358,994,4351,1020],
+[4441,1022,4439,1020,4443,999,4441,967,4443,927,4441,917,4436,906,4437,903,4444,901,4458,901,4459,903,4454,918,4452,968,4453,986,4456,992,4457,992,4458,991,4466,962,4486,911,4488,908,4492,906,4498,913,4503,924,4523,988,4527,995,4530,983,4530,926,4529,916,4524,902,4536,899,4550,899,4559,901,4561,904,4558,917,4556,934,4556,1002,4558,1015,4557,1020,4551,1022,4541,1022,4532,1020,4527,1016,4520,1005,4505,961,4501,957,4498,958,4493,967,4471,1021,4469,1022,4460,1023],
+[4336,973,4332,970,4325,955,4325,948,4328,944,4342,946,4346,949,4346,955,4340,969],
+[4619,1020,4616,1013,4616,942,4615,917,4612,906,4613,903,4618,899,4637,899,4645,902,4646,904,4643,921,4643,944,4644,952,4646,954,4668,961,4679,968,4687,982,4689,989,4688,997,4685,1006,4681,1012,4675,1016,4666,1021,4633,1023],
+[4642,1010,4641,1007,4640,999,4642,972,4644,968,4647,966,4651,966,4657,970,4660,976,4662,986,4661,998,4658,1006,4654,1011,4650,1012],
+[4737,1021,4735,1018,4738,1001,4737,968,4739,951,4738,936,4741,923,4745,910,4752,902,4762,898,4786,900,4795,902,4801,906,4808,913,4816,935,4818,945,4819,1005,4821,1019,4819,1022,4812,1025,4807,1024,4803,1020,4806,1005,4807,947,4805,926,4800,918,4794,913,4788,911,4779,910,4773,912,4770,914,4767,922,4763,936,4763,986,4765,1010,4764,1019,4762,1022,4755,1025,4745,1024],
+[4900,1027,4899,1026,4900,1024,4920,1011,4926,995,4929,993,4932,994,4934,997,4935,1011,4933,1023,4930,1025,4919,1021,4906,1027],
+[4882,1020,4873,1010,4869,1001,4869,994,4873,981,4883,960,4890,952,4904,947,4917,927,4918,923,4917,919,4912,914,4902,913,4894,915,4884,924,4878,940,4872,948,4867,942,4864,936,4866,909,4869,905,4881,903,4895,898,4906,896,4916,898,4922,901,4932,911,4939,925,4941,940,4939,954,4936,960,4929,968,4893,990,4889,997,4887,1006,4891,1021]
+]}
+
+// Gate 2. Local +z points out of campus, towards the street.
+function raisedSeal34(q){
+ const inside=(test,pts)=>{
+  let hit=false
+  for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+   let u=pts[i],v=pts[j]
+   if((u.y>test.y)!==(v.y>test.y)&&test.x<(v.x-u.x)*(test.y-u.y)/(v.y-u.y)+u.x)hit=!hit
+  }
+  return hit
+ }
+ const paths=eastGold34().map(a=>{
+  const p=[]
+  for(let j=0;j<a.length;j+=2)p.push(new T.Vector2(a[j]*.001-2.62,.031+a[j+1]*.001))
+  return {p,area:T.ShapeUtils.area(p),holes:[],depth:0}
+ }).sort((a,b)=>abs(b.area)-abs(a.area))
+ const pos=[],norm=[],tint=[],idx=[],shade=[]
+ // Counters, circular rims, and the letters inside the seal are nested
+ // polygons. Merge the bevel, front and side faces into a single draw.
+ for(let [i,outline] of paths.entries()){
+  for(let j=i-1;j>=0;j--){
+   const other=paths[j]
+   if(!inside(outline.p[0],other.p))continue
+   outline.depth=other.depth+1
+   if(outline.depth%2)other.holes.push(outline.p)
+   break
+  }
+  if((outline.depth%2===1)!==(outline.area<0))outline.p.reverse()
+ }
+ function emit(x,y,z,nx,ny,nz,r,g,b){
+  pos.push(x,y,z);norm.push(nx,ny,nz);tint.push(r,g,b)
+ }
+ for(const {p,holes,depth} of paths){
+  if(depth%2)continue
+  const begin=pos.length/3,tris=T.ShapeUtils.triangulateShape(p,holes)
+  for(let ring of [p,...holes]){
+   const n=ring.length,off=pos.length/3
+   for(let i=0;i<n;i++){
+    const j=off+4*i,k=off+4*((i+1)%n),a=ring[(i+n-1)%n],b=ring[i],c=ring[(i+1)%n]
+    let prev=b.clone().sub(a),next=c.clone().sub(b)
+    const amount=Math.min(.0018,.24*Math.min(prev.length(),next.length()))
+    const v=prev.normalize().add(next.normalize()).normalize(),x=v.y,y=-v.x
+    const h=b.x<-1.45?.013:b.y<1.111?.011:.017
+    emit(b.x,b.y,0,x,y,0,.19,.085,.009)
+    emit(b.x,b.y,h-.002,x*.963,y*.963,.27,.54,.297,.054)
+    emit(b.x-amount*x,b.y-amount*y,h,x*.521,y*.521,.854,1.,.82,.409)
+    emit(b.x-amount*x,b.y-amount*y,h,0,0,1,1.,.689,.195)
+    for(let m=0;m<2;m++)idx.push(j+m,k+m,k+m+1,j+m,k+m+1,j+m+1)
+   }
+  }
+  for(const tri of tris)for(let t of tri){
+   idx.push(begin+t*4+3);shade.push(begin+t*4)
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx)
+ g.setAttribute('normal',new T.Float32BufferAttribute(norm,3));g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+ const metal=new T.MeshPhongMaterial({vertexColors:true,specular:'#eac273',shininess:54})
+ metal.customProgramCacheKey=()=>'appliedGold34'
+ metal.onBeforeCompile=s=>{
+  s.uniforms.dark34=finishNight
+  s.vertexShader='varying vec2 local34;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nlocal34=position.xy;')
+  s.fragmentShader='uniform float dark34; varying vec2 local34;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   float brushing=.91+.052*cos(18.*local34.x+11.*local34.y)+.044*sin(28.*local34.y-5.2*local34.x);
+   float rim=pow(clamp(1.-dot(normal,normalize(vViewPosition)),0.,1.),2.);
+   vec3 gild=diffuseColor.rgb*brushing;
+   outgoingLight=outgoingLight*(.74-.18*dark34)+gild*mix(vec3(.24,.194,.119),vec3(1.026,.902,.753),dark34);
+   outgoingLight+=rim*gild*.34;
+   #include <opaque_fragment>`)
+ }
+ const letters=new T.Mesh(g,metal);letters.name='2 号门 · 铜字和校徽';letters.position.z=.292
+ letters.receiveShadow=true;q.group.add(letters)
+ const dark=new T.BufferGeometry()
+ dark.setAttribute('position',g.attributes.position);dark.setIndex(shade)
+ const foot=new T.Mesh(dark,new T.MeshBasicMaterial({color:'#0d0b10',transparent:true,opacity:.73,depthWrite:false}))
+ foot.position.set(-.004,-.007,.291);q.group.add(foot)
+}
+function slate34(q){
+ const m=new T.MeshPhongMaterial({color:'#272834',specular:'#23252d',shininess:51})
+ m.customProgramCacheKey=()=>'gate2Granite'
+ m.onBeforeCompile=s=>{
+  probeShader16(s)
+  s.uniforms.dusk34=finishNight;s.uniforms.mottle34={value:patinaMap}
+  s.vertexShader='varying vec2 g34;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n g34=position.xy;')
+  s.fragmentShader='varying vec2 g34; uniform float dusk34;uniform sampler2D mottle34;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+    vec2 v=g34;
+    float u=(v.x+2.62)/5.24,t=v.y+1.11;
+    vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+    vec4 bounce=environment16(ray,2.48);
+    float sky=smoothstep(-.192,.295,ray.y);
+    float dust=texture2D(mottle34,vec2(.27,.46)*v).r;
+    float granule=texture2D(mottle34,v*1.58).b;
+    float freckles=smoothstep(.69,.824,granule)*smoothstep(.36,.61,dust);
+    float left34=exp(-3.6*u);
+    float speck=clamp(.84+.71*(dust-.45)+.52*(granule-.48),.35,1.55);
+    vec3 base=outgoingLight*.417+vec3(.011,.012,.018)*(.59+.27*sky);
+    base+=vec3(.042,.073,.141)*left34*(.66+.227*sky);
+    float cool34=exp(-49.*u-3.35*abs(t-.716));
+    base+=vec3(.074,.141,.226)*cool34*dusk34;
+    float gobo34=texture2D(mottle34,v*vec2(.067,.158)-vec2(.254,.654)).b;
+    float grape34=smoothstep(.555,.688,gobo34+.302*(dust-.451));
+    base+=vec3(.238,.146,.055)*dusk34*grape34*exp(-6.*abs(u-.942)-2.571*abs(t-1.086));
+    base+=mix(vec3(.008,.01,.014),vec3(.051,.031,.016),smoothstep(.57,1.,u))*dusk34*(1.-smoothstep(.14,1.56,t));
+    base+=bounce.rgb*bounce.a*mix(.066,.026,dusk34);
+    base+=vec3(.107,.079,.046)*dusk34*exp(-9.*abs(v.x-2.47)-3.*abs(t-1.05))*(.19+1.61*texture2D(mottle34,vec2(.63,.42)*v).g);
+    base=base*speck+freckles*vec3(.12,.097,.072);
+    float slab=u*7.,w=fract(slab);
+    float seam=.0027+.52*fwidth(slab);
+    float grout=1.-smoothstep(.0008,seam,min(w,1.-w));
+    base*=.964+.053*sin(floor(slab)*5.66);
+    base+=vec3(.014,.015,.016)*(1.-smoothstep(.0,seam,1.-w));
+    base*=mix(vec3(1.),vec3(.248,.255,.341)+vec3(.033,.072,.131)*left34,dusk34);
+    float scatter=smoothstep(.659,.827,texture2D(mottle34,v*1.84).r);
+    vec2 coat34=texture2D(mottle34,v*vec2(2.061,.028)).rb;
+    float fine34=smoothstep(.58,.853,coat34.x)*smoothstep(.23,.69,coat34.y);
+    base+=vec3(.011,.013,.019)*fine34;
+    base+=vec3(.074,.109,.183)*dusk34*left34*exp(-47.*abs(t-.723+.174*u))*(.51+.74*sky);
+    base+=dusk34*scatter*vec3(.024,.036,.046);
+    base*=1.-.17*dusk34;
+    base+=vec3(.004,.017,.043)*left34*dusk34*smoothstep(.187,1.861,t);
+    outgoingLight=mix(base,base*.396,grout*.69);
+    #include <opaque_fragment>`)
+ }
+ const face=new T.Mesh(new T.PlaneGeometry(5.24,2.22),m)
+ face.position.set(0,1.141,.29);face.receiveShadow=true;q.group.add(face)
+}
+function granite34(){
+ const q=fixture17('2 号门 · 校名石',X,Z,A/D,.041)
+ // Flush cap and slab returns, also visible in low-detail aerial mode.
+ box(0,1.141,0,5.237,2.22,.577,'#21222b')
+ box(0,2.252,.001,5.246,.012,.58,'#373640')
+ for(let i of [-1,1])q.B(2.618*i,1.144,.283,.008,2.218,.012,'#393943','s')
+ slate34(q)
+ raisedSeal34(q)
+ plinthGarden34(q)
+ // Lower branches of the two existing plane trees behind the wall.
+ finishDetail(()=>{
+  for(const [x,z,side] of [[.474,-4.208,-1],[4.282,-2.612,-1],[.474,-4.208,1]]){
+   const h=x>1?3.706:3.254
+   q.rail(x,h-.384,z,x+1.678*side,h+.312,z+.915,.067,'#4e4639')
+   for(let j=0;j<7;j++){
+    const u=(.983+.217*j)*side,v=.955+.426*cos(3.895*j)
+    const y=h+.437+.358*sin(j*4.705)
+    q.rail(x+u*.648,h+.069,z+.591,x+u,y,z+v,.021,'#595645')
+    part(sprig15,x+u,y,z+v,1.93,1.671+.608*cos(j),1.774,j%2?'#3e612c':'#35532b',j*72)
+   }
+  }
+ })
+ q.finish(157)
+}
+function plinthGarden34(q){
+ greenRibbon34(q)
+ // Backfill the bed between the veneer and the pale kerb.
+ q.B(.36,.094,1.317,7.144,.12,2.016,'#332c24')
+ q.B(.361,.313,1.154,7.081,.32,1.624,'#2e3117')
+ q.solid(.36,1.35,7.144,2.076)
+ for(let j=0;j<9;j++)q.B(.36+(j-4)*.796,.123,2.316,.786,.148,.143,j%2?'#bcac91':'#c9bba9')
+ for(let j of [-1,1])q.B(.36+j*3.514,.123,1.287,.123,.148,1.916,'#ac9e8a')
+}
+// Small oval leaves in upright sprays above the woody stems. The amber
+// uplight is strongest on the street side of the planting.
+function greenRibbon34(q){
+ let seed=1134
+ const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const P=[],W=[],A0=[],I=[]
+ function vertex(x,y,z,p,v){
+  P.push(x,y,z);W.push(p);A0.push(v)
+ }
+ function blade(x,y,z,width,length,tilt,c,tone,ev){
+  const n=P.length/3,s=sin(tilt),v=cos(tilt),h=sin(c)*length,k=cos(c)*length
+  const qx=h*v,qz=h*s
+  vertex(x,y,z,tone,ev*.45)
+  vertex(x+qx*.51-width*s,y+k*.508,z+qz*.51+width*v,tone,ev)
+  vertex(x+qx,y+k,z+qz,tone,ev*1.1)
+  vertex(x+qx*.51+width*s,y+k*.508,z+qz*.51-width*v,tone,ev*.84)
+  I.push(n,n+1,n+2,n,n+2,n+3)
+ }
+ function twig(x,y,z,x2,y2,z2,t,brightness){
+  let n=P.length/3
+  vertex(x-t,y,z,-1,brightness*.59);vertex(x+t,y,z,-1,brightness*.37)
+  vertex(x2+t*.28,y2,z2,-1,brightness*.7);vertex(x2-t*.28,y2,z2,-1,brightness)
+  I.push(n,n+1,n+2,n,n+2,n+3)
+ }
+ for(let j=0;j<26;j++){
+  const x=-3.055+.273*j+.067*noise(),H=.659+.091*(noise()-.5)+.037*sin(j*2.341)+.025*cos(j*1.312)
+  for(let b=0;b<30;b++){
+   const theta=b*2.4+.3*noise(),r=Math.sqrt(noise())
+   const v=1.878+(noise()-.5)*.504,bx=x+.212*(noise()-.5),tx=x+.206*r*cos(theta),tz=1.867+.362*r*sin(theta)
+   const top=H+.048*(noise()-.5)-.111*(r**5)
+   const power=.362+.699*noise()
+   twig(bx,.124,v,tx,top,tz,.0041,power)
+   for(let k=0;k<19;k++){
+    const u=Math.pow(noise(),.828)*.821+.16
+    const px=bx*(1-u)+tx*u,py=.148*(1-u)+(top-.027)*u,pz=v*(1-u)+tz*u
+    const a=k*2.4+theta,w=.042+.054*noise(),f=.17+1.22*noise()
+    const ev=(.238+.608*u+.372*(tz-1.696))*power*(.15+1.157*noise())
+    blade(px,py,pz,w*(.215+.147*noise()),w,a,f,noise(),ev)
+    if(k%3===2)blade(px,py,pz,w*.272,w,-a-.2,.81,noise(),.79*ev)
+   }
+  }
+ }
+ // The cut street face has short side branches below the crown. Keep the
+ // rear sparser and tuck the runners inside the front lip of the kerb.
+ for(let j=0;j<164;j++){
+  const x=-3.069+6.871*(j+.78*noise())/164,z=2.085+.084*noise()
+  const h=.212+.268*noise(),lean=(noise()-.5)*.12,shade=.383+.796*noise()
+  twig(x,.123,z-.09,x+lean,h,z,.0048,.658*shade)
+  for(let k=0;k<18;k++){
+   const v=noise(),w=.032+.045*noise(),a=k*2.371+j
+   const e=shade*(.352+.469*noise())*(.563+.529*v)
+   blade(x+lean*v+.041*cos(a),.151+v*(h-.151),z-.064+v*.074+.031*sin(a),w*.24,w,a,.49+.997*noise(),noise(),e)
+  }
+ }
+ for(let j=0;j<177;j++){
+  const p=noise(),x=-3.17+7.08*p,z=2.397+noise()**3*(.53+.29*cos(p*19.1))
+  blade(x,.047,z,.019+.015*noise(),.061+.051*noise(),noise()*6.28,1.508,.921,.22+.593*noise())
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I)
+ g.setAttribute('tint34',new T.Float32BufferAttribute(W,1))
+ g.setAttribute('light34',new T.Float32BufferAttribute(A0,1))
+ const m=new T.MeshBasicMaterial({side:T.DoubleSide})
+ m.customProgramCacheKey=()=>'stoneHedge34'
+ m.onBeforeCompile=s=>{
+  s.uniforms.lit34=finishNight
+  s.vertexShader='attribute float tint34,light34; varying vec2 tip34;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n tip34=vec2(tint34,light34);')
+  s.fragmentShader='uniform float lit34; varying vec2 tip34;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+    float k=tip34.x;
+    vec3 green=k<0.?vec3(.21,.105,.053):mix(vec3(.035,.082,.012),vec3(.249,.332,.055),k);
+    vec3 amber=k<0.?vec3(.233,.119,.039):mix(vec3(.182,.086,.016),vec3(1.161,.587,.165),k*k);
+    float light=tip34.y;
+    outgoingLight=mix(green*(.32+light),amber*vec3(1.193,1.09,.811)*(.048+2.039*light*light),lit34);
+    #include <opaque_fragment>`)
+ }
+ const foliage=new T.Mesh(g,m);foliage.name='校名石前的低篱';q.group.add(foliage)
+ // Continue the surrounding road material and UVs beneath the amber
+ // wash. The canopy shadow and the curved joint stay fixed as we walk.
+ const plane=new T.PlaneGeometry(6.527,5.852)
+ plane.rotateX(-pi/2)
+ // Capture the road shader before the shared reflection pass wraps every material.
+ const mat=asphalt16.clone(),roadPass=asphalt16.onBeforeCompile
+ mat.customProgramCacheKey=()=>'stoneApron34'
+ mat.onBeforeCompile=s=>{
+  roadPass.call(asphalt16,s)
+  s.uniforms.dusk34=finishNight
+  s.vertexShader='varying vec2 pt34;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\npt34=position.xz;')
+  s.fragmentShader='varying vec2 pt34;uniform float dusk34;\n'+s.fragmentShader.replace('#include <opaque_fragment>',[
+   'vec2 p=pt34+vec2(0.,4.67);',
+   'float d=p.y-2.368;',
+   'float g=texture2D(noise16,p*vec2(1.12,1.39)).g;',
+   'float chip=dot(darkStreet,vec3(.34,.52,.14));',
+   'vec3 cell=fract(floor(p.xyx*229.)*.1031);',
+   'cell+=dot(cell,cell.yzx+33.33);',
+   'float mica=fract((cell.x+cell.y)*cell.z)-.5;',
+   'float sharp=1.-smoothstep(.009,.025,length(fwidth(p)));',
+   'float grit=clamp(1.031+2.03*(g-.502)+1.49*(chip-.178)+mica*sharp*1.019,.235,2.34);',
+   'float edge=(1.-smoothstep(4.48,5.786,d))*(1.-smoothstep(2.53,3.25,abs(p.x)));',
+   'float arc=abs(length((p-vec2(2.578,3.991))*vec2(.687,.775))-2.934+.056*(rS-.5));',
+   'float joint=(1.-smoothstep(.004,.018+fwidth(arc),arc))*edge*(.381+.724*weather.r);',
+   'float shaft=abs(p.y+.643*p.x-3.78+.084*(weather.g-.5));',
+   'float shade=1.-smoothstep(.211,.507+max(d-.4,0.)*.037,shaft);',
+   'float stain34=texture2D(noise16,p*vec2(.377,.526)).r;',
+   'float crumb34=texture2D(noise16,p*vec2(2.84,2.37)).b;',
+   'float wear34=smoothstep(.293,.715,stain34+weather.r*.26+.39*(g-.483));',
+   'float wash=(.975+.134*sin(p.x*.756+d)+.237*weather.b)*(1.-.068*d);',
+   'wash*=clamp(.77+.42*wear34+1.153*(crumb34-.476)+.361*(stain34-.48),.296,1.754);',
+   'vec3 glow=vec3(.158,.096,.049)*wash*grit*mix(1.061,.252,shade)+vec3(.189,.14,.079)*pow(max(0.,2.*mica),4.)*sharp;',
+   'outgoingLight=mix(outgoingLight,outgoingLight*vec3(.953,.772,.557)*mix(1.,.72,shade)+glow,edge*dusk34);',
+   'outgoingLight*=(1.-.541*joint)*mix(1.,.384+.616*smoothstep(.0,.117,d),edge);',
+   '#include <opaque_fragment>'].join('\n'))
+ }
+ const pavement=new T.Mesh(plane,mat);pavement.position.set(0,.042,4.67);pavement.receiveShadow=true;q.group.add(pavement)
+}
+
 function two16(){
  booth16(-9.145,-1.96,3.593,4.463,3.31)
  frame(-7.244,.62,0,()=>plaque16(2,0,0))
@@ -16409,13 +16801,8 @@ function two16(){
  for(let i=0;i<5;i++)box(8.2,.61+.315*i,1.44,7.8,.301,.674,['#7b3730','#733634','#843d35','#763332','#7e3a34'][i])
  box(8.2,2.04,1.44,7.83,.042,.715,'#62312d')
  frame(7.705,2.013,0,()=>{
-  let w=5.24
-  for(let j=-2;j<=2;j++){
-   box(j*w/5,.2,0,w/5-.014,.35,.611,'#b7ab96')
-   box(j*w/5,1.296,0,w/5-.008,1.85,.556,j===1?'#272932':'#292b34')
-  }
   granite34()
-  box(0,2.232,0,w+.015,.032,.576,'#434249')
+
   lane16(6.53,4.814,2.526,.034)
  })
  })
@@ -16495,42 +16882,6 @@ function five16(){
   box(x,.15,z-.871,.399,.17,.233,'#304668')
  }
 }
-function residence16(small){
- let side=small?-1:1,d=small?2.75:4.458,w=small?3.16:4.26,p=small?5.54:6.76
- booth16(p*side,-.515,w,d,small?2.9:3.36,1)
- let x=small?3.55:4.12,opp=small?6.41:7.7
- for(let s of [-1,1]){
-  stone16(s*x,0,.791,1.076,small?2.665:3.217,1)
-  if(small)lantern16(s*x,2.924,0,.211)
- }
- stone16(-side*opp,0,.774,.875,2.71,1)
- if(small){
-  box(4.99,1.018,.039,2.32,1.998,.561,'#ab9a82')
-  box(4.99,2.047,.039,2.315,.114,.676,sill16)
-  box(5.01,1.235,.342,2.088,1.18,.081,'#394344')
-  word16(5.01,1.477,.394,1.51,.49,'#eddfa8')
-  sign('江湾生活园区',5.012,.956,.397,1.603,.334,'#e8d2a5')
-  bed16(5.064,1.071,3.42,1.01)
-  retract16(-3.245,-.201,1,1.076)
-  roof16(-5.546,3.275,-.128,4.301,4.287,true)
- }else{
-  roof16(0,3.562,-.289,9.532,3.897,false)
-  box(0,3.417,1.623,8.972,.81,.232,'#8c493b')
-  box(0,3.417,1.75,8.93,.655,.049,'#533c36')
-  word16(-1.392,3.432,1.788,1.839,.561,'#f0d6a0')
-  sign('江湾生活园区',1.087,3.425,1.79,2.679,.474,'#f4e4c0')
-  for(let s of [-1,1]){
-   stone16(s*x,-1.669,.647,.674,3.217,1)
-   retract16(s*(x-.33),-.432,-s,1.44)
-  }
-  badge16(x,1.812,.568,.303,'#edd59f')
-  box(-5.928,1.435,0,2.798,.983,.11,'#405254')
-  for(let s of [-1,1])box(-5.928,1.435+s*.482,0,2.81,.039,.158,'#caad77')
-  sign('国权北路',-5.922,1.44,.08,2.074,.49,'#f2e9dc')
-  bed16(-5.96,1.168,3.842,1.245)
-  bed16(6.75,2.528,4.387,1.225)
- }
-}
 
 function lane16(w,l,z,y=.038){
  let g=new T.PlaneGeometry(w,l)
@@ -16541,7 +16892,7 @@ function lane16(w,l,z,y=.038){
  obj.position.set(p,y,q);obj.rotation.y=-A;obj.receiveShadow=true;world.add(obj)
 }
 function curb16(j){
- const back=[0,10,12,16,2.1,15,13,12][j],end=[0,6.427,9,23,21,12,12,10.7][j],half=[0,4.53,4.33,4.67,4.55,4.53,3.4,3.02][j]
+ const back=[0,10,12,16,2.1,15,13,12][j],end=[0,6.427,9,23,21,7.981,12,10.7][j],half=[0,4.53,4.33,4.67,4.55,4.53,3.4,3.02][j]
  let l=end+back,z=(end-back)*.5
  lane16(2*half+.31,l,z)
  finishDetail(()=>{
@@ -16564,7 +16915,7 @@ function curb16(j){
   }
   for(let u=-back+1;u<(j===1?-3:end-2);u+=2.6)box(0,.053,u,.104,.022,1.46,'#e2b849')
   if(j<6&&j!==1)box(-half*.525,.058,4.789,half*.82,.025,.212,'#e4e0cb')
-  if(j!==4&&j!==1)for(let i=-5;i<=5;i++)box(i*half*.166,.061,end-1.126,half*.082,.019,1.52,'#d8d7c7')
+  if(j!==4&&j!==1&&j!==5)for(let i=-5;i<=5;i++)box(i*half*.166,.061,end-1.126,half*.082,.019,1.52,'#d8d7c7')
  })
 }
 function westSpan16(len,edge,h){
@@ -16585,11 +16936,11 @@ function westSpan16(len,edge,h){
  }
 }
 let keep16=[seed,finishSeed]
-for(let i=0;i<8;i++){
+for(let i=0;i<6;i++){
  let [x,z,a,l,r]=entry16[i]
  frame(x,z,a,()=>{
   if(i)curb16(i)
-  ;[one16,two16,three16,four16,five16,six16,()=>residence16(false),()=>residence16(true)][i]()
+  ;[one16,two16,three16,four16,five16,six16][i]()
   for(let s of [-1,1]){
    let e=s===1?r:l
    if(i===5&&s===1){
@@ -16608,7 +16959,7 @@ for(let i=0;i<8;i++){
   }
  })
 }
-for(let i=0;i<8;i++){
+for(let i=0;i<6;i++){
  const [x,z,a,l,r]=entry16[i]
  frame(x,z,a,()=>{
   if(i===0){
@@ -17770,9 +18121,113 @@ function streetGraph17(){
 // A single set of instanced wheels and frames is shared by a parking cluster.
 // Low-speed courtyard vehicles, based on C 29:20, 29:23, 29:27.
 // All groups reuse one hull, wheel, seat and folded wind cover.
+// Three distinct front profiles, all built in the frame of the fork.
+// Keep the lens clear of the handlebars, the cover and the cargo basket.
+function motorFront177({i,n,Q,L,R,col}){
+ const chrome='#b1b5b4',charcoal='#21232a',seal='#171a1e'
+ const style=n===100||n===94?2:n===90?0:n===93||n===96?1:(i*7+n)%5
+ // Smoked cowl and chrome V-shaped lens on the hatch side.
+ if(style===2){
+  Q('cowl177',.373,.977,0,.133,.112,.192,charcoal,'s')
+  Q('cowl177',.469,.974,0,.053,.079,.169,'#141921','s')
+  Q('cowl177',.496,1.024,0,.025,.017,.114,'#44454a','s')
+  for(let k of [-1,1]){
+   L(.523,.968,0,.51,.976,.122*k,.008,'#b2bec3')
+   L(.522,.934,0,.508,.937,.113*k,.007,'#636f79')
+   L(.505,.937,.107*k,.476,.951,.168*k,.006,'#878c8d')
+   L(.51,.967,.112*k,.486,.989,.152*k,.007,'#e1e3dd')
+  }
+  if(n===100){
+   Q('cowl177',.462,.728,0,.094,.174,.216,charcoal,'s')
+   Q('cowl177',.507,.822,0,.055,.067,.19,'#19232b','s')
+   for(let k of [-1,1]){
+    L(.565,.849,.005*k,.549,.873,.139*k,.006,'#b4b5b4')
+    L(.565,.818,.001*k,.552,.844,.129*k,.017,'#969d9d')
+    L(.552,.845,.129*k,.521,.879,.181*k,.014,'#dfe0db')
+    L(.558,.798,0,.54,.826,.142*k,.007,'#eceada')
+   }
+   Q('cowl177',.559,.747,0,.012,.014,.049,chrome,'s')
+  }
+ }else if(style===1||style===3){
+  Q('cowl177',.371,.965,0,.129,.115,.182,col,'s')
+  Q('cowl177',.478,.974,0,.04,.077,.137,seal,'s')
+  Q('cowl177',.491,.976,0,.031,.06,.119,style===3?'#59636c':'#969f9d','s')
+  Q('cowl177',.517,.959,0,.01,.014,.108,'#c9cbbf','s')
+  for(let k of [-1,1]){
+   L(.522,.931,0,.514,.937,.107*k,.006,'#c5c2b9')
+   L(.522,.992,0,.511,1.,.109*k,.004,'#494e55')
+   L(.502,1.03,.082*k,.48,1.043,.111*k,.004,'#9b9f9d')
+  }
+  if(n===96){
+   Q('cowl177',.478,.703,0,.064,.12,.136,'#92a9a7','s')
+   Q('cowl177',.529,.73,0,.019,.035,.082,'#a2b6ae','s')
+  }
+ }else{
+  // A round chromed bezel with a dark gasket and a recessed reflector.
+  const tall=style===0?.094:.081
+  R(.371,.979,0,.144,.121,.168,col,'s')
+  Q('round177',.458,.985,0,.086,tall+.018,tall+.018,style===0?chrome:seal,'s')
+  Q('round177',.487,.985,0,.063,tall+.007,tall+.007,seal,'s')
+  Q('round177',.507,.985,0,.047,tall,tall,style===0?'#a6a8a4':'#757a79','s')
+  for(let k of [-1,1]){
+   L(.553,.988,0,.539,.983,.065*k,.004,'#d3d4c9')
+   L(.544,.945,0,.535,.951,.053*k,.004,'#747983')
+  }
+ }
+ // Tail seam, a recess under the saddle and a narrow alloy foot rail.
+ for(let k of [-1,1]){
+  L(-.597,.645,.188*k,-.396,.638,.202*k,.009,'#28292c')
+  L(-.396,.638,.202*k,-.162,.623,.173*k,.009,'#292a2e')
+  L(-.139,.23,.187*k,.295,.23,.188*k,.008,'#757872')
+  L(.29,.246,.185*k,.392,.431,.155*k,.009,'#979b9e')
+  L(.429,.528,.16*k,.447,.628,.182*k,.006,'#696d6d')
+ }
+ if(n===90){
+  // Half helmet on the saddle above the patterned winter cover.
+  R(-.363,.899,-.003,.15,.154,.14,'#d5d0c0','s')
+  R(-.281,.891,.001,.124,.092,.141,'#b7b4ae','s')
+  R(-.247,.857,.002,.109,.067,.14,'#343333','s')
+  L(-.493,.854,.021,-.425,.76,.088,.008,'#352e2a')
+ }
+ if(n===98){
+  // A soft, folded cover over the rear box. The narrow red reflector
+  // remains visible under the edge of the fabric in the site photograph.
+  Q('cowl177',-.662,.898,0,.249,.162,.224,'#782d30','s')
+  Q('cowl177',-.674,.98,0,.247,.107,.229,'#29282c','m')
+  Q('cowl177',-.921,.941,0,.016,.017,.18,'#a42f32','s')
+  for(let k of [-1,1]){
+   L(-.854,1.044,k*.091,-.683,1.079,k*.113,.01,'#34323a','m')
+   L(-.683,1.079,k*.113,-.573,1.068,k*.103,.009,'#36333b','m')
+   L(-.619,.928,k*.225,-.749,.854,k*.214,.011,'#523334','m')
+  }
+ }
+}
+// The turned hub, vented rotor and callipers replace a bright flat plate.
+function hub177({Q,R,L,n}){
+ for(let k of [-1,1]){
+  Q('discM',.539,.223,k*.056,.108,.108,.017,'#4b4d50','s')
+  Q('discM',.539,.223,k*.069,.091,.091,.012,'#959791','s')
+  Q('discM',.539,.223,k*.077,.054,.054,.01,'#434443','s')
+  Q('discM',.539,.223,k*.088,.025,.025,.017,'#a6a7a4','s')
+  Q('discM',-.539,.223,k*.067,.106,.106,.021,'#535559','s')
+  Q('discM',-.539,.223,k*.08,.061,.061,.016,'#717270','s')
+  if(n>=90){
+   for(let j=0;j<8;j++){
+    const a=j*pi*.25+.174,x=.539+.074*cos(a),y=.223+.074*sin(a)
+    R(x,y,k*.076,.009,.009,.004,'#444748')
+   }
+   L(.46,.217,k*.081,.478,.156,k*.079,.019,'#383a3c')
+   L(.535,.246,k*.089,.473,.434,k*.101,.01,'#9e9e9b')
+  }
+ }
+}
+
+
 function southMoped17(q){
  const {shapes,put,label,solid}=q
- const yard=q.group.name.startsWith('二叉西院')
+ const east=q.group.name==='A 教学楼 · 东门非机动车'||q.group.name.startsWith('南食堂 · ')
+ const yard=q.group.name.startsWith('二叉西院')||east
+ const teaching=q.group.name==='A 教学楼 · 东门非机动车'
  const cache=southMoped17.data||(southMoped17.data={})
  if(!cache.motor){
   function body(path,steps=16,curve=.678){
@@ -17793,6 +18248,8 @@ function southMoped17(q){
    m.setAttribute('position',new T.Float32BufferAttribute(points,3));m.setIndex(indices);m.computeVertexNormals()
    return m
   }
+  cache.cowl177=body([[-1,0,.013,.016],[-.922,0,.698,.693],[-.673,0,.923,.934],[-.314,0,1,1],[.386,0,.998,.99],[.817,0,.89,.877],[.948,0,.625,.577],[1,0,.006,.009]],16,.655)
+  cache.round177=body([[-1,0,.001,.002],[-.795,0,.78,.78],[-.32,0,.948,.948],[.19,0,1,1],[.684,0,.966,.966],[.852,0,.768,.768],[.959,0,.493,.498],[1,0,.002,.002]],20,.996)
   cache.motor=body([[-.732,.569,.002,.005],[-.717,.561,.046,.094],[-.69,.553,.079,.159],[-.561,.546,.119,.204],[-.408,.527,.132,.211],[-.279,.493,.173,.199],[-.093,.476,.18,.178],[-.041,.479,.15,.166],[.011,.521,.071,.154],[.012,.526,.008,.012]])
   cache.saddle=body([[-.726,.684,.005,.016],[-.704,.691,.047,.127],[-.644,.711,.064,.192],[-.582,.715,.062,.204],[-.404,.703,.051,.198],[-.314,.693,.047,.192],[-.202,.683,.056,.172],[-.087,.675,.073,.164],[-.018,.671,.062,.147],[.024,.673,.019,.097],[.032,.669,.002,.002]])
   cache.apron=body([[.241,.746,.019,.035],[.265,.696,.148,.125],[.285,.606,.284,.158],[.316,.569,.314,.194],[.383,.568,.301,.201],[.456,.624,.189,.181],[.501,.729,.093,.136],[.506,.763,.002,.008]])
@@ -17830,7 +18287,8 @@ function southMoped17(q){
   vec2 f=vec2(g.x+g.y*.61,g.x-g.y*.61)*8.26;
   vec2 d=abs(fract(f)-.5)/max(fwidth(f),vec2(.01));
   float hem=1.-smoothstep(.04,.83,min(d.x,d.y));
-  diffuseColor.rgb*=1.-.24*hem;
+  float pleat=.046*sin(g.y*41.3+sin(g.x*15.))+.062*sin(g.x*29.2+4.*sin(g.y*13.));
+  diffuseColor.rgb*=(.815+.181*smoothstep(.33,.999,clothP.y)+pleat)*(1.-.28*hem);
   `)
  }
  const shadow=canvas(96,64),brush=shadow.getContext('2d')
@@ -17845,12 +18303,13 @@ function southMoped17(q){
   const i=serial++,black='#202124',slate='#37383a',metal='#a2a39f',tail='#95201a'
   const shell=yard?(['#909692','#32363d','#c2bdb5','#ffeed5','#e9e1cd','#cad6dc','#c1cecd','#8f9b96','#191e20','#ccbda9','#24272b'][n-90]||['#26323a','#edf1ec','#efeade','#d0d0c2','#5a6060','#f1e4dd','#b1c4c0','#20252e','#76878e'][(i*5+n)%9]):['#262936','#31363c','#dad6c8','#6d716e','#b2b2ab','#513c35','#e6d8bd','#34363b','#526e73'][(i*5+n)%9]
   const seat=(n+i)%5===1?'#544037':black,h=.223
-  const compact=yard?n===93:[2,10,13,17].includes(i)
-  const scooterTint=compact?'#e3d6b6':i===11?'#e6e1db':shell
+  const compact=yard?(n===93||n===121):[2,10,13,17].includes(i)
+  const scooterTint=yard&&n===93?'#d8e7dd':yard&&n===94?'#e5e2d3':n===121?'#fcf3d4':n===122?'#dedacc':compact?'#e3d6b6':i===11?'#e6e1db':shell
   Q('groundM',0,.006,0,2.195,1,.867,'#ffffff','tyreShade')
   for(let k of [-1,1])Q('groundM',k*.539,.008,0,.421,1,.26,'#ffffff','tyreShade')
-  Q('motor',0,0,0,1,1,1,scooterTint,'s')
-  Q('saddle',0,0,0,1,1,1,compact?'#d8cbaf':seat)
+  Q('motor',0,0,0,east&&n===121?.597:1,1,1,scooterTint,'s')
+  if(east&&n===121)eastSeat17({Q,E,R,L})
+  else Q('saddle',0,0,0,1,1,1,compact?'#d8cbaf':seat)
   Q('apron',0,0,0,1,1,1,scooterTint,'s')
   for(let t of [-1,1]){
    let x=t*.539
@@ -17868,7 +18327,7 @@ function southMoped17(q){
    }
    L(-.513,.249,t*.09,-.633,.489,t*.109,.026,black)
    for(let j=0;j<5;j++)L(-.536-.013*j,.292+.025*j,t*.096,-.544-.013*j,.312+.026*j,t*.096,.03,j%2?metal:slate)
-   L(-.685,.66,t*.139,-.342,.637,t*.211,.014,shell)
+   L(-.685,.66,t*.139,-.342,.637,t*.211,.014,n===121?scooterTint:shell)
    L(-.651,.639,t*.17,-.292,.617,t*.208,.005,metal)
    L(-.596,.527,t*.177,-.246,.445,t*.195,.006,'#bdb7a6')
    E(-.58,.514,t*.191,.044,.023,.008,'#dc833b','s',-6)
@@ -17888,13 +18347,13 @@ function southMoped17(q){
   E(-.211,.009,-.27,.057,.013,.032,slate)
   L(.348,.988,0,.441,.472,0,.041,black)
   R(.359,.941,0,.105,.082,.184,scooterTint,'s')
-  R(.442,.945,0,.049,.063,.117,'#d0cec0','s')
+  if(!yard)R(.442,.945,0,.049,.063,.117,'#d0cec0','s')
   R(.266,.985,0,.053,.025,.099,'#545f60','s')
   R(-.708,.566,0,.043,.043,.126,tail,'s')
   R(-.742,.566,0,.015,.019,.083,'#d13321')
   for(let s of [-1,1])R(-.699,.564,s*.129,.027,.024,.034,'#be6b25','s')
   E(-.718,.447,0,.036,.144,.201,slate,'m',-12)
-  const key=i%5===2?'#2b677f':i%3===1?'#387164':'#e0dbce'
+  const key=east?['#158bb7','#307895','#328faf','#699d95','#2190b9','#819ba1'][i%6]:i%5===2?'#2b677f':i%3===1?'#387164':'#e0dbce'
   E(-.746,.447,0,.017,.117,.186,key,'m',-12)
   // Fictional, deliberately obscured identifiers. The video contributes
   // the colour and scale of the plate but never a real registration.
@@ -17905,12 +18364,33 @@ function southMoped17(q){
   E(-.689,.326,0,.037,.093,.114,'#292a29','m',-13)
   E(-.712,.338,0,.017,.025,.067,tail,'s',-13)
 
-  if(!compact&&(i%5===2||i%7===0||yard&&n===90)){
-   Q('case',0,0,0,1,1,1,i%3?shell:'#c8c9c4','s')
-   E(-.672,.882,0,.352,.015,.431,black)
-   R(-.845,.931,0,.016,.027,.148,'#ac2b26','s')
-   E(-.857,.889,0,.01,.035,.052,metal,'s')
-  }else if(i%4!==0||compact){
+  if(n===123){
+   // Two-tone touring case by the service door, with a saddle-mounted rail.
+   for(const k of [-1,1]){
+    L(-.747,.783,.129*k,-.584,.608,.156*k,.016,metal)
+    L(-.578,.78,.128*k,-.442,.656,.195*k,.015,'#b7a48f')
+   }
+   E(-.63,.782,0,.326,.032,.318,'#202323','s')
+   for(const [part,color] of [['bootBody','#b9b8ae'],['bootBand','#8c1926'],['bootLid','#20202a']])
+    Q(part,-.648,.787,0,1,1,1,color,'s')
+   E(-.872,.154+.787,0,.012,.013,.069,'#371619','s')
+   E(-.884,.913,0,.012,.038,.029,'#bbb9b1','s')
+   R(-.891,.915,0,.003,.008,.009,'#202123')
+   R(-.327,.879,.046,.147,.128,.141,'#e7d5af','s')
+   R(-.222,.851,.048,.069,.086,.114,'#615446','s')
+   R(-.361,.887,.175,.042,.041,.012,'#9a5643','s')
+  }else if(!compact&&n!==122&&!(yard&&n===98)&&(i%5===2||i%7===0||yard&&n===90||east&&n!==121&&i%4===1)){
+   const width=teaching?.89+.098*(i%3):1,height=teaching?.956+.027*((i+n)%4):1
+   const y0=(1-height)*.769
+   Q('case',0,y0,0,1,height,width,i%3?shell:'#c8c9c4','s')
+   E(-.672,y0+.882*height,0,.352,.015,.431*width,black)
+   R(-.845,y0+.931*height,0,.016,teaching&&i%2?.015:.027,.148*width,'#ac2b26','s')
+   E(-.857,y0+.889*height,0,.01,.035,.052,metal,'s')
+   if(teaching)for(let s of [-1,1]){
+    E(-.846,y0+.911*height,.146*width*s,.011,.034,.041,'#d3cec4','s')
+    L(-.731,.756,.112*s,-.63,.618,.113*s,.014,slate)
+   }
+  }else if((i%4!==0||compact)&&n!==121&&n!==122&&n!==98){
    L(-.721,.573,.137,-.726,.856,.119,.015,black)
    L(-.721,.573,-.137,-.726,.856,-.119,.015,black)
    R(-.725,.86,0,.059,.101,.181,black)
@@ -17939,7 +18419,7 @@ function southMoped17(q){
    E(.004,1.109,0,.719,.136,.554,white,'m',6)
    E(-.788,.379,0,.058,.159,.241,'#295981','s',-6)
    E(-.783,.274,0,.046,.047,.244,'#c88b31')
-  }else if(i%3===1){
+  }else if(i%3===1&&n!==121){
    const helmet=i%2?'#b0afa9':'#323846'
    R(-.155,.876,-.021,.154,.156,.141,helmet,'s')
    R(-.06,.868,-.021,.086,.089,.137,'#435355','s')
@@ -17947,8 +18427,7 @@ function southMoped17(q){
   }
   if(yard&&n===100){
    // Tapered smoked front and chrome crash rail beside the service hatch.
-   R(.461,.738,0,.103,.197,.224,'#24282c','s')
-   R(.528,.822,0,.051,.084,.189,'#444a54','s')
+
    for(let k of [-1,1]){
     L(.55,.828,0,.511,.854,.182*k,.016,'#cbcdca')
     L(.541,.776,0,.521,.815,.184*k,.011,'#f6e9ce')
@@ -17958,7 +18437,7 @@ function southMoped17(q){
    }
    R(.55,.725,0,.012,.036,.062,'#939693','s')
   }
-  if(n%2===1){
+  if(n%2===1&&!(yard&&n===93)){
    E(.599,.653,0,.274,.024,.373,slate)
    for(let h of [.662,.766,.851])for(let t of [-1,1]){
     L(.467,h,t*.184,.733,h,t*.184,.008,black)
@@ -17969,9 +18448,27 @@ function southMoped17(q){
     L(.598+t*.132,.664,j*.075,.598+t*.132,.851,j*.075,.006,slate)
    }
   }
+  if(east){
+   E(-.762,.62,0,.021,.053,.201,'#e62616','s')
+   E(-.758,.559,0,.021,.063,.194,'#22a3ca','m',-12)
+  }
+  if(n===122){
+   // Black piping, step-through shell, rear handle and low sweeping
+   // side panel. The white enamel catches the shop lights at night.
+   for(let side of [-1,1]){
+    Q('cowl177',-.369,.496,.195*side,.287,.103,.036,'#eeeae0','s')
+    L(-.603,.581,.183*side,-.168,.537,.193*side,.009,'#23232a')
+    L(-.59,.55,.224*side,-.313,.441,.229*side,.017,'#292b2a')
+    R(-.518,.468,.214*side,.047,.046,.008,'#332c23','s')
+    R(-.514,.474,.222*side,.031,.031,.006,'#c8bb95','s')
+    L(-.734,.631,.165*side,-.448,.678,.176*side,.017,'#777577','s')
+   }
+   L(-.734,.631,-.165,-.734,.631,.165,.017,'#69635c','s')
+  }
   if(yard){
+   motorFront177({i,n,Q,L,R,col:scooterTint})
    westScooterExtras17({n,Q,R,L,col:scooterTint})
-   westBikeProxy17(q,Q,scooterTint,true,cover,!compact&&(i%5===2||i%7===0||n===90),n%2===1)
+   westBikeProxy17(q,Q,scooterTint,true,cover,!compact&&(i%5===2||i%7===0||n===90||n===123),n%2===1)
   }
   else solid(X,Z,1.539,.45,A)
  }
@@ -17979,22 +18476,40 @@ function southMoped17(q){
 
 
 function bikeLot17(title,x,z,a,rows,signage=0){
- const west=title.startsWith('二叉西院')
+ const shopRack=title.startsWith('南食堂 · ')
+ const east=title==='A 教学楼 · 东门非机动车'||shopRack
+ const west=title.startsWith('二叉西院')||east
  const q=fixture17(title,x,z,a,.084),{B,C,O,put,label,rail,solid}=q
  q.shapes.wh=new T.TorusGeometry(1,.082,7,28)
  q.shapes.rm=new T.TorusGeometry(1,.034,5,22)
  q.shapes.half=new T.TorusGeometry(1,.081,7,23,pi)
  q.shapes.wire=new T.CylinderGeometry(1,1,1,5)
  const black='#242426',slate='#34363a',stainless='#b2b1a8',plate='#b4c4c1'
- const scooterRow=/拱柱前|餐车临街|商店外侧|草坪南沿|二叉西院|便利店 · 停放/.test(title)?southMoped17(q):null
+ const scooterRow=/拱柱前|餐车临街|商店外侧|草坪南沿|二叉西院|东门非机动车|南食堂 · |便利店 · 停放/.test(title)?southMoped17(q):null
  const paint=['#50b4d5','#f3b831','#28aaa3','#399bc0','#e1a920','#4bb2cb','#d9ab2b','#208b81']
  function cycle(X,Z,A,n,scooter=false,Y=.049,cover=-1){
-  const c=cos(A*D),s=sin(A*D),tint=scooter?['#292b33','#373d46','#ced4cf','#3f3735'][n%4]:paint[n%8]
-  const K=(u,h,v)=>[X+c*u-s*v,Y+h,Z+s*u+c*v]
+  const c=cos(A*D),s=sin(A*D),tint=scooter?['#292b33','#373d46','#ced4cf','#3f3735'][n%4]:east&&n===32?'#282a2d':east&&n===31?'#37b3e7':paint[n%8]
+  const lean=west?-(scooter?.74+3.93*(.5+.5*cos(n*1.1+X*2.73+Z*.87)):2.09+3.57*(.5+.5*sin(2.16*X+Z*1.113))):0
+  const lp=cos(lean*D),ls=sin(lean*D)
+  // The fork turns about its own contact line. Keep the wheel centroids and the
+  // two contact shadows fixed, even when the rest of the vehicle leans.
+  const swivel=west&&scooter?(n===100?-24.5:n===90?11.5:n===96?-16.9:16.5*sin(3.2*X+2.47*Z+1.41*n)):0
+  const sw=sin(swivel*D),cw=cos(swivel*D)
+  const turn=swivel?new T.Quaternion().setFromEuler(new T.Euler(lean*D,-A*D,0,'YXZ'))
+    .multiply(new T.Quaternion().setFromAxisAngle(new V(0,1,0),-swivel*D)):null
+  const K=(u,h,v)=>{
+   if(turn&&u>.326&&h<=.45){
+    const f=u-.539
+    u=.539+f*cw-v*sw;v=sw*f+v*cw
+   }
+   const y=lp*h-ls*v,l=ls*h+lp*v
+   return [X+c*u-s*l,Y+y,Z+s*u+c*l]
+  }
   const L=(x,y,z,u,v,w,r,col,mt='s')=>rail(...K(x,y,z),...K(u,v,w),r,col,mt)
-  const E=(x,y,z,u,v,w,col,mt='m',roll=0)=>put('b',...K(x,y,z),u,v,w,col,mt,A,0,roll)
-  const R=(x,y,z,u,v,w,col,mt='m')=>put('o',...K(x,y,z),u,v,w,col,mt,A)
-  const Q=(k,x,y,z,u,v,w,col,mt='m')=>put(k,...K(x,y,z),u,v,w,col,mt,A)
+  const E=(x,y,z,u,v,w,col,mt='m',roll=0)=>put('b',...K(x,y,z),u,v,w,col,mt,A,lean,roll)
+  const R=(x,y,z,u,v,w,col,mt='m')=>put('o',...K(x,y,z),u,v,w,col,mt,A,lean)
+  const Q=(k,x,y,z,u,v,w,col,mt='m')=>k==='groundM'?put(k,X+c*x-s*z,Y+y,Z+s*x+c*z,u,v,w,col,mt,A):put(k,...K(x,y,z),u,v,w,col,mt,A,lean,0,turn&&x>.326&&y<=.45?turn:null)
+
   if(scooter&&scooterRow)return scooterRow({K,L,E,R,Q,A,n,tint,cover,X,Z,Y})
   const rad=scooter?.213:.314
   for(let t of [-1,1]){
@@ -18029,7 +18544,14 @@ function bikeLot17(title,x,z,a,rows,signage=0){
    E(-.567,.167,.14,.493,.084,.076,'#696763','s',-8)
   }else{
    // A step-through frame, fenders, pedal crank, chain guard, kickstand.
-   L(-.021,.305,0,.394,.666,0,.044,tint)
+   if(east&&n===31){
+    L(-.024,.305,0,.177,.319,0,.037,tint)
+    L(.177,.319,0,.235,.366,0,.044,tint)
+    L(.235,.366,0,.394,.666,0,.044,tint)
+   }else if(east&&n===32){
+    L(-.035,.302,0,.398,.682,0,.032,tint)
+    L(-.197,.674,0,.398,.682,0,.022,tint)
+   }else L(-.021,.305,0,.394,.666,0,.044,tint)
    L(-.208,.769,0,-.042,.297,0,.033,tint)
    L(-.193,.762,0,-.237,.858,0,.02,stainless)
    R(-.244,.865,0,.145,.041,.103,black)
@@ -18042,7 +18564,8 @@ function bikeLot17(title,x,z,a,rows,signage=0){
    }
    L(-.114,.293,0,-.204,.017,.164,.012,slate)
    L(.433,.617,0,.363,.954,0,.025,tint)
-   E(.139,.475,0,.206,.051,.073,'#d0dedd','s',39)
+   if(east&&n===31)E(.306,.504,0,.172,.051,.089,'#90c5cc','s',61)
+   else E(.139,.475,0,.206,.051,.073,'#d0dedd','s',39)
    E(-.475,.613,0,.184,.079,.141,slate)
   }
   const y=scooter?.985:.996
@@ -18053,8 +18576,8 @@ function bikeLot17(title,x,z,a,rows,signage=0){
    L(.352,y+.018,t*.179,.412,y-.031,t*.272,.006,black)
   }
   // Basket frame and wire mesh.
-  if(!scooter||n%2===1){
-   const shared=(west||title.startsWith('南食堂 · 肯德基'))&&!scooter,edge=shared?tint:slate,wire=shared?tint:black
+  if((!scooter||n%2===1)&&!(shopRack&&n===32)){
+   const shared=west&&!scooter,edge=shared?tint:slate,wire=shared?tint:black
    E(.572,.691,0,.277,.031,.327,edge)
    for(let h of [.69,.782,.864]){
     for(let t of [-1,1]){
@@ -18068,6 +18591,7 @@ function bikeLot17(title,x,z,a,rows,signage=0){
    }
    E(.716,.787,0,.018,.102,.22,shared||n%2?tint:slate)
   }
+  if(east)eastBicycle17({L,Q,R,E,n,tint})
   if(scooter&&cover>=0){
    // A quilted wind blanket hangs from the handlebars over the seat.
    const cloth=['#44474b','#ddafa4','#dedacc','#497272','#abada6','#e6d1be','#6b7080'][cover%7]
@@ -18126,9 +18650,11 @@ function bikeLot17(title,x,z,a,rows,signage=0){
   if(west)westBikeProxy17(q,Q,tint,false)
   else solid(X,Z,1.512,scooter?.434:.276,A)
  }
+ if(east)eastCycleFinish17(q)
  const grey17='#716f66'
  for(let i=0;i<rows.length;i++){
   if(west)q.markBatch(i)
+  if(east)solid(rows[i][0],rows[i][1],1.596,rows[i][4]?.447:.307,rows[i][2])
   cycle(...rows[i])
  }
  if(signage){
@@ -18264,15 +18790,30 @@ function clippedHedge17(x,z,length,width,h=.93,angle=0){
   finishDetail(()=>{
    box(0,.37,0,length+.072,.093,width+.061,'#cec4b4')
    box(0,.43,0,length-.12,.061,width-.129,'#464533')
-   box(0,.444+h*.38,0,length-.166,h*.765,width-.17,'#466028')
-   for(let s of [-1,1])for(let j=0;j<Math.ceil(width/.389);j++){
-    const v=(j+.5)/Math.ceil(width/.389)-.5
-    part(sprig15,(length*.5-.063)*s,.426+h*.444,v*width,.886*h,.989*h,h*.761,j%2?'#6d8a39':'#597b34',90)
+   // Jitter the planting centres, not the path or the masonry outline.
+   // A dark core hides the soil between the two planted rows.
+   box(0,.442+h*.334,0,length-.326,h*.664,width*.642,'#293c20')
+   let state=Math.round(abs(x*671+z*1391+length*67))
+   const noise=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
+   const tint=(lit)=>new T.Color(['#507333','#405b2d','#556d2b','#6d803b','#526a33'][Math.floor(noise()*5)]).multiplyScalar(lit)
+   for(let s of [-1,1])for(let j=0;j<Math.ceil(width/.329);j++){
+    const v=(j+.5)/Math.ceil(width/.329)-.5
+    part(sprig15,(length*.5-.179+.078*noise())*s,.456+h*(.328+.113*noise()),v*width,.627*h,h*(.86+.112*noise()),h*.636,tint(.68+.238*noise()),noise()*313)
    }
-   const n=Math.ceil(length/.342)
-   for(let j=0;j<n;j++)for(let s of [-1,1]){
-    const t=(j+.5)/n,a=sin(574*t+17*x)
-    part(sprig15,(t-.5)*(length-.218),.428+h*.494,(width*.416-.076)*s,width*.715,h*.977,width*.591,a>.6?'#4e7529':a>-.52?'#587a32':'#6d8937')
+   const n=Math.ceil(length/.316)
+   for(let j=0;j<n;j++){
+    const along=(j+.497)/n-.5,stem=along*(length-.216)
+    const bulge=.063*sin(3.62*stem+x)+.054*cos(1.822*stem+z)+.072*noise()
+    for(const hand of [-1,1]){
+     const y=.441+h*(.479+.164*(noise()-.5)+bulge)
+     const width178=min(width*.821,h*.94)*(.86+.3*noise())
+     part(sprig15,stem+.138*(noise()-.5),y,hand*width*(.342+.103*noise()),
+       width178,h*(.906+.14*noise()),width178,tint(.77+.365*noise()),noise()*238-119)
+     if(j%2===(hand>0?0:1))part(sprig15,stem,.433+h*(.226+.124*noise()),
+       hand*width*(.474+.025*noise()),.59*h,.623*h,.611*h,tint(.52+.364*noise()),noise()*261)
+    }
+    part(sprig15,stem,.431+h*(.727+bulge),width*(noise()-.5)*.42,
+      .72*width,.656*h,.682*width,tint(.984+.312*noise()),noise()*314)
    }
   })
  })
@@ -18342,6 +18883,908 @@ function teachingLandscape17(){
 teachingLandscape17()
 
 
+// Shared glass and frit for the east entrance and the low path lights.
+function eastLight17(q){
+ const lit=new T.MeshLambertMaterial({color:0xffffff})
+ lit.customProgramCacheKey=()=>'eastLamps'
+ lit.onBeforeCompile=s=>{
+  s.uniforms.darkA=finishNight
+  s.fragmentShader='uniform float darkA;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 porcelain=outgoingLight*.74+diffuseColor.rgb*.217;
+   outgoingLight=mix(porcelain,diffuseColor.rgb*vec3(1.365,1.354,1.272),darkA);
+   #include <opaque_fragment>`)
+ }
+ q.mats.day=lit
+ // Tinted glazing is more transparent after dark. Exterior light then gives
+ // way to the ceiling of the lobby and the warm screens behind the doors.
+ const glass=new T.MeshPhongMaterial({color:'#8aa4a7',transparent:true,opacity:.6,depthWrite:false,shininess:57,specular:'#99a8b9'})
+ glass.customProgramCacheKey=()=>'eastDayGlass'
+ glass.onBeforeCompile=s=>{
+  probeShader16(s)
+  s.uniforms.nightA=finishNight
+  s.vertexShader='varying float levelE;\n'+s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n levelE=(instanceMatrix*vec4(position,1.)).y;')
+  s.fragmentShader='varying float levelE;uniform float nightA;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 viewA=normalize(vViewPosition);
+   vec3 rayA=inverseTransformDirection(reflect(-viewA,normal),viewMatrix);
+   vec4 Aprobe=environment16(rayA,2.07);
+   float sideA=pow(1.-abs(dot(normal,viewA)),3.);
+   float skyA=smoothstep(-.12,.33,rayA.y);
+   vec3 blue=vec3(.073,.132,.171)*(.42+skyA*.81);
+   outgoingLight=(outgoingLight*.22+blue*(1.-nightA)+.32*Aprobe.rgb*Aprobe.a);
+   float upperE=step(6.46,levelE);
+   vec3 pane=mix(vec3(.091,.154,.176),vec3(.286,.464,.681),skyA);
+   vec3 high=outgoingLight*.213+(pane*.861+.137*Aprobe.rgb*Aprobe.a)*(1.-.932*nightA);
+   float alongA=abs(rayA.x*.357+rayA.z*.934);
+   high*=mix(1.,.732,smoothstep(.4,.926,alongA));
+   outgoingLight=mix(outgoingLight,high,upperE);
+   outgoingLight*=mix(.265+.735*nightA,1.,upperE);
+   outgoingLight*=1.-.681*smoothstep(4.012,4.903,levelE)*(1.-upperE)*(1.-nightA);
+   diffuseColor.a=mix(.769-.396*upperE,.143-.045*upperE,nightA)+sideA*.211;
+   #include <opaque_fragment>`)
+ }
+ q.mats.screen=glass
+}
+function aEntrance17(archY,archZ,r){
+ const q=fixture17('A 教学楼 · 东门玻璃厅和拱窗',X,Z,A/D,.088)
+ eastLight17(q)
+ const {B,O,put,rail}=q,oak='#53423a',metal='#443c37',bronze='#78654e',frameC='#343a3b'
+ const stairs=stoneFlight17('A 教学楼 · 东门',7.438,.967,1.713,10,.331,.156,{
+  parapet:.513,cap:.222,base:.067,stone:'#908881',tint:'#b6afa5',under:'#706865',
+  edge:'#504c47',rail:true,pier:.922,topFace:false})
+ const {H,top,foot}=stairs
+ eastEntryLight178(q);eastMasonry178(q,r,H)
+ for(let side of [-1,1]){
+  const x=side*3.956
+  B(x,1.133,top,.622,2.266,.702,'#8c8275')
+  for(let [v,y] of [[top,2.263],[foot-.094,.922]]){
+   B(x,y-.033,v,.724,.095,.749,'#b9ae9e')
+   B(x,y+.036,v,.532,.066,.535,'#ac9e8c')
+   put('f',x,y+.098,v,.197,.087,.197,'#948674')
+   O(x,y+.319,v,.255,.252,.255,'#d4c6b4','s')
+  }
+  B(x,1.011,(top+.967)*.5,.619,2.022,top-.966,'#978a7c')
+  B(x,2.046,(top+.967)*.5,.709,.147,top-.884,'#bab2a2')
+  B(x,.635,foot+.328,.594,.279,.042,'#747d78','s')
+  B(x,.655,foot+.363,.523,.198,.037,'#9faea2','day')
+  const xr=side*3.588
+  for(let y of [.956,.571]){
+   rail(xr,H+y,1.187,xr,H+y,top,.029,'#a6aaab')
+   rail(xr,H+y,top,xr,H+y,top+.062,.032,'#9da09e')
+  }
+  rail(xr,H,1.398,xr,H+.955,1.398,.031,'#8c918e')
+ }
+ // Room depth between the floor slab and the outer panes.
+ const mid=3.413
+ B(0,mid,.221,6.242,3.59,.075,'#dad1c0','eastInner178')
+ B(0,5.143,.69,6.224,.097,.993,'#eae6db','eastInner178')
+ B(0,H-.048,.668,6.213,.096,.969,'#b5ad9e')
+ B(0,H+.006,.866,3.846,.014,.62,'#9b4932')
+ for(let s of [-1,1]){
+  B(s*3.106,mid,.702,.089,3.579,.961,'#cebaa2','eastInner178')
+  for(let j=0;j<2;j++){
+   let x=s*(1.746+.874*j)
+   B(x,2.8,.297,.679,2.26,.039,j===1?'#baaa92':'#d5d1c8','eastInner178')
+   B(x,3.015,.333,.468,1.146,.038,j===1?'#c4dbe0':'#faf3df','eastInner178')
+   B(x,3.451,.357,.464,.247,.027,j===1?'#798c95':'#d2835e')
+   B(x-.31,3.091,.337,.072,2.903,.089,'#a4927a')
+  }
+  B(s*1.253,2.948,.316,.087,2.644,.09,'#867363')
+  B(s*.671,2.744,.298,1.093,2.071,.031,'#d2c7ac','eastInner178')
+  B(s*.67,2.416,.315,.918,1.384,.022,'#c9b399','eastInner178')
+  for(let j=0;j<5;j++)B(s*.671,2.201+.159*j,.331,.99,.053,.017,'#e3d9c5','eastInner178')
+ }
+ for(let sign of [-1,1]){
+  for(let row=0;row<2;row++){
+   let x=sign*(1.746+.874*row)
+   for(let i=0;i<7;i++)B(x,3.221-.066*i,.372,.333+.043*sin(i*9.62),.017,.012,i%3?'#766653':'#786452','eastInner178')
+  }
+  for(let x of [.591,1.714,2.671]){
+   B(sign*x,5.065,.719,.187,.075,.33,'#aca18c')
+   B(sign*x,5.022,.719,.161,.022,.295,'#fff6da','day')
+  }
+ }
+ for(let j=0;j<3;j++){
+  B(0,5.052,.424+j*.298,5.719,.07,.12,'#fffffc','eastInner178')
+  B(0,4.231+j*.316,.348,5.91,.069,.024,'#fffefa','eastInner178')
+  B(0,4.201+j*.316,.331,5.969,.034,.024,'#ada292')
+ }
+ // Glass overlights, six lower lights, a pair of push-pull doors.
+ B(0,(H+5.17)/2,1.046,6.13,5.17-H,.028,'#ffffff','screen')
+ for(let x of [-3.047,-2.13,-1.212,0,1.212,2.13,3.047]){
+  B(x,mid,1.082,abs(x)<1.24?.086:.047,3.571,.086,metal,'s')
+  B(x+.017,mid,1.13,.009,3.475,.016,bronze,'s')
+ }
+ for(let [y,h] of [[H+.055,.099],[2.683,.039],[3.968,.095],[4.623,.049],[5.144,.076]])
+  B(0,y,1.085,6.163,h,.078,frameC,'s')
+ for(let s of [-1,1]){
+  B(s*.607,2.705,1.132,1.114,.055,.016,'#936046')
+  B(s*2.114,2.731,1.128,1.728,.042,.007,'#c6bfb1')
+  for(let x of [.09,1.153])B(s*x,2.828,1.14,.042,2.269,.049,oak,'s')
+  B(s*.61,2.82,1.136,1.139,.067,.028,bronze,'s')
+  B(s*.61,1.717,1.132,1.11,.145,.054,bronze,'s')
+  rail(.189*s,2.341,1.217,.189*s,3.017,1.217,.021,'#e8c687')
+  for(let y of [2.398,2.966])rail(.189*s,y,1.137,.189*s,y,1.214,.019,'#cab483')
+  for(let x of [.787,2.247])put('f',s*x,5.184,1.193,.059,.038,.059,'#fffbec','day')
+ }
+ aFanlight17(q,archY+.251,archZ+1.129)
+ q.finish(312)
+}
+function aFanlight17(q,y,z){
+ const {B,put,rail}=q,gray='#b6ab98',dark='#4b4841'
+ function bow(y,z,r,size,d,c,id='m',n=26){
+  for(let j=0;j<n;j++){
+   const t=pi*((j+.5)/n-.5)
+   B(sin(t)*r,y+cos(t)*r,z,2*(r+size*.501)*Math.tan(pi/(2*n))+.003,size,d,c,id,0,0,-t/D)
+  }
+ }
+ bow(y,z+.087,4.508,.392,.457,gray)
+ bow(y,z+.192,2.822,.313,.397,gray)
+ for(let rad of [3.028,3.753,4.404])bow(y,z+.399,rad,.082,.119,dark,'s')
+ for(let rad of [3.311,3.99])bow(y,z+.274,rad,.147,.061,'#bfbaa0','day')
+ for(let j=-5;j<=5;j++){
+  const a=j*pi/12
+  rail(2.82*sin(a),y+2.82*cos(a),z+.414,4.456*sin(a),y+4.456*cos(a),z+.414,.057,dark,'s',true)
+ }
+ const base=14.023,front=-.308
+ for(let s of [-1,1]){
+  B(s*1.718,12.21,front,.383,3.482,.486,gray)
+  B(s*1.718,13.9,front,.546,.256,.647,'#cdc3b3')
+ }
+ bow(base,front,1.717,.386,.583,gray,'m',17)
+ bow(base,front+.256,1.934,.103,.217,'#e1d5c1','m',21)
+ bow(base,front-.323,1.391,.077,.132,dark,'s',20)
+ bow(base,front-.412,1.187,.242,.105,'#cfc8a0','day',19)
+ for(let i=-2;i<=2;i++){
+  const a=i*pi/6
+  rail(0,base,front-.19,1.503*sin(a),base+1.503*cos(a),front-.19,.056,dark,'s',true)
+ }
+ B(0,12.282,front-.239,3.335,3.622,.093,'#928d81')
+ for(let y of [10.97,12.282,13.56])B(0,y,front-.142,3.314,.053,.146,'#948878')
+ B(0,12.265,front-.147,.067,3.111,.165,'#736553')
+ B(0,base,front,3.477,.149,.487,gray)
+ for(let s of [-1,1])B(s*1.09,12.099,front-.108,.077,3.491,.14,'#746f64')
+ put('f',0,13.895,front+.277,.531,.168,.531,'#736a5b','s',0,90)
+ put('f',0,13.895,front+.369,.423,.064,.423,'#bbb3a2','m',0,90)
+}
+
+// East teaching block. Local origin on the curved wall, below the plaque.
+// Buff limestone has vertical water marks and thin flush joints. The lower
+// granite and the plaque need a different grain and specular response.
+function eastMasonry178(q,r,H){
+ const {B}=q
+ function finish(id,granite,name=false){
+  const mat=q.mats[id]=new T.MeshLambertMaterial()
+  mat.customProgramCacheKey=()=>id
+  mat.onBeforeCompile=p=>{
+   p.uniforms.rockA178={value:stoneMap16}
+   p.uniforms.wearA178={value:patinaMap}
+   p.uniforms.duskA178=finishNight
+   p.vertexShader='varying vec3 ptA,anA;varying vec2 edgeA;\n'+p.vertexShader.replace('#include <project_vertex>',`
+    #include <project_vertex>
+    ptA=(instanceMatrix*vec4(position,1.)).xyz;
+    anA=normalize(mat3(instanceMatrix)*normal);
+    edgeA=uv;
+   `)
+   p.fragmentShader='varying vec3 ptA,anA;varying vec2 edgeA;uniform sampler2D rockA178,wearA178;uniform float duskA178;\n'+p.fragmentShader.replace('#include <opaque_fragment>',`
+    float distA=length(vViewPosition);
+    float detail=1.-smoothstep(18.,87.,distA);
+    float polarA=atan(ptA.x,ptA.z+7.43);
+    float along=polarA*7.71;
+    vec2 st=abs(anA.y)>.67?ptA.xz:vec2(${granite?'dot(ptA.xz,vec2(anA.z,-anA.x))':'along'},ptA.y);
+    float soil=texture2D(wearA178,st*vec2(.421,.193)).r-.507;
+    float mica=texture2D(wearA178,st*.485).b-.5;
+    float granule=texture2D(rockA178,st*.646).g-.463;
+    float scaleA=texture2D(rockA178,st*.277).b-.44;
+    float spill=duskA178;
+    vec3 diffuse=diffuseColor.rgb;
+    ${granite?`
+     float crystal=texture2D(wearA178,st*vec2(.161,.189)).b-.525;
+     float seamA=abs(fract(st.y/.617+.5)-.5);
+     float partA=1.-smoothstep(.002,.006+.47*fwidth(st.y),seamA);
+     float nA=clamp(1.11+detail*(granule*1.289+crystal*.936+mica*.591+scaleA*.712)+soil*.363,.173,2.053);
+     vec3 base=mix(outgoingLight,diffuse,.37-.342*spill)*vec3(1.086,1.,.926);
+     ${name?`
+      // Ambient bounce from the doors, strongest at the underside.
+      float rim=1.-smoothstep(5.247,6.221,ptA.y);
+      base+=diffuse*(.091+.292*spill)*vec3(.964,1.,1.127);
+      float stain=texture2D(wearA178,st*vec2(2.41,.119)).r;
+      float stripe=texture2D(wearA178,st*vec2(.722,.117)).r;
+      base*=1.+detail*(stain-.49)*.957+detail*(stripe-.471)*.48;
+      base+=vec3(.053,.047,.037)*rim*spill;
+      base*=.527+.473*smoothstep(.421,1.244,ptA.z);
+      base*=.807+.193*smoothstep(.002,.018,min(edgeA.x,1.-edgeA.x));
+     `:`
+      float portal=1.-smoothstep(3.049,3.979,abs(ptA.x));
+      base+=diffuse*(.067+spill*(.091+.306*portal))*vec3(1.037,.953,.742);
+      base*=1.-.394*partA*detail;
+      base*=.692+.308*smoothstep(1.627,2.011,ptA.y);
+     `}
+     outgoingLight=max(vec3(.002),base*nA);
+    `:`
+     // Weathering concentrates just under the cornice and each recessed sill.
+     float arcA=abs(mod(polarA,.199316)-.099658)*7.729;
+     float streak=texture2D(wearA178,st*vec2(1.054,.094)).r;
+     float tear=smoothstep(.514,.688,streak+.631*soil);
+     // Several spatial scales. Narrow run-offs accumulate at both jambs.
+     float upper=smoothstep(9.14,9.93,ptA.y);
+     vec2 cellA=floor(vec2(along*1.29,(ptA.y-6.754)/.527));
+     float fleck=fract(sin(dot(cellA,vec2(29.317,91.791)))*436.771);
+     float track=texture2D(rockA178,st*vec2(.365,.031)+vec2(.0051*soil,.71)).r;
+     float chips=texture2D(rockA178,st*vec2(.173,.071)+.124).b;
+     float down=clamp(.48+.941*soil+2.577*(track-.475)+.87*(chips-.44),0.,1.);
+     float runOff=(1.-smoothstep(.031,.157,abs(arcA-.513+.031*chips)))*down;
+     float lichen=smoothstep(.272,.617,3.732*(chips-.41)+.904*soil+1.231*(track-.513));
+     float ledge=exp(-3.081*abs(9.493-ptA.y))+exp(-6.127*abs(6.692-ptA.y));
+     float wash=(1.-smoothstep(.041,.177,abs(arcA-.467)))*(.43+.91*tear);
+     float under=exp(-6.73*abs(ptA.y-9.798));
+     float lipRun=smoothstep(.3,.69,texture2D(wearA178,vec2(along*.887,ptA.y*.044)).r);
+     float tail=smoothstep(8.59,9.84,ptA.y+lipRun*.49+.071*soil);
+     float jamb=(1.-smoothstep(.012,.093,abs(arcA-.481+.061*soil)))*(.28+.64*down);
+     float markA=smoothstep(.47,.584,texture2D(wearA178,vec2(along*.46,ptA.y*.411)).r);
+     float drip=clamp(.162*wash+.354*lipRun*tail+.277*jamb+.138*markA+.23*upper*tear+.05*upper+.113*tear+.35*under+.579*runOff+.284*ledge*down+.251*lichen+.081*fleck,0.,.727);
+     vec2 tp=vec2(arcA/.789,(ptA.y-6.716)/.672);
+     vec2 edge=abs(fract(tp+.5)-.5);
+     vec2 joint=(1.-smoothstep(vec2(.0017),vec2(.0067)+fwidth(tp)*.53,edge))*min(vec2(1.),.022/max(vec2(.0003),fwidth(tp)));
+     float vein=1.+.411*granule+.411*scaleA+.09*mica+.399*soil-.517*max(joint.x,joint.y)-.09*fleck;
+     float radius=length(vec2(ptA.x,ptA.z+7.43));
+     float reveal=mix(.59,1.,smoothstep(7.517,7.83,radius));
+     vec3 stoneA=mix(outgoingLight,diffuse*vec3(1.171,1.192,1.284),.504*(1.-spill));
+     stoneA+=diffuse*(.054+.063*spill)*vec3(.953,.893,.772);
+     stoneA*=mix(vec3(1.),vec3(.498,.354,.211),drip*detail);
+     float sideOccl=1.-smoothstep(.0,.227,abs(arcA-.355));
+     float soffitA=exp(-8.44*abs(ptA.y-9.814))+exp(-8.7*abs(ptA.y-6.526));
+     stoneA*=1.-.129*sideOccl-.231*soffitA;
+     stoneA+=diffuse*.123*markA*(1.-spill)*detail;
+     outgoingLight=stoneA*(1.+detail*(vein-1.))*reveal;
+    `}
+    #include <opaque_fragment>`)
+  }
+ }
+ finish('eastLime178',false)
+ finish('eastGranite178',true)
+ finish('eastPlaque178',true,true)
+ const letterW=2.447,letterH=.942,base=5.223,front=1.294
+ const dark='#6c6060',lime='#dbd2c7',pale='#e7dfd0',sand='#bcae9e'
+ // The name slab stands proud of the full-width darker lintel. Its exposed
+ // left edge is visible in the oblique view from the path.
+ B(0,base+letterH/2,front-.206,letterW,letterH,.412,'#928a88','eastPlaque178')
+ B(0,5.204,1.203,2.423,.032,.184,'#534841')
+ B(0,5.421,.411,7.983,.511,1.514,dark,'eastGranite178')
+ // Shadow reveal below the granite band and the return to the glass.
+ B(0,5.152,1.132,6.215,.046,.122,'#342e2d','eastGranite178')
+ B(0,5.123,1.106,6.223,.033,.123,'#302929','eastGranite178')
+ B(0,5.041,1.084,6.241,.146,.207,'#443d3f','eastGranite178')
+ B(0,4.937,1.097,6.246,.058,.203,'#292427','eastGranite178')
+ for(const s of [-1,1])B(s*2.921,4.836,1.133,.379,.189,.123,'#484246','eastGranite178')
+ for(let j=-4;j<=4;j++){
+  const t=j*.881
+  B(t,5.927,.607,.878,.499,.573,lime,'eastLime178')
+  B(t,5.71,.907,.878,.067,.088,'#8b827a','eastLime178')
+ }
+ for(const x of [-3.547,3.547]){
+  B(x,3.397,1.177,.859,3.608,.119,'#695e5b','eastGranite178')
+  B(x,1.739,1.188,.882,.217,.137,'#514743','eastGranite178')
+ }
+ eastLettering178(q,letterW,letterH,base,front)
+ for(const side of [-1,1]){
+  // The load-bearing end pier screens the return at an oblique approach.
+  const a=25.817*side
+  for(const [rad,alt,width,height,depth,col] of [[7.613,8.14,.637,3.388,.521,lime],[7.852,8.122,.162,3.231,.136,pale],[7.627,9.79,.741,.388,.603,pale]]){
+   B(-rad*sin(a*D),alt,rad*cos(a*D)-r,width,height,depth,col,'eastLime178',a)
+  }
+ }
+ const edge=7.879,step=11.42,mid=7.926,span=2.095
+ // Four lights with masonry reveals. The outside pair catches the sky at
+ // different angles because the frames follow the drum.
+ for(const i of [-1.5,-.5,.5,1.5]){
+  const a=i*step,U=cos(a*D),V=sin(a*D)
+  function block(x,y,z,w,h,d,col,mat='eastLime178'){
+   B(x*U-z*V,y,x*V+z*U-r,w,h,d,col,mat,a)
+  }
+  const half=.341
+  for(let s of [-1,1]){
+   const W=edge*Math.tan(step*D*.5)-half
+   block((half+.5*W)*s,8.145,edge-.219,W-.009,3.273,.438,lime)
+   block((half+.056)*s,mid,edge-.177,.112,span+.069,.316,sand)
+   block((half+.26)*s,8.152,edge+.026,.326,3.245,.073,lime)
+   block((half+.093)*s,mid,edge+.006,.02,span+.119,.02,'#bda78d')
+   block((half-.025)*s,mid,r+.162,.049,span,.107,'#403b39','s')
+  }
+  block(0,9.389,edge-.255,.715,.812,.428,lime)
+  block(0,9.158,edge-.267,.709,.242,.384,pale)
+  block(0,8.997,edge-.216,.725,.089,.409,'#a89a8a')
+  block(0,6.695,edge-.193,.721,.404,.438,lime)
+  block(0,6.875,edge-.079,.86,.051,.201,pale)
+  block(0,mid,r+.112,.692,span,.021,abs(i)<1?'#e8e0c7':'#edeae3','eastUpper178')
+  block(0,mid,r+.136,.689,span,.018,'#ffffff','screen')
+  for(let d of [-1,1])block(0,mid+d*(span/2-.018),r+.171,.71,.043,.104,'#423b35','s')
+  block(0,7.938,r+.172,.673,.057,.081,'#3f4344','s')
+ }
+ // Thin stone courses continue past the corner of the window bays.
+ for(let j=-5;j<=5;j++){
+  const a=j*5.103
+  for(let [z,y,h,d,col] of [[r+.223,6.407,.302,.393,lime],[r+.441,6.552,.106,.247,pale],[r+.44,6.679,.143,.178,lime],[r+.261,9.853,.141,.361,sand],[r+.304,10.131,.445,.481,pale]]){
+   B(-z*sin(a*D),y,z*cos(a*D)-r,(z+.5*d)*.08916,h,d,col,'eastLime178',a)
+  }
+ }
+}
+
+// Keep a little depth in the east doors after sunset. Key lights and the two
+// high overlights are independent of the reflected sky in the outer pane.
+function eastEntryLight178(q){
+ for(let upper of [false,true]){
+  const id=upper?'eastUpper178':'eastInner178'
+  const material=q.mats[id]=new T.MeshLambertMaterial()
+  material.customProgramCacheKey=()=>id
+  material.onBeforeCompile=p=>{
+   p.uniforms.duskE=finishNight
+   p.vertexShader='varying vec3 posE;\n'+p.vertexShader.replace('#include <project_vertex>',
+    '#include <project_vertex>\n posE=(instanceMatrix*vec4(position,1.)).xyz;')
+   p.fragmentShader='varying vec3 posE;uniform float duskE;\n'+p.fragmentShader.replace('#include <opaque_fragment>',`
+    ${upper?`
+     vec3 ice=mix(vec3(.229,.316,.419),vec3(.474,.596,.703),smoothstep(6.786,8.939,posE.y));
+     float edge=abs(abs(posE.x)-1.515);
+     float rain=smoothstep(7.17,8.636,posE.y);
+     ice*=.938+.069*rain+.067*cos(posE.x*2.34);
+     vec3 glow=diffuseColor.rgb*vec3(1.79,1.944,2.149)*(.897+.291*rain-.911*abs(edge-.753));
+     outgoingLight=mix(ice,glow,duskE);
+    `:`
+     float A=1.-smoothstep(2.2,3.223,abs(posE.x));
+     float B=smoothstep(1.62,4.676,posE.y);
+     vec3 sun=(outgoingLight*.223+.027*diffuseColor.rgb)*(1.-.472*smoothstep(4.27,4.98,posE.y));
+     vec3 glow=diffuseColor.rgb*vec3(1.128,1.165,1.148)*(.396+.289*A+.286*B);
+     outgoingLight=mix(sun,glow,duskE);
+    `}
+    #include <opaque_fragment>`)
+  }
+ }
+}
+
+// The granite at the east entrance has a short serif A, then three separate
+// pieces of brush lettering. Widths are estimated in the rectified 397 x 173
+// survey coordinates. Keeping the relief independent of the masonry lets
+// highlights travel over the bevels without whitening the whole plaque.
+function eastLettering178(q,w,h,base,front){
+ // The backing slab has a clear margin at either end. The mark for each
+ // character is centred separately to preserve spacing between the strokes.
+ const inkX=x=>{const center=x<121?78:x<211?166:x<280?246:320;return center+(x-center)*.849}
+ const shapes=[],point=(x,y)=>new T.Vector2((inkX(x)/397-.5)*w,(.5-y/173)*h*.984)
+ function outline(list){
+  const path=new T.Shape(list.map(p=>point(...p)))
+  shapes.push(path)
+  return path
+ }
+ function pen(...points){
+  const spine=new T.CatmullRomCurve3(points.map(([x,y,r])=>new T.Vector3(x,y,r)),false,'catmullrom',.388)
+  const L=[],R=[],n=(points.length-1)*4
+  for(let j=0;j<=n;j++){
+   const p=spine.getPoint(j/n),d=spine.getTangent(j/n),r=max(.511,p.z*.439)/max(.01,hypot(d.x,d.y))
+   L.push([p.x+d.y*r,p.y-d.x*r]);R.push([p.x-d.y*r,p.y+d.x*r])
+  }
+  outline(L.concat(R.reverse()))
+ }
+ // Serif, crossed counter and the thick right stem.
+ const A=outline([[45,116],[46,113],[52,112],[55,109],[77,45],[80,44],[105,108],[108,112],[114,113],[114,116],[89,116],[89,113],[94,112],[95,109],[90,94],[65,94],[60,109],[61,112],[67,113],[67,116]])
+ A.holes.push(new T.Path([[66.6,89.1],[88.3,89.1],[77.25,60.4]].map(p=>point(...p))))
+ // 教
+ pen([135,60,2],[141,62,6],[152,59,5],[162,55,3])
+ pen([148,45,4],[154,49,8],[154,57,5],[151,69,3])
+ pen([125,76,2],[132,79,7],[147,73,5],[160,69,4],[169,66,2])
+ pen([166,50,3],[169,54,8],[163,64,6],[152,76,4],[139,86,3],[126,91,1])
+ pen([149,81,2],[156,79,4],[162,80,5],[154,89,3],[155,101,5],[153,113,7],[144,108,4],[140,101,1])
+ pen([131,102,3],[136,103,6],[152,96,4],[167,87,1])
+ pen([170,47,3],[176,52,8],[174,62,6],[167,76,4],[161,84,1])
+ pen([169,71,3],[173,72,4],[185,67,6],[194,65,3])
+ pen([184,71,3],[186,77,7],[181,89,5],[172,103,4],[159,112,2])
+ pen([170,83,2],[174,88,5],[185,99,6],[198,107,9],[207,110,1])
+ // 学
+ pen([222,53,3],[227,60,6],[232,69,8],[233,73,2])
+ pen([235,44,2],[241,49,7],[246,58,8],[248,61,2])
+ pen([258,40,3],[262,44,9],[257,53,6],[250,61,1])
+ pen([227,68,2],[225,76,4],[220,87,7],[218,93,4])
+ pen([226,71,3],[239,69,5],[261,64,5],[270,66,7],[266,72,4],[256,78,1])
+ pen([233,82,3],[237,83,6],[250,80,4],[256,81,5],[246,90,3],[244,92,2])
+ pen([247,91,2],[251,97,6],[252,107,7],[248,118,7],[242,118,5],[233,110,2])
+ pen([224,102,3],[229,103,6],[245,98,4],[262,95,6],[273,95,2])
+ // 楼
+ pen([286,72,2],[291,74,6],[306,69,4],[311,66,1])
+ pen([299,52,3],[303,57,7],[302,72,5],[300,96,5],[301,112,7],[302,120,1])
+ pen([300,74,3],[293,86,5],[284,96,3],[281,98,1])
+ pen([303,80,2],[310,84,5],[313,89,2])
+ pen([313,59,2],[317,64,5],[322,67,2])
+ pen([327,48,3],[331,54,8],[329,68,5],[329,85,6],[328,91,2])
+ pen([343,54,3],[344,59,6],[334,66,2])
+ pen([311,75,3],[316,76,6],[332,71,4],[345,69,5],[350,70,2])
+ pen([327,74,3],[319,82,6],[310,88,1])
+ pen([331,73,2],[340,78,5],[350,83,8],[357,84,2])
+ pen([309,94,2],[314,96,5],[332,91,5],[347,90,6],[357,92,2])
+ pen([323,85,2],[325,89,6],[318,101,4],[319,104,3],[336,109,5],[348,117,8],[351,121,2])
+ pen([339,92,3],[338,98,6],[332,108,6],[324,114,5],[309,120,2])
+ const raised=new T.ExtrudeGeometry(shapes,{depth:.026,bevelSize:.0022,bevelThickness:.0036,bevelSegments:2,curveSegments:4})
+ const ink=new T.MeshStandardMaterial({color:'#37303a',metalness:.396,roughness:.372})
+ const text=new T.Mesh(raised,ink)
+ text.position.set(0,base+h*.5,front+.006);text.name='A 教学楼 · 金属题字'
+ text.castShadow=text.receiveShadow=true
+ q.group.add(text)
+ const shade=new T.Mesh(new T.ShapeGeometry(shapes),new T.MeshBasicMaterial({color:'#211916',transparent:true,opacity:.37,depthWrite:false}))
+ shade.position.set(.013,base+h*.5-.023,front+.002)
+ q.group.add(shade)
+}
+
+// The wet entrance uses the existing mirror pass when facing the teaching
+// block. Other cameras retain the regular lake, fountain or gallery view.
+function eastWetPass17(reserved){
+ const state=eastApron17.slab
+ if(!state)return false
+ state.mesh.visible=false
+ state.mirror.value=null
+ state.use.value=0
+ if(reserved||finishNight.value<.016||cam.position.y>9||cam.position.y<.17)return false
+ const {x,z,c,s,H}=state
+ const u=(cam.position.x-x)*c+(cam.position.z-z)*s,v=(cam.position.z-z)*c-(cam.position.x-x)*s
+ if(abs(u)>14.3||v<25.2||v>73.2)return false
+ const m=cam.matrixWorld.elements,look=-s*m[8]+c*m[10]
+ const weight=blend17(.09,.57,look)*(1-blend17(8,14.3,abs(u)))*(1-blend17(59,73.2,v))*(1-blend17(4,9,cam.position.y))
+ if(weight<=.002||!clipPaving17(H))return false
+ state.use.value=weight
+ return true
+}
+function eastDryPass17(used){
+ const state=eastApron17.slab
+ if(!state)return
+ if(used)state.mirror.value=mirror.texture
+ state.mesh.visible=true
+}
+function eastApron17(){
+ const H=.064,extent=[
+  [-4.474,26.54],[4.474,26.54],[4.474,31.15],[4.263,32.643],
+  [4.263,33.674],[4.559,34.196],[5.632,35.112],[6.649,35.658],
+  [7.715,35.782],[7.715,39.337],[6.761,39.492],[5.441,40.132],
+  [4.627,41.106],[4.292,42.085],[4.292,52.469],[4.707,53.249],
+  [-4.863,54.594],[-4.476,53.648],[-4.476,42.374],
+  [-4.919,41.048],[-6.329,39.728],[-7.624,39.189],[-8.109,39.08],
+  [-8.109,35.473],[-7.231,35.327],[-5.208,34.287],[-4.42,33.152]
+ ]
+ local(X,Z,A/D,()=>{
+  ctx.beginPath()
+  for(let [x,z] of extent)ctx.lineTo(x,z)
+  ctx.closePath();ctx.fillStyle='#ae9183';ctx.fill()
+ })
+ const shape=new T.Shape(extent.map(([x,z])=>new T.Vector2(x,-z)))
+ const geo=new T.ShapeGeometry(shape)
+ geo.rotateX(-pi/2)
+ const mat=new T.MeshLambertMaterial({color:'#b09987'})
+ const mesh=new T.Mesh(geo,mat)
+ mesh.position.set(X,H,Z);mesh.rotation.y=-A
+ mesh.receiveShadow=true;mesh.name='A 教学楼 · 门前石砖路'
+ world.add(mesh)
+ const state=eastApron17.slab={mesh,x:X,z:Z,c:cos(A),s:sin(A),H,use:{value:0},mirror:{value:null}}
+ mat.customProgramCacheKey=()=>'rainApronA'
+ mat.onBeforeCompile=s=>{
+  s.uniforms.puddlesA={value:patinaMap}
+  s.uniforms.wetA=finishNight;s.uniforms.reflectA=state.mirror;s.uniforms.maskA=state.use
+  s.vertexShader='varying vec2 tileA; varying vec3 eyeA; varying vec4 screenA;\n'+s.vertexShader.replace('#include <project_vertex>',`
+    #include <project_vertex>
+    tileA=position.xz;
+    eyeA=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix);
+    screenA=gl_Position;`)
+  s.fragmentShader=`
+   varying vec2 tileA; varying vec3 eyeA; varying vec4 screenA;
+   uniform float maskA,wetA;
+   uniform sampler2D reflectA,puddlesA;
+   float edgeTilesA(vec2 base){
+    vec2 f=fract(base);
+    vec2 g=min(f,1.-f);
+    vec2 dr=max(fwidth(base),vec2(.0001));
+    vec2 line=(1.-smoothstep(vec2(.0023),.006+.73*dr,g))*.008/(.008+dr);
+    return max(line.x,line.y);
+   }
+  `+s.fragmentShader.replace('#include <opaque_fragment>',`
+   vec2 v=tileA;
+   vec2 tile=(v+vec2(.36,.057))/vec2(.723,.916);
+   vec2 seam=fract(tile);
+   float joints=edgeTilesA(tile);
+   float bath=texture2D(puddlesA,v*.159).r;
+   float grain=texture2D(puddlesA,v*.568).b;
+   float rough=texture2D(puddlesA,v*vec2(.196,1.054)).r;
+   float streak=texture2D(puddlesA,v*vec2(.877,.421)).r;
+   float tilt=texture2D(puddlesA,v*.0421).b;
+   vec2 grid=floor(tile);
+   float id=fract(sin(dot(grid,vec2(14.27,39.62)))*167.931);
+   float band=1.-smoothstep(.052,.057,abs(abs(v.x+.049)-4.04));
+   band=max(band,1.-smoothstep(.096,.104,abs(v.y-31.38)));
+   vec3 surface=outgoingLight*mix(vec3(1.),vec3(.465,.276,.144),wetA);
+   surface*=.876+.14*id+.77*(grain-.47)+.362*(bath-.48);
+   surface=mix(surface,surface*vec3(.611,.67,.77),band*.89);
+   if(wetA>.01){
+    vec3 incident=vec3(v.x,0.,v.y)-eyeA;
+    vec3 ray=normalize(vec3(incident.x,-incident.y,incident.z));
+    float grazing=pow(clamp(1.-ray.y,0.,1.),1.17);
+    float slick=clamp(.63+1.991*(bath-.499)+.78*(rough-.47)+.107*id,.16,1.);
+    surface+=vec3(.03,.012,.0017)*(.297+slick)*wetA;
+    float lamp=exp(-.363*abs(v.y-31.43)-.064*v.x*v.x);
+    surface+=vec3(.052,.047,.024)*lamp*wetA;
+    vec3 sky=vec3(.028,.032,.041)*grazing;
+    if(maskA>.002){
+     vec2 coord=screenA.xy/screenA.w*.5+.5;
+     vec2 warp=vec2(grain-.5,rough-.5)*vec2(.009,.058)+vec2(tilt-.5,bath-.5)*.01;
+     warp+=.00183*vec2(id-.5,fract(id*7.41)-.5);
+     vec2 t=coord+warp*(1.53-.861*slick);
+     vec2 stepA=vec2(.0012,.0025)*(.367+1.-slick);
+     vec3 image=texture2D(reflectA,t).rgb*.52;
+     image+=.24*(texture2D(reflectA,t+stepA).rgb+texture2D(reflectA,t-stepA).rgb);
+     float dim=dot(image,vec3(.22,.66,.12));
+     vec3 pool=image*(.103+.192*grazing+.318*dim);
+     sky=mix(sky,pool,maskA);
+    }
+    surface=surface*(1.-.669*wetA*slick*maskA)+wetA*slick*sky;
+    // Long wet highlights follow the doorway even at a grazing angle.
+    if(ray.z<-.029&&v.y>30.6){
+     float d=(26.36-v.y)/ray.z;
+     vec2 hit=vec2(v.x,.064)+d*ray.xy;
+     hit+=vec2(grain-.51,rough-.51)*vec2(.053,.144)*d;
+     vec2 e=max(abs(hit-vec2(.0,3.52))-vec2(2.82,1.84),vec2(0.));
+     float poolA=1.-smoothstep(1.47,2.66,abs(hit.x-.164));
+     float spreadA=(.74+.66*smoothstep(.316,.662,bath))*(.67+.39*poolA);
+     float glare=exp(-dot(e,e)/(.064+.0073*d*d))*spreadA;
+     float sparkle=pow(clamp(.284+1.566*(rough-.496)+2.022*(grain-.488)+1.673*(streak-.5),0.,1.),2.23);
+     surface+=vec3(1.18,1.24,1.147)*glare*wetA*wetA*grazing*slick*(.351+1.231*sparkle);
+    }
+   }
+   outgoingLight=surface*(1.-.729*joints);
+   #include <opaque_fragment>`)
+ }
+ const q=fixture17('A 教学楼 · 铺装收边',X,Z,A/D,.034)
+ for(let i=0;i<extent.length;i++){
+  if([0,8,15,22].includes(i))continue
+  const [u,v]=extent[i],[x,z]=extent[(i+1)%extent.length]
+  const yaw=Math.atan2(z-v,x-u)/D,d=hypot(x-u,z-v),num=Math.ceil(d/.83)
+  for(let j=0;j<num;j++){
+   const t=(j+.5)/num
+   q.B(u*(1-t)+x*t,.059,v*(1-t)+z*t,d/num-.008,.131,.172,j%3?'#a59988':'#a99e91','m',yaw)
+  }
+ }
+ q.finish(263)
+}
+
+function eastGarden17(){
+ const q=fixture17('A 教学楼 · 草坪灯和门前绿化',X,Z,A/D,.034)
+ eastGarden17.lamps=[]
+ eastLight17(q)
+ const {B,C,rail,solid}=q
+ const post='#343e3e'
+ // Short bollards on the lawns. Keep the transverse walk open at both ends.
+ for(let [x,z] of [[-5.034,46.96],[5.111,45.245]]){
+  C(x,.113,z,.195,.168,'#81807a');C(x,.346,z,.146,.559,post,'s')
+  C(x,.741,z,.101,.571,'#ffffee','day')
+  C(x,.484,z,.152,.066,post,'s');C(x,1.047,z,.147,.062,post,'s')
+  C(x,1.09,z,.111,.035,'#4d5954','s')
+  for(let i=0;i<4;i++){
+   const a=.61+pi*i*.5
+   C(x+.115*cos(a),.743,z+.115*sin(a),.014,.57,post,'s')
+  }
+  const [u,v]=xy(x,z);eastGarden17.lamps.push([u,.797,v])
+  solid(x,z,.299,.299)
+ }
+ // Garden lights recede along the tree strip beyond the bicycle row.
+ for(const [x,z,h] of [[-8.101,43.181,2.966],[-10.768,35.138,3.177],[-13.13,29.188,3.05],[8.646,34.038,2.936]]){
+  C(x,h*.466,z,.055,h*.927,post,'s')
+  C(x,.341,z,.101,.659,post,'s')
+  C(x,.107,z,.139,.179,'#87908a','s')
+  for(const k of [-1,1])rail(x,h-.471,z,x+.238*k,h-.042,z,.022,post)
+  C(x,h-.063,z,.341,.092,'#f7fff4','day')
+  C(x,h+.023,z,.378,.097,'#485453','s')
+  const [u,v]=xy(x,z)
+  eastGarden17.lamps.push([u,h-.107,v])
+  solid(x,z,.204,.204)
+ }
+ // Tall brushed-metal panel to the left of the bicycle rank.
+ const signX=-6.685,signZ=48.238,angle=44
+ solid(signX,signZ,1.321,.311,angle)
+ const face=(x,y,z,w,h,d,c,m='s')=>B(signX+x*cos(angle*D)-z*sin(angle*D),y,signZ+x*sin(angle*D)+z*cos(angle*D),w,h,d,c,m,angle)
+ face(0,.103,0,1.308,.161,.364,'#77756a','m')
+ face(0,1.501,0,1.192,2.726,.194,'#9a9a93')
+ for(let side of [-1,1]){
+  face(0,1.494,.106*side,1.123,2.536,.023,'#a0a499')
+  face(0,2.32,.123*side,.704,.266,.025,'#83877a')
+  face(0,2.339,.139*side,.329,.13,.012,'#c2c2b8')
+  face(.581*side,1.477,0,.038,2.706,.207,'#5e6562')
+  for(let y of [.438,2.621])q.O(.463*side*cos(angle*D)+.123*sin(angle*D)+signX,y,.463*side*sin(angle*D)-.123*cos(angle*D)+signZ,.024,.024,.024,'#575858','s')
+ }
+ // Circular clipped shrubs mask the lateral returns. Each line of hedge
+ // stops short of the terminal stone pier.
+ const foliage=['#395c2d','#355825','#557430','#39592d','#486a2c','#547936']
+ let seed=7117
+ const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ function clipped(x,z,r,h,base,count=45){
+  finishDetail(()=>{
+   for(let j=0;j<count;j++){
+    const y=(j+.52)/count,rr=Math.sqrt(1-y*y)*r,f=2.4*j+z*.8
+    let sz=(.481+.225*R())*r
+    part(sprig15,x+cos(f)*rr*.832,base+y*h*.825,z+sin(f)*rr*.816,sz,sz*h/r,sz,foliage[(R()*6)|0],f/D)
+   }
+  })
+  shade(...xy(x,z),r*1.432,.52)
+  solid(x,z,r*1.566,r*1.559)
+ }
+ function hedge(x,z,len,w,h){
+  B(x,.361,z,len,.612,w,'#8e8877')
+  B(x,.656,z,len+.096,.163,w+.084,'#bdb6a5')
+  B(x,.756,z,len-.124,.096,w-.109,'#383327')
+  B(x,.714+h*.338,z,len-.23,h*.755,w-.164,'#3b4e23')
+  const n=Math.ceil(len/.279)
+  finishDetail(()=>{
+   for(let i=0;i<n;i++)for(let j of [-1,0,1]){
+    part(sprig15,x+(i-(n-1)*.5)*(len-.284)/n,.74+h*(.513+.077*R()),z+w*j*.301,.723,h*.974+.098*R(),.767,foliage[(R()*6)|0],R()*179)
+   }
+  })
+  solid(x,z,len,w)
+ }
+ for(let s of [-1,1]){
+  hedge(s*7.69,28.681,6.47,1.23,1.016)
+  hedge(s*4.936,26.143,.947,4.477,.96)
+  clipped(s*6.503,26.838,2.247,3.173,1.448,82)
+  clipped(s*8.889,26.162,1.702,2.525,.411,40)
+ }
+ // Broad evergreen crowns. Use a local seed so moving one does not change
+ // the heights of the street trees on the other side of campus.
+ q.shapes.twig=new T.CylinderGeometry(.634,1,1,9,1,true)
+ function branch(x,y,z,u,v,w,r,color){
+  const dir=new V(u-x,v-y,w-z),d=dir.length()
+  q.put('twig',(x+u)/2,(y+v)/2,(z+w)/2,r,d+.052,r,color,'m',0,0,0,new T.Quaternion().setFromUnitVectors(new V(0,1,0),dir.normalize()))
+ }
+ function canopy(x,z,h,span,existing=false){
+  if(!existing){
+   solid(x,z,.46,.473)
+   branch(x,-.13,z,x-.077,1.704,z+.028,.312,'#3a332a')
+   branch(x-.077,1.654,z+.028,x+.104,3.338,z+.079,.216,'#45392c')
+   for(let k=0;k<8;k++)branch(x,.455,z,x+.475*cos(k*.79),.004,z+.475*sin(k*.79),.083,'#473932')
+  }
+  shade(...xy(x,z),span*1.323,.631)
+  const wood=['#413326','#3d332c','#352921']
+  finishDetail(()=>{
+   for(let i=0;i<13;i++){
+    const a=2.399*i+z,reach=span*(.292+.585*Math.sqrt(1-i/13)),H=h*(.434+.381*i/13+.06*R())
+    const u=cos(a)*reach,v=sin(a)*reach
+    const k=3.121+.059*i+.382*R(),root=2.291+.751*R()
+    const stepX=.183*u+.17*R(),stepZ=.184*v
+    branch(x+.051,root,z+.058,x+stepX,root+.64,z+stepZ,.118,wood[i%3])
+    branch(x+stepX,root+.64,z+stepZ,x+u*.48,k,z+v*.48,.089,wood[i%3])
+    for(let j of [-1,0,1]){
+     const dx=.843*u+.163*j*v,dz=.843*v-.163*j*u
+     branch(x+u*.48,k,z+v*.48,x+dx,H,z+dz,.051,wood[(i+1)%3])
+     if(!j){
+      branch(x+.41*u,k,z+.41*v,x+.657*u,H-.53,z+.692*v,.035,wood[(i+2)%3])
+      part(sprig15,x+.647*u,H-.404,z+.67*v,span*.595,span*.411,span*.601,'#375723',a/D)
+     }
+     let width=span*(.546+.269*R())
+     part(sprig15,x+dx,H+R()*.37,z+dz,width,width*.862,width,foliage[(R()*6)|0],a/D)
+     part(sprig15,x+1.184*dx,H+.473+R(),z+1.184*dz,width*.875,width*.822,width*.861,foliage[(R()*6)|0],i*37)
+    }
+   }
+  })
+ }
+ canopy(-7.579,46.036,10.729,5.498,true)
+ canopy(9.46,46.012,8.894,3.732)
+
+ for(let [x,z,r] of [[10.04,45.22,1.529],[9.061,47.667,1.778],[8.694,49.172,1.19],[8.673,51.721,1.649],[-8.188,48.884,.994]])clipped(x,z,r,1.733,.257,21)
+ // Foreground of the oblique photo. The evergreen is rooted in the turf
+ // behind the head of the first bike rank. Leave the curb and crossing open.
+ const tx=-6.144,tz=32.688
+ clipped(tx-.036,tz,1.666,3.854,.528,59)
+ solid(tx,tz,.35,.35)
+ branch(tx,.015,tz,tx-.05,3.49,tz+.083,.136,'#483a2c')
+ branch(tx-.05,3.43,tz+.083,tx+.259,6.527,tz-.216,.094,'#433529')
+ const spare=growSeed16
+ growSeed16=881781
+ finishDetail(()=>{
+  for(let i=0;i<19;i++){
+   const a=i*2.399+tz,rad=1.426+1.326*R(),y=6.669+1.588*R()+.067*i
+   const X=tx+rad*cos(a)+.45,Z=tz+rad*sin(a)
+   const u=X*.445+tx*.555,v=Z*.455+tz*.545
+   branch(tx+.177,4.02+i*.104,tz-.083,u,y-.696,v,.058,'#4b3b2c')
+   branch(u,y-.696,v,X,y-.161,Z,.035,'#534335')
+   for(let j=0;j<5;j++){
+    let k=1.917*j+.287*i
+    burst16(X+.407*cos(k),y+.531*R(),Z+.436*sin(k),.757+.356*R(),8,.946)
+   }
+  }
+  // A lateral branch crosses the top of the square view without masking the plaque.
+  const droop=[[tx+.075,5.318,tz],[tx+1.338,6.619,tz+.65],[-4.269,6.541,33.646],[-3.657,6.239,33.72],[-3.291,6.319,33.948],[-2.789,6.071,34.117],[-2.484,6.04,34.046]]
+  for(let j=1;j<droop.length;j++){
+   branch(...droop[j-1],...droop[j],.044*(1-j*.138),'#4e3826')
+   if(j>2){
+    const [x,y,z]=droop[j]
+    branch(x,y,z,x+.126,y-.13,z-.292,.009,'#58422c')
+    burst16(x+.107,y-.128,z-.269,.331,8,.849)
+   }
+  }
+  for(let j=0;j<12;j++){
+   const t=j/12
+   burst16(-4.683+t*2.227,6.668-.591*t+.197*R(),33.407+t*.773,.527+.168*R(),11,.895)
+  }
+  for(let j=0;j<48;j++){
+   let t=j/48,h=.827+3.413*t,a=j*2.399,r=1.467*Math.sqrt(1.-t*t)
+   burst16(tx+cos(a)*r,h,tz+sin(a)*r,.254+.237*R(),16,1.167)
+  }
+ })
+ growSeed16=spare
+ q.finish(313)
+}
+
+// Axis is the centre of the door. The two rows stop at the east-west
+// crossing, with a slightly irregular setback on the plaza side.
+function eastRanks17(){
+ const rows=[]
+ function add(x,z,angle,n,motor=true,cover=-1){
+  rows.push([x,z,angle,n,motor,.067,cover])
+ }
+ const left=[2,3,92,1,4,3,5,2,98,5,96,7,3,2,98,95,4]
+ const right=[92,4,5,91,2,98,6,3,1,5,95,1,92,5,3,8]
+ for(let [i,id] of left.entries()){
+  const bike=[1,4,6,9].includes(i)
+  add(-3.226+.152*cos(i*7.8),39.982+.761*i+.025*sin(i*2),i===2?-173:-153+11.6*sin(i*5.16),id,!bike,i===11?1:i===16?2:-1)
+ }
+ for(let [i,id] of right.entries()){
+  const bike=[2,6,9,10,13].includes(i)
+  add(2.945+.194*sin(i*2.72-.489),39.822+.704*i+.016*cos(i*5.1)-(i===5?.047:0),[4,8,11].includes(i)?168:7.2+5.86*sin(i*2.92),id,!bike,i===1?4:i===7?6:-1)
+ }
+ for(let i=0;i<4;i++){
+  add(-3.279-.079*i,31.991+.781*i,-169+7*cos(i*3.51),[96,98,1,5][i],i!==2,i===0?3:-1)
+  add(3.171+.123*i,31.88+.774*i,11+11*sin(i*3.01),[3,0,8,5][i],i!==0)
+ }
+ // Nearest row, front tyres against the right-hand kerb.
+ add(2.639,51.126,-12.79,32,false)
+ add(3.043,51.932,1.91,31,false)
+ add(2.477,53.209,-7.87,121,true)
+ bikeLot17('A 教学楼 · 东门非机动车',X,Z,A/D,rows)
+}
+function eastSeat17({Q,E,R,L}){
+ // The near scooter has a small ivory pillion on a separate grab rail.
+ const ivory='#f0e2bd',top='#e5d7ae',piping='#97482d'
+ const chrome='#e3d3b5'
+ Q('cushion',-.568,.606,0,.152,.065,.138,piping,'welt178')
+ Q('cushion',-.569,.652,0,.144,.029,.132,top,'welt178')
+ Q('seam',-.578,.625,0,.144,.009,.143,'#634537')
+ Q('saddleSkirt',-.166,.632,0,.192,.136,.16,'#b36442','welt178')
+ Q('saddleCap',-.166,.632,0,.192,.136,.16,top,'welt178')
+ Q('seam',-.166,.625,0,.189,.012,.165,'#483429')
+ Q('cushion',-.212,.359,0,.204,.277,.181,ivory,'s')
+ // Dark gap above the wheel, two studs and the trim around the bucket.
+ Q('seam',-.164,.616,0,.195,.019,.171,'#2e221e')
+ Q('seam',-.17,.611,0,.194,.009,.173,'#a5855e','s')
+ Q('seam',-.565,.596,0,.155,.012,.141,'#3b302c')
+ Q('cushion',-.347,.43,0,.016,.147,.132,'#42302b')
+ Q('cushion',-.731,.724,0,.036,.139,.123,ivory,'s')
+ Q('cushion',-.753,.709,0,.036,.123,.127,'#241f20')
+ for(let s of [-1,1]){
+  L(-.71,.636,.111*s,-.641,.614,.16*s,.015,ivory)
+  L(-.641,.614,.16*s,-.407,.611,.159*s,.015,ivory)
+  L(-.662,.623,.104*s,-.536,.251,.082*s,.014,'#5b5146')
+  L(-.405,.625,.156*s,-.367,.524,.168*s,.014,chrome)
+  L(-.669,.597,.126*s,-.708,.801,.101*s,.012,ivory)
+  L(-.718,.766,.118*s,-.71,.636,.111*s,.013,chrome)
+  E(-.172,.511,.185*s,.082,.025,.008,'#536863','s')
+  L(-.393,.593,.155*s,-.412,.537,.159*s,.008,'#ba9b7d')
+  L(-.496,.422,.148*s,-.368,.541,.192*s,.009,'#b5afa1')
+  R(-.23,.574,.183*s,.009,.009,.004,'#b6ada1','s')
+  R(-.12,.574,.183*s,.009,.009,.004,'#b6ada1','s')
+  R(-.071,.694,.151*s,.027,.012,.009,'#392f27','s')
+ }
+}
+function eastBicycle17({L,Q,R,E,n,tint}){
+ const shared=n!==32
+ Q('groundM',0,.006,0,1.994,1,.622,'#ffffff','tyreShade')
+ for(let k of [-1,1]){
+  const x=.542*k
+  Q('groundM',x,.008,0,.38,1,.16,'#ffffff','tyreShade')
+  if(n<30)continue
+  Q('rm',x,.314,.003,.278,.278,.763,shared?tint:'#a9a9a7','s')
+  const r=.265
+  for(let i=0;i<16;i++){
+   const a=i*pi/8+.176,b=i%2?.035:-.035
+   L(x,.314,b,x+cos(a)*r,.314+sin(a)*r,b*.21,.00254,shared?'#96b8be':'#9d9f99')
+  }
+  if(shared)Q('half',x,.333,-.002,.335,.336,.601,tint,'s')
+  L(-.382,.33,.078*k,-.226,.72,.054*k,.011,tint)
+ }
+ if(n===31){
+  for(let side of [-1,1]){
+   L(.395,.686,.068*side,.561,.685,.113*side,.015,tint)
+   L(.278,1.045,.293*side,.344,1.022,.189*side,.016,tint)
+   L(.293,1.027,.276*side,.329,.998,.213*side,.007,'#333b42')
+   L(.329,.998,.213*side,.247,.983,.293*side,.008,'#3e4547')
+   L(.329,.998,.213*side,.452,.918,.178*side,.0036,'#273132')
+   L(.452,.918,.178*side,.419,.732,.085*side,.0036,'#273132')
+   L(.419,.732,.085*side,.426,.57,.057*side,.0036,'#273132')
+   L(.432,.692,.144*side,.518,.337,.048*side,.006,tint)
+   L(.69,.693,.128*side,.542,.337,.047*side,.006,tint)
+   L(-.534,.337,.057*side,-.753,.566,.034*side,.005,'#828985')
+   L(-.534,.337,.057*side,-.823,.443,.036*side,.004,'#828985')
+   E(-.734,.55,side*.029,.048,.023,.041,'#9d3027','s',-28)
+  }
+  R(-.48,.623,0,.109,.052,.069,'#3a4045')
+  E(-.31,.307,.075,.258,.024,.023,'#e7eee4','s')
+  L(-.249,.84,0,-.205,.705,0,.025,'#a5a9a8')
+  R(-.251,.864,.013,.143,.048,.113,'#33596c','s')
+  R(-.241,.886,.014,.138,.032,.103,tint,'s')
+  for(let k of [-1,1]){
+   L(.538,.32,.058*k,.415,.693,.037*k,.017,tint)
+   L(.341,1.017,.191*k,.254,1.037,.317*k,.021,'#4f889e')
+   L(.326,.963,.043*k,.36,.766,.026*k,.008,'#434b4c')
+  }
+ }
+}
+// Sewn, split saddle. Rounded corners and a thin piping bead follow the
+// same seat profile, with separate upholstery for the raised front seat.
+function eastCycleFinish17(q){
+ // Fine grain and piping on the saddle, separate from the painted fairing.
+ const vinyl=q.mats.welt178=new T.MeshLambertMaterial()
+ vinyl.customProgramCacheKey=()=> 'east-scooter-upholstery'
+ vinyl.onBeforeCompile=p=>{
+  p.uniforms.night178=finishNight
+  p.uniforms.spots178={value:patinaMap}
+  p.vertexShader='varying vec3 seat178;\n'+p.vertexShader.replace('#include <project_vertex>',
+   '#include <project_vertex>\nseat178=position;')
+  p.fragmentShader='uniform sampler2D spots178;uniform float night178;varying vec3 seat178;\n'+p.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 toward=normalize(vViewPosition);
+   vec3 N=inverseTransformDirection(normal,viewMatrix);
+   vec3 R=inverseTransformDirection(reflect(-toward,normal),viewMatrix);
+   vec2 tag=(seat178.xz+seat178.y*vec2(.815,.544));
+   vec3 dye=texture2D(spots178,tag*.311).rgb;
+   float drops=smoothstep(.779,.994,dye.b);
+   float seam=1.-smoothstep(.003,.021,abs(seat178.y-.608));
+   float cut=pow(1.-abs(dot(toward,normal)),2.);
+   float pool=smoothstep(.027,.481,R.y-.27*(dye.r-.51));
+   float gleam=pow(max(.0,dot(R,normalize(vec3(-.79,.619,.27)))),28.);
+   float fall=smoothstep(-.1,.826,N.y);
+   vec3 skin=diffuseColor.rgb*mix(vec3(.622,.438,.359),vec3(.513,.506,.499),fall);
+   skin+=vec3(.296,.25,.211)*gleam*(1.+.72*drops)+vec3(.168,.146,.112)*pool*cut;
+   outgoingLight=mix(outgoingLight,skin,.084+.86*night178);
+   outgoingLight*=1.+.512*(dye.r-.52)+.105*(dye.b-.5)-.3*seam;
+   #include <opaque_fragment>`)
+ }
+ function cushion(loops,power=.41,stitch=false){
+  const p=[],f=[],n=36
+  const shape=u=>Math.sign(u)*Math.pow(abs(u),power)
+  for(let [i,[y,L,w,dx]] of loops.entries()){
+   if(i&&L===0&&w===0){
+    const center=p.length/3
+    p.push(dx,y,0)
+    for(let j=0;j<n;j++)f.push(center-n+j,center,center-n+(j+1)%n)
+    break
+   }
+   for(let j=0;j<n;j++){
+    const a=2*pi*j/n
+    const side=shape(sin(a)),fore=shape(cos(a))
+    // Both panels share the same rising seam at the rear of the saddle.
+    const lift=stitch?y*(1-y)*1.101*(.142-L*fore)-.061*y*y*w*w*side*side:0
+    p.push(L*fore+dx,y+lift,w*side)
+    if(i){let k=i*n+j,m=i*n+(j+1)%n;f.push(k-n,k,m,k-n,m,m-n)}
+   }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(f);g.computeVertexNormals()
+  return g
+ }
+ q.shapes.cushion=cushion([[0,.012,.012,0],[.012,.851,.877,0],[.075,.965,.967,0],[.203,1,1,0],[.694,.991,.997,0],[.849,.934,.896,0],[.944,.747,.634,0],[.982,.414,.373,0],[1,0,0,0]])
+ const bead=[.606,.989,.981,.007]
+ q.shapes.saddleSkirt=cushion([[0,.904,.887,.0],[.104,.993,.976,0],[.289,1,1,0],[.588,.992,.979,.002],bead],.55,true)
+ q.shapes.saddleCap=cushion([bead,[.777,.948,.941,.012],[.894,.864,.81,.026],[.967,.701,.61,.041],[.992,.419,.346,.051],[1,0,0,.055]],.55,true)
+ q.shapes.seam=cushion([[0,.888,.874,0],[.16,1,1,0],[.951,.989,.994,0],[1,.861,.871,0]])
+ const s=q.mats.s,base=s.onBeforeCompile
+ s.customProgramCacheKey=()=>'aMetalAndPaint'
+ s.onBeforeCompile=shader=>{
+  base(shader)
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float glintA=pow(max(0.,dot(rayCoat,normalize(vec3(-.75,.651,.27)))),22.)+.53*pow(max(0.,rayCoat.y),7.);
+   float low178=smoothstep(.0,.554,rayCoat.y);
+   outgoingLight*=1.-wDusk*(.282-.187*low178);
+   outgoingLight+=wDusk*(diffuseColor.rgb*vec3(.152,.134,.104)+glintA*vec3(.373,.382,.372));
+   #include <opaque_fragment>`)
+ }
+}
+
 function teachingWays17(){
  const junctions=[[800.988,642.203],[779.468,696.223],[702.517,693.138],[730.58,610.417],[879.8535,674.981],[869.6,701.7],[853.196,684.941],[738.353,675.512]]
  const [A,B,C,E,F,G,P,Q]=junctions
@@ -18353,8 +19796,10 @@ function teachingWays17(){
  }
  function walk(key,pts,w,y=.035,tactile=false){
   const path=samplePath17(pts,.686)
-  stoneWalk17(path,w,y,false,tactile)
-  line(path,w,'#d4cabb')
+  if(key!=='aClass'&&key!=='aPlaza'){
+   stoneWalk17(path,w,y,false,tactile)
+   line(path,w,'#d4cabb')
+  }
   if(key)routes[key]=path.filter((p,i)=>i===path.length-1||i%3===0)
  }
  function disk([x,z],r,y,c,m){
@@ -18370,10 +19815,15 @@ function teachingWays17(){
  lane('plaza',[[861.8,741.67],G,[874.5798,686.6627],F,[883.5725,669.0165],[889.1216,661.78],[897.4585,655.5906]],7.542,.069,{end:21.515})
  for(let i=0;i<6;i++)disk(junctions[i],4.8,.055+.00097*i,'#797973',asphalt16)
  walk('aClass',[P,[844.358,682.19],[842.817,681.594]],6.428,.042)
- disk(P,8.291,.04,'#d0cdc0',flagstone17)
+ // The crosswalks below meet the wider brick paving in the centre.
  walk('aPlaza',[P,[863.579,688.576],[872.635,692.397]],3.254,.038)
  walk('aNorth',[[838.127,655.918],[853.279,662.105],[858.838,668.236],[857.842,674.167],P],3.827)
  walk('aSouth',[P,[849.137,694.059],[847.824,699.548]],3.338,.037)
+ frame(794,667,21.099,()=>frame(24.199,-3.956,-90,()=>{
+  eastApron17()
+  eastGarden17()
+  eastRanks17()
+ }))
  const drawPath=(name,p,w,y=.048)=>{
   stoneWalk17(p,w,y,false,false);line(p,w,'#d6c5ad');routes[name]=p
  }
@@ -18411,13 +19861,30 @@ function southShop17(tracks){
   southLink17(windows)
   southWindows17(windows)
   windows.finish(312)
-  frame(.271,1.503,71.149,()=>southStorefront17(xy(0,0),A/D))
+  frame(-.438,.606,71.149,()=>southStorefront17(xy(0,0),A/D))
   southApron17(...xy(0,0),A/D,tracks)
  })
 }
 function southStorefront17([wx,wz],a){
   const street=fixture17('南食堂 · 肯德基石材附楼',wx,wz,a,.08)
   const {B,C,O,put,rail,label,solid}=street
+  southStone178(street)
+  const pane=street.mats.g
+  pane.side=T.FrontSide
+  pane.customProgramCacheKey=()=> 'storeGlass178'
+  pane.onBeforeCompile=p=>{
+   probeShader16(p)
+   p.uniforms.night178=finishNight
+   p.fragmentShader='uniform float night178;\n'+p.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 R=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+    vec4 env178=environment16(R,1.967);
+    float rim=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
+    float sky=smoothstep(-.16,.38,R.y);
+    vec3 tint=mix(vec3(.017,.028,.032),vec3(.205,.332,.405),sky);
+    outgoingLight=mix(tint,env178.rgb,env178.a*.435)*(1.-.917*night178)+.164*outgoingLight;
+    diffuseColor.a=.451-.337*night178+.20*rim;
+    #include <opaque_fragment>`)
+  }
   const bronze='#443835',brass='#957349',joint='#998675',plinth='#67554e',buff='#c2b29f'
   const lo=.693,hi=7.42,w=5.482,back=4.998
   const dark='#382d2d',cut='#857568',rim='#e0d4bd'
@@ -18532,8 +19999,8 @@ function southStorefront17([wx,wz],a){
   label('肯德基',-1.995,2.444,.155,.291,.121,'#fff7df')
   for(let i=0;i<4;i++)B(-1.993,2.299-i*.059,.156,.247,.012,.006,'#d7cebd')
   southDining17(wx,wz,a)
-  const delivery=[[2.731,1.077,131,1,true,.077],[3.832,1.134,88,2,true,.077],
-   [4.664,1.007,61,2,true,.077],[5.654,1.073,84,0,true,.077],[-3.524,1.037,83,2,true,.077]]
+  const delivery=[[2.762,1.304,69,98,true,.077],[3.749,1.142,78,94,true,.077],
+   [4.611,1.011,92,91,true,.077],[5.654,1.207,77,93,true,.077],[-2.454,1.124,90,96,true,.077]]
   bikeLot17('南食堂 · 玻璃门边的电动车',wx,wz,a,delivery)
   street.finish(2180)
 }
@@ -18599,8 +20066,26 @@ function southDining17(x,z,a){
    B(x,2.071,-3.17,.464,.237,.011,'#faedcc','l',0,-11)
   }
  }
- B(-3.754,2.609,-4.514,2.072,2.801,.192,wine)
- label('KFC',-3.752,2.699,-4.397,1.86,.729,'#fffceb',0,900)
+ // Narrow vertical timber slats and a short return at the pickup counter.
+ B(-3.754,2.609,-4.514,2.072,2.801,.192,'#853828')
+ for(let j=0;j<12;j++){
+  B(-4.532+j*.156,3.621,-4.377,.067,.688,.193,j%2?'#aa7545':'#c89360')
+  B(-2.638+.159*j,1.236,-3.043,.096,.806,.061,'#bc8953')
+ }
+ B(-2.704,1.103,-3.389,.463,.804,.802,'#947352')
+ B(-2.705,1.533,-3.39,.521,.057,.889,'#dcc8a3')
+ for(let x of [-2.678,-1.808,-.812]){
+  B(x,1.773,-3.096,.233,.071,.161,'#65442a')
+  B(x,1.918,-3.097,.146,.268,.057,'#ead4a7')
+  B(x,1.97,-3.064,.124,.032,.018,'#b15131')
+ }
+ for(let j=0;j<4;j++){
+  B(0,4.343,-.694-.762*j,9.62,.137,.123,'#9b714b')
+  B(0,4.263,-.68-.762*j,9.582,.027,.057,'#ffefcd','l')
+ }
+ B(-3.712,2.689,-2.616,.138,3.966,.155,'#bb9067')
+ B(-3.712,3.922,-2.616,1.603,.167,.132,'#9c683e')
+ label('KFC',-3.752,2.699,-4.397,1.346,.542,'#fff4d6',0,900)
  for(let i=0;i<9;i++){
   let x=-4.01+1.011*i,z=-.723-(i%3)*.731,h=2.759+.421*cos(i*4.762)
   C(x,(4.821+h)/2,z,.015,4.821-h,dark)
@@ -18631,10 +20116,21 @@ function southWindows17(q){
  q.mats.dine.customProgramCacheKey=()=>'diningTransom17'
  q.mats.dine.onBeforeCompile=s=>{
   s.uniforms.lamps17=finishNight
-  s.fragmentShader='uniform float lamps17;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-    float d17=diffuseColor.r;
-    outgoingLight=mix(outgoingLight*vec3(.69,.87,1.06)+vec3(.04,.081,.121),
-      diffuseColor.rgb*vec3(1.,.966,.898),.13+.978*lamps17);
+  s.uniforms.aging178={value:patinaMap}
+  s.vertexShader='varying vec3 arcPt178;\n'+s.vertexShader.replace('#include <project_vertex>',
+   '#include <project_vertex>\n arcPt178=(instanceMatrix*vec4(position,1.)).xyz;')
+  s.fragmentShader='uniform float lamps17;uniform sampler2D aging178;varying vec3 arcPt178;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+    vec2 radial=arcPt178.xz+vec2(21.321,13.04);
+    float phase=atan(radial.x,radial.y),span=fract(phase*3.81971863+.5);
+    float side=1.-smoothstep(.261,.408,abs(span-.5));
+    float floorH=mod(arcPt178.y-1.935,3.71);
+    float beam=smoothstep(1.29,2.556,floorH)*(1.-smoothstep(2.55,2.725,floorH));
+    float paneAge=texture2D(aging178,vec2(phase*4.169,arcPt178.y*.117)).r;
+    float tintPhase=cos(17.*floor(phase*3.81971863+.5)+3.*floor(arcPt178.y/5.645));
+    vec3 inside=diffuseColor.rgb*vec3(1.267,1.286,1.275)*(.607+.361*side+beam*.204+.113*tintPhase);
+    inside*=.898+.319*(paneAge-.463);
+    inside+=vec3(.147,.164,.191)*beam*side;
+    outgoingLight=mix(outgoingLight*vec3(.69,.87,1.06)+vec3(.04,.081,.121),inside,.134+.857*lamps17);
     #include <opaque_fragment>`)
  }
  for(let j=2;j<=6;j++){
@@ -18654,7 +20150,13 @@ function southWindows17(q){
     b(x,u+1.365,.263,.169,2.62,.011,k?'#454846':'#aaa8a1')
     b(x,u+2.276,.27,.744,.057,.009,k?'#cbcaba':'#fffff7')
    }
-   b(0,u+2.836,.251,3.426,.609,.014,'#494741')
+   // The dark mezzanine rail interrupts the reflected light.
+   if(k===0){
+    b(0,u+2.914,.279,3.27,.069,.037,'#302925','s')
+    b(0,u+2.328,.278,3.27,.048,.038,'#352e27','s')
+    for(let j=-7;j<=7;j++)b(j*.212,u+2.62,.273,.023,.573,.023,'#4b4841','s')
+   }
+   b(0,u+2.978,.251,3.426,.318,.014,'#494741')
    b(0,u+3.127,.261,3.426,.069,.009,'#282626')
    for(let z of [-1.451,-.517,.455,1.413])b(z,u+3.398,.258,.053,.579,.012,'#242523')
   }
@@ -18686,7 +20188,7 @@ function southLink17(q){
   s.fragmentShader='varying vec3 lift17;uniform float evening;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
     vec2 b=(lift17.xy-vec2(-8.31,3.123))*vec2(.49,.162);
     float n=exp(-dot(b,b))+.289*exp(-.061*(lift17.x+9.)*(lift17.x+9.));
-    outgoingLight+=diffuseColor.rgb*evening*(.041+.75*n)*vec3(1.,.862,.737);
+    outgoingLight+=diffuseColor.rgb*evening*(.032+.524*n)*vec3(1.,.828,.64);
     #include <opaque_fragment>`)
  }
  q.mats.wash=face
@@ -18728,7 +20230,7 @@ function southBeacon17(q){
   s.fragmentShader='varying vec2 pLite;uniform float evening;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
     vec2 k=pLite-.5;
     float h=exp(-14.*dot(k,k));
-    diffuseColor.a*=evening*(h*.143+h*h*.266);
+    diffuseColor.a*=evening*(h*.136+h*h*.158);
     #include <opaque_fragment>`)
  }
  for(let [x,y,z,w,h] of [[0,4.521,.574,7.47,3.898],[.15,2.492,.215,4.227,5.618],[2.791,3.383,.207,2.067,1.691]]){
@@ -18738,6 +20240,44 @@ function southBeacon17(q){
  }
 }
 
+
+// Stone on the side wing. The light pool is fixed at the canopy, the LED
+// case and the two window reveals. Texture scale is kept in local metres.
+function southStone178({mats}){
+ const m=mats.m,prev=m.onBeforeCompile
+ m.customProgramCacheKey=()=> 'diningWing178'
+ m.onBeforeCompile=s=>{
+  prev(s)
+  s.uniforms.wear178={value:stoneMap16}
+  s.uniforms.dust178={value:patinaMap}
+  s.vertexShader='varying vec3 wingP,wingN;\n'+s.vertexShader.replace('#include <project_vertex>',`
+    #include <project_vertex>
+    wingP=(instanceMatrix*vec4(position,1.)).xyz;
+    wingN=normalize(mat3(instanceMatrix)*normal);`)
+  s.fragmentShader='uniform sampler2D wear178,dust178;varying vec3 wingP,wingN;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+    vec2 uvWing=vec2(wingP.x+wingP.z,wingP.y+abs(wingN.y)*wingP.z);
+    float mineral=texture2D(wear178,uvWing*.491).r-.47;
+    float rust=texture2D(wear178,uvWing*vec2(.321,.049)).g-.48;
+    float grit=texture2D(dust178,uvWing*.213).b-.51;
+    float drop=texture2D(dust178,uvWing*vec2(.169,.024)).r-.5;
+    float height=smoothstep(4.2,7.36,wingP.y);
+    float low=1.-smoothstep(.069,.82,wingP.y);
+    float tile=clamp(1.+.551*mineral+.421*grit+.711*drop+(.76+.66*height)*rust,.426,1.29);
+    float shadow=1.-.284*exp(-9.7*abs(wingP.y-5.832))-.167*low;
+    float fadeIn=smoothstep(-.31,.12,wingP.z);
+    vec2 l=vec2(abs(wingP.x),wingP.y);
+    vec2 signDist=max(vec2(0.),abs(l-vec2(0.,4.461))-vec2(1.377,.532));
+    vec2 sillDist=max(vec2(0.),abs(l-vec2(2.96,2.343))-vec2(.407,1.128));
+    float fromCase=exp(-2.79*length(signDist));
+    float side=exp(-3.29*length(sillDist));
+    float stepPool=exp(-.483*l.x*l.x-.831*l.y*l.y);
+    outgoingLight*=mix(vec3(1.),vec3(.713,.672,.627),light17);
+    outgoingLight+=light17*fadeIn*diffuseColor.rgb*(fromCase*vec3(.487,.482,.589)+side*vec3(.143,.113,.085));
+    outgoingLight+=light17*stepPool*vec3(.072,.052,.034);
+    outgoingLight*=tile*shadow*(.621+.379*smoothstep(-1.1,.129,wingP.z));
+    #include <opaque_fragment>`)
+ }
+}
 
 // Rough pavement. Project each light into the wet patch in *view*
 // direction, so the reflection stays under the window while walking.
@@ -18762,7 +20302,7 @@ function shopRain17(q){
      return exp(-dot(e,e)/s);
     }
    `+s.fragmentShader.replace('#include <opaque_fragment>',`
-    vec2 dp=uvSt17-vec2(.271,1.503);
+    vec2 dp=uvSt17-vec2(-.438,.606);
     vec2 v=vec2(dot(dp,vec2(.323108,.946362)),dot(dp,vec2(-.946362,.323108)));
     vec3 away=normalize(floor17-cameraPosition);
     vec3 sight=vec3(dot(away.xz,vec2(-.960542,-.278136)),-away.y,
@@ -18772,26 +20312,33 @@ function shopRain17(q){
     float flash=texture2D(drops17,v*vec2(.049,.259)).b;
     float r=texture2D(drops17,v*.19).r;
     float dr=clamp(1.08+2.57*(wet-.515)+1.21*(r-.525),.21,1.);
-    outgoingLight*=mix(.787,1.24,grit)*(.777+.42*r);
+    float sh=texture2D(drops17,v*.043).b;
+    float dry=clamp(.5+4.12*(wet-.508)+1.922*(r-.51)+.337*grit,.17,1.);
+    float hairline=1.-smoothstep(.0,.037,abs(v.y-5.42+v.x*.178+.056*sh+.029*wet));
+    float verge=1.-smoothstep(.31,1.41,abs(uvSt17.x+4.231+.423*uvSt17.y));
+    outgoingLight*=mix(.711,1.23,grit)*(.69+.454*r)*(1.-.51*hairline-.389*verge);
+    outgoingLight*=mix(vec3(1.),vec3(.429,.384,.465),glossNight);
+    outgoingLight+=vec3(.016,.012,.011)*glossNight*dry;
     float lamp=exp(-abs(v.y)*.284-.042*v.x*v.x);
-    outgoingLight+=vec3(.63,.391,.225)*(.022+.248*glossNight)*lamp;
+    outgoingLight+=vec3(.63,.391,.225)*(.017+.087*glossNight)*lamp;
     if(sight.z<-.045&&glossNight>.001){
      float t=-v.y/sight.z;
      vec2 hit=vec2(v.x,.071)+t*sight.xy;
-     hit+=vec2(flash-.5,grit-.5)*(.25+.294*t);
-     float blur=.027+.028*t;
+     hit+=vec2(flash-.5,grit-.5)*(.25+.276*t);
+     float blur=.009+.013*t;
      float warm=smudge17(hit-vec2(0.,2.193),vec2(1.272,1.367),blur);
      warm+=smudge17(vec2(abs(hit.x)-2.94,hit.y-2.536),vec2(.477,1.29),blur);
      float sign17=smudge17(hit-vec2(0.,4.47),vec2(1.483,.612),blur);
      float white17=smudge17(hit-vec2(0.,4.47),vec2(.614,.661),blur);
-     vec3 energy=vec3(1.,.694,.373)*warm+vec3(1.,.109,.133)*sign17+vec3(.335,.833,.946)*white17;
+     vec3 energy=vec3(1.,.716,.428)*warm+vec3(.74,.216,.229)*sign17+vec3(1.,1.362,1.811)*white17;
      float stroke=pow(clamp((grit*.51+.79*flash-.27)*1.471,.0,1.),3.12);
      outgoingLight+=glossNight*glossNight*pow(max(1.-sight.y,0.),2.7)*dr*
-       (energy*(.158+2.746*stroke)+vec3(.09,.097,.11)*(.21+stroke))*(1.-smoothstep(13.,39.,t));
+       ((.347+.878*dry)*energy*(.032+3.71*stroke)+vec3(.108,.117,.13)*(.044+stroke))*(1.-smoothstep(13.,39.,t));
     }
     #include <opaque_fragment>`)
  }
  const mesh=new T.Mesh(g,m);mesh.position.y=.073;mesh.receiveShadow=true;q.group.add(mesh)
+ diningGrass178(q,edge)
  const curb='#ac9e8b'
  for(let j=10;j<edge.length;j++){
   const [x,z]=edge[j],[u,v]=edge[(j+1)%edge.length],l=hypot(u-x,v-z),a=Math.atan2(v-z,u-x)/D
@@ -18807,30 +20354,47 @@ function southApron17(wx,wz,a,tracks){
  shopRain17(q)
  // The line of bikes follows the diagonal garden edge, leaving both
  // doorways and the curved footway at the east return free of traffic.
- const slots=[]
- for(let [i,n] of [5,3,1,0,5,1,3,4,1,0,5,1].entries()){
-  const f=i/11
-  slots.push([-5.517-3.624*f+.123*sin(i*5.2),4.513+9.035*f,191+13*sin(i*3.671),n,i===4||i===8,.077])
- }
- slots.push([-5.412,3.342,193,0,true,.077],[-9.481,14.368,191,0,true,.077],[-10.148,15.031,196,0,false,.077])
+ // Laid out in the dining hall's frame, with the staggered right-hand
+ // edges leaving a footway from both approaches. Keep the foreground
+ // road bike basket-free and the second white scooter free of a top box.
+ const slots=[
+  [-5.384,3.294,196,98,true],[-5.596,4.411,181,5,false],[-6.055,5.278,207,1,false],
+  [-6.489,6.166,191,31,false],[-6.771,6.914,204,3,false],[-6.907,7.729,185,91,true],
+  [-7.627,8.685,216,5,false],[-7.982,9.55,192,31,false],[-8.141,10.348,198,1,false],
+  [-8.489,11.112,181,5,false],[-8.273,11.814,197,4,false],[-8.929,12.632,188,31,false],
+  [-9.127,13.71,179,122,true],[-9.794,14.521,181,31,false],[-9.95,15.266,179,32,false]
+ ].map(p=>[...p,.077])
  bikeLot17('南食堂 · 肯德基外的共享单车',wx,wz,a,slots)
- for(let [x,z,r] of [[-8.122,3.207,1.711],[-8.907,4.557,1.117],[-13.427,7.584,.921]]){
+ for(let [x,z,r] of [[-8.501,3.864,1.921],[-9.131,4.997,1.239],[-13.427,7.584,.921]]){
   q.solid(x,z,r*1.48,r*1.42)
   finishDetail(()=>{
    for(let i=0;i<39;i++){
     let f=(i+.32)/39,d=.862*r*Math.sqrt(1-f*f)
-    part(sprig15,x+d*cos(2.4*i),.49+f*r,z+d*sin(2.4*i),r*.722,r*.697,r*.728,['#4c6929','#496526','#557135','#5d7735'][i%4])
+    part(sprig15,x+d*cos(2.4*i),.49+f*r,z+d*sin(2.4*i),r*(.621+.112*sin(3.8*i)),r*.689,r*.634,['#4c6929','#496526','#557135','#5d7735'][i%4],i*137.45)
    }
   })
  }
- clippedHedge17(...xy(-15.364,8.372),7.914,1.786,1.119,a-26.03)
+ clippedHedge17(...xy(-14.599,8.583),8.354,1.896,1.478,a-26.03)
  southTree17(q,-15.421,6.757)
- treeLine17(xy(-14.641,10.427),xy(-14.641,10.427),1,10.41)
+ // Rounded, irregular hedge tips and the low branches of the tree.
+ finishDetail(()=>{
+  for(let i=0;i<108;i++){
+   const a=i*2.399,f=i/107
+   part(sprig15,-17.94+7.132*f+.24*cos(a),1.712+.113*sin(3.81*i)+.16*cos(9*f),10.222-3.548*f+.382*sin(a),.887+.147*sin(i*5.21),.674,.775,i%3?'#3d5b2a':'#4e682b',i*97.115)
+  }
+  for(let i=0;i<27;i++){
+   const a=i*2.4,x=-13.461+1.891*cos(a),z=9.787+1.429*sin(a)
+   part(sprig15,x,6.824+cos(a*3.38)*.493,z,1.664,1.244,1.421,i%3?'#416234':'#3e5127',i*128.33)
+  }
+ })
+ q.rail(-15.391,2.024,6.898,-14.351,5.772,8.613,.105,'#49372a')
+ q.rail(-14.351,5.772,8.613,-12.194,6.924,10.451,.064,'#413128')
+ treeLine17(xy(-15.893,10.875),xy(-15.893,10.875),1,9.14)
  q.finish(2130)
  const route=(k,ps)=>tracks[k]=ps.map(t=>xy(...t))
- route('kfcDoor',[[-3.801,17.678],[-2.758,12.621],[-1.687,7.88],[-2.914,4.899],[-3.079,2.649],[-.506,1.765]])
- route('kfcShop',[[-9.308,16.563],[-7.262,15.73],[-5.759,10.176],[-3.482,5.853],[-2.951,2.602],[-.497,1.766]])
- route('kfcToArch',[[-.502,1.766],[-3.067,2.639],[-2.788,4.411],[-1.191,8.612],[2.914,9.553],[6.124,8.421],[8.859,5.427],[9.294,1.127],[8.794,-4.211],[6.97,-9.12],[5.04,-11.747],[.497,-13.04]])
+ route('kfcDoor',[[-3.801,17.678],[-2.758,12.621],[-1.687,7.88],[-2.914,4.899],[-3.721,1.734],[-1.216,.87]])
+ route('kfcShop',[[-9.308,16.563],[-7.262,15.73],[-5.759,10.176],[-3.482,5.853],[-3.665,1.719],[-1.216,.87]])
+ route('kfcToArch',[[-1.216,.87],[-3.721,1.734],[-2.788,4.411],[-1.191,8.612],[2.914,9.553],[6.124,8.421],[8.859,5.427],[9.294,1.127],[8.794,-4.211],[6.97,-9.12],[5.04,-11.747],[.497,-13.04]])
 }
 function southTree17(q,x,z){
  let seed=187
@@ -18851,6 +20415,65 @@ function southTree17(q,x,z){
  limb(x,.031,z,.13,2.098,.108,.112,5)
 }
 
+
+// A low, uneven strip on the garden side of the kerb. Keep its roots in a
+// continuous soil layer and let the lights behind the parked rows fade out
+// towards the hedge. Single local batch, no billboard crossing the curb.
+function diningGrass178(q,edge){
+ const p=[],tints=[],faces=[]
+ let seed=3819
+ const r=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const basic=new T.Color()
+ function dot(x,y,z,shade){
+  p.push(x,y,z)
+  tints.push(basic.r*shade,basic.g*shade,basic.b*shade)
+  return p.length/3-1
+ }
+ const at=(i,t,v)=>[edge[i][0]+(edge[i+1][0]-edge[i][0])*t-v,edge[i][1]+(edge[i+1][1]-edge[i][1])*t]
+ for(const i of [13,12,11,10]){
+  const l=hypot(edge[i+1][0]-edge[i][0],edge[i+1][1]-edge[i][1])
+  const n=Math.ceil(l/.12),m=20
+  for(let j=0;j<=n;j++)for(let k=0;k<=m;k++){
+   const [x,z]=at(i,j/n,.062+.111*k)
+   basic.set('#4c682e')
+   const y=.121+.009*sin(11*z+3*x)+.016*cos(6*x-7*z)+.009*r()
+   const b=dot(x,y,z,.661+.333*r()+.121*sin(24*z+x*11))
+   if(k&&j)faces.push(b-1,b-m-2,b,b,b-m-2,b-m-1)
+  }
+  for(let a=0;a<Math.round(325*l);a++){
+   const [x,z]=at(i,r(),.096+1.826*r())
+   basic.set(['#567435','#475d22','#809341','#37461c','#58803c'][a%5])
+   const tall=.05+r()*.073+.017*cos(2*x+5*z)
+   for(let j=0;j<3;j++){
+    const w=.005+.009*r(),b=r()*6.283,dx=cos(b),dz=sin(b)
+    const u=x+(r()-.5)*.042,v=z+(r()-.5)*.052,y=.081
+    const k=dot(u-dx*w,y,v-dz*w,.417)
+    dot(u+dx*w,y,v+dz*w,.416)
+    dot(u-w*dz*4,y+tall*(.82+.504*r()),v+w*dx*4,.976+.337*r())
+    faces.push(k,k+1,k+2)
+   }
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+ g.setIndex(faces);g.computeVertexNormals()
+ const mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
+ mat.customProgramCacheKey=()=> 'shopGarden178'
+ mat.onBeforeCompile=s=>{
+  s.uniforms.nightGrass178=finishNight
+  s.vertexShader='varying vec3 plant178;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n plant178=position;')
+  s.fragmentShader='uniform float nightGrass178;varying vec3 plant178;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+    float fall=1.-smoothstep(6.7,15.7,length(plant178.xz-vec2(.2,.6)));
+    float sheen=pow(max(.001,sin(dot(plant178.xz,vec2(7.43,4.513)))),4.);
+    outgoingLight+=diffuseColor.rgb*vec3(1.,.87,.524)*(.31+.72*fall+.12*sheen)*nightGrass178;
+    #include <opaque_fragment>`)
+ }
+ const verge=new T.Mesh(g,mat)
+ verge.name='南食堂 · 路缘草带'
+ verge.receiveShadow=true
+ q.group.add(verge)
+}
 
 // Calibrated against the pedestrian's entrance view at 11:11.
 function hallGrounds17(){
@@ -20138,10 +21761,26 @@ function residenceCourt17(){
 }
 
 mealYard17()
+function portal178(){
+ const a=8.018*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
+ const wallX=-17.875,wallZ=-8.23
+ const t0=-(wallX+17.43)*c+(wallZ+18.5095)*s
+ const v0= (wallX+17.43)*s+(wallZ+18.5095)*c
+ function court(u,d){
+  return [t0+(u-4.111)*s-(d-11.533)*c,v0+(u-4.111)*c+(d-11.533)*s]
+ }
+ function entry(t,v){
+  return [4.111+s*(t-t0)+c*(v-v0),11.533-c*(t-t0)+s*(v-v0)]
+ }
+ return {entry,court,turn:90-8.018,wallX,wallZ,t0,v0,c,s}
+}
+const westPortal178=portal178()
 // The western court is measured along the two splayed wings. t grows out
 // of the central block. v points towards the main lawn, across both aisles.
 const westLawns17=[
- [[5.609,-2.655],[5.694,-3.279],[5.936,-3.812],[6.39,-4.335],[7.181,-4.738],[8.234,-5.232],[16.081,-5.232],[16.081,7.968],[15.834,8.266],[11.362,8.266],[10.82,8.133],[10.573,7.813],[10.573,5.456],[10.297,5.254],[9.847,5.211],[9.847,2.992],[9.685,2.758],[6.183,2.758],[6.018,2.911],[6.018,6.608],[4.39,7.592],[4.21,7.437],[4.133,6.981],[4.193,4.401],[4.514,3.853],[4.514,-2.401],[5.157,-2.401]],
+ // The first two parking ranks and the lane share the same asphalt.
+ // Lawn 2 starts behind the service cover, with its open side at the condensers.
+ [[5.673,-2.898],[5.694,-3.279],[5.936,-3.812],[6.39,-4.335],[7.181,-4.738],[8.234,-5.232],[16.081,-5.232],[16.081,7.968],[15.834,8.271],[14.543,8.28],[11.362,7.969],[11.093,7.902],[11.034,7.833],[11.034,7.044],[10.573,6.925],[10.573,5.456],[10.297,5.254],[9.975,5.211],[9.975,-2.633],[9.891,-2.801],[9.694,-2.898]],
  [[22.739,.253],[26.414,.253],[26.414,-4.916],[35.008,-4.916],[35.008,4.977],[22.739,4.977]],
  [[43.477,-5.263],[48.617,-5.263],[48.617,5.126],[44.793,5.126],[44.327,5.028],[43.882,4.824],[43.576,4.473],[43.477,3.919]]
 ]
@@ -20161,11 +21800,13 @@ function westLevel17(x,z){
  if(x<1050||x>1132||z<322||z>386)return 0
  const [t,v]=westCoord17(x,z)
  const k=abs(v)
+ if(t<3.87&&t> -2.4&&v>7.397&&v<18.17){
+  const [u,d]=westPortal178.entry(t,v)
+  if(d>=10.91&&d<14.86&&u>2.69&&u<11.28)return .066+.163*clamp((d-11.056)/.508,0,1)
+ }
  if(t<.42||t>66.34||k>20.29)return 0
  // Continuations under each doorway and the row of rental bicycles.
  if(k>15.301&&k<=20.299&&t>(v<0?32.722:38.03)&&t<40.345)return .082
- if(t>2.6&&t<11.3&&v>10.671&&v<15.12)
-  return .066+.163*clamp((v-11.056)/.508,0,1)
  if(westStrips17.some(p=>insideWestTurf17(t,v,p)))return .147
  if(k>10.74){
   const lip=v<0?35.692:35.902
@@ -20208,17 +21849,19 @@ function westCourt17(paths){
    for(let j=-3;j<=3;j++)B(entry+.643,.123,s*17.8+k*2.04+j*.076,.32,.021,.029,'#949592')
   }
   path('Door'+sign,[entry+.96,17.8*s],[40.666,17.8*s],[40.666,7.617*s])
-  const inward=s>0?[[17.624,9.298],[10.859,9.189],[10.38,8.941],[9.916,8.674],[8.836,8.612],[8.268,8.132],[6.602,8.201],[4.679,8.012]]:[[15.856,-7.956],[6.961,-7.919]]
-  path('Lane'+sign,[end,8.18*s],[52.934,s*8.18],[47.3,s*7.993],[43.76,s*7.966],[40.666,s*7.617],[35.56,s*7.617],[19.467,s*7.617],...inward,[s>0?3.548:3.985,s>0?7.511:s*7.617])
+  const inward=s>0?[[19.023,8.329],[18.736,8.676],[17.947,8.929],[16.942,9.009],[16.051,8.934],[14.692,8.953],[13.741,8.885],[11.671,8.848],[11.101,8.804],[10.628,8.649],[10.109,8.361],[9.691,8.203],[8.769,7.946],[8.047,7.886],[6.602,7.853],[4.679,8.012]]:[[15.856,-7.956],[6.961,-7.919]]
+  path('Lane'+sign,[end,8.18*s],[52.934,s*8.18],[47.3,s*7.993],[43.76,s*7.966],[40.666,s*7.617],[35.56,s*7.617],[19.467,s*7.617],...inward,[s>0?4.277:3.985,s>0?8.441:s*7.617])
   branchWalk17([[-49.867,7.978*s],[-52.94,8.18*s],[-end,8.18*s]],3.018,.046,true,false)
   slab(53.578,3.618*s,4.617,5.021,.054,'#c0bdb7')
  }
  path('Fingers',[40.666,-17.58],[40.666,0],[40.666,17.58])
- path('Inner',[3.985,8.607],[3.93,7.511],[3.803,3.866],[3.956,2.872],[3.985,-8.607])
+ path('Inner',[4.277,8.441],[4.875,7.532],[4.908,6.91],[4.871,6.426],[4.613,5.928],[4.431,5.458],[4.127,5.211],[3.803,3.866],[3.956,2.872],[3.985,-8.607])
+ path('Tar',[3.985,-1.07],[6.716,-.861],[8.732,-.871],[9.137,-.827],[9.11,.214],[8.321,.431],[6.822,.341],[5.988,-.302],[4.067,-.252])
  path('Cut',[19.467,-7.617],[19.467,7.617])
  path('Loop',[49.841,-7.729],[49.841,7.729])
  clippedHedge17(...loc(56.371,.13),10.446,.893,.271,A/D+90)
  const kit={q,B,C,L,O,block,poly,slab,loc,R}
+ const curb178=state
  for(const ring of westLawns17){
   poly(ring,.154,'#81995b')
   for(let j=0;j<ring.length;j++){
@@ -20229,11 +21872,12 @@ function westCourt17(paths){
    }
   }
  }
+ state=curb178
  function paint(t,v,u,z,w=.069){
   const len=hypot(t-u,v-z),n=Math.ceil(len/2.81)
   for(let i=0;i<n;i++){
    let f=(i+.5)/n
-   B(t+f*(u-t),.0702,v+f*(z-v),len/n-.005,.006,w,['#b5b4af','#babbb9','#b4b8b9','#bfc2c1'][Math.floor(R()*4)],'m',Math.atan2(z-v,u-t)/D)
+   B(t+f*(u-t),.0702,v+f*(z-v),len/n-.005,.006,w,(t===23.962?['#838283','#969397','#8b8987','#919294']:['#acaeae','#b4b7b3','#a2a8a8','#b5b7b4'])[Math.floor(R()*4)],'m',Math.atan2(z-v,u-t)/D)
   }
  }
  for(let s of [-1,1]){
@@ -20246,40 +21890,46 @@ function westCourt17(paths){
    paint(t,s*6.927,u,s*6.927)
    for(let x of [t,u])paint(x,s*6.927,x,s*5.284)
   }
-   paint(17.99,s*5.031,17.99,s*.083)
+   paint(17.99,s>0?5.031:-3.916,17.99,s*.083,s>0?.069:.051)
   paint(35.229,s*6.398,38.77,s*6.398)
  }
- paint(6.244,7.337,7.844,7.337,.054)
- paint(6.244,7.337,6.244,6.57,.054)
+ // Flush, faded parking stripes at the two open ends of the rank.
+ paint(5.997,1.282,9.903,1.282,.056)
+ paint(5.997,1.282,5.997,1.851,.061)
+ paint(5.997,3.628,5.997,5.077,.054)
+ paint(5.997,6.219,5.997,6.737,.052)
+ paint(5.997,6.737,6.786,6.737,.066)
+ paint(7.939,8.822,9.953,8.936,.061)
+ paint(7.939,8.822,7.928,9.14,.061)
  paint(20.722,6.726,20.722,.747)
  paint(20.722,.747,22.571,.747)
- paint(22.975,-.069,22.975,-4.721,.048)
- paint(22.975,-4.721,26.296,-4.721,.048)
+ paint(23.962,-.069,23.962,-4.609,.039)
+ paint(23.962,-4.609,26.269,-4.609,.035);R()
   // The continuous flush stone inset bends around the end of the rank.
  function seam(t,v,u,z){
-  const len=hypot(t-u,v-z),n=Math.max(1,Math.round(len/.52))
+  const len=hypot(t-u,v-z),n=Math.max(1,Math.round(len/(t===5.536?.86:t===43.953?.57:.52)))
   for(let k=0;k<n;k++){
    const a=(k+.5)/n
-   B(t+(u-t)*a,.068,v+(z-v)*a,len/n-.009,.011,.181,['#968f81','#a89e8c','#999887','#aca695'][Math.floor(R()*4)],'aggregate',Math.atan2(z-v,u-t)/D)
+   B(t+(u-t)*a,.068,v+(z-v)*a,len/n-.009,.011,t===5.536?.276:t===38.82?.081:.181,(t===38.82?['#595856','#5f605e','#595856','#575453']:t===5.536?['#737173','#797978','#737172','#716f73']:['#938a80','#948878','#968c78','#a49580'])[Math.floor(R()*4)],'aggregate',Math.atan2(z-v,u-t)/D)
   }
  }
- seam(39.25,-13.81,39.25,13.911)
- seam(42.128,15.103,42.128,-3.658)
+ seam(38.82,-13.81,38.82,13.911)
+ seam(41.664,15.103,41.664,-2.063)
  for(let i=0;i<6;i++){
-  const p=n=>[44.771-2.643*cos(n*pi/12),-3.658-2.643*sin(n*pi/12)]
+  const p=n=>[43.953-2.289*cos(n*pi/12),-2.063-3.551*sin(n*pi/12)]
   seam(...p(i),...p(i+1))
  }
- seam(44.771,-6.301,48.57,-6.301)
- seam(4.505,7.751,6.113,6.777)
+ seam(43.953,-5.614,48.57,-5.614)
+ seam(5.536,9.076,6.061,6.504)
  for(let [t,v] of [[41.168,5.317],[26.147,8.164],[3.135,-5.942],[19.13,3.549]])manhole17(-t,v,.067)
  westDetails17(kit)
  westCorner17(kit)
- path('SideEntry',[4.277,8.441],[4.104,10.626],[4.125,12.042],[4.16,12.389],[4.301,12.781],[4.485,13.094],[4.766,13.38],[5.085,13.596],[5.489,13.703],[9.91,13.707])
- path('SideTree',[4.277,8.441],[6.954,8.397],[8.647,8.664],[9.759,8.759])
+ path('SideEntry',[4.277,8.441],[3.987,8.913],[3.652,9.449],[3.206,9.794],...[[4.104,10.626],[4.125,12.042],[4.16,12.389],[4.301,12.781],[4.485,13.094],[4.766,13.38],[5.085,13.596],[5.489,13.703],[9.91,13.707]].map(([u,d])=>westPortal178.court(u,d)))
+ path('SideTree',[4.277,8.441],[6.954,8.219],[8.202,8.204],[8.872,8.246],[9.759,8.759])
  westPlants17(kit)
  westBikes17(kit)
  q.finish(367)
- q.group.traverse(o=>{if(o.material===q.mats.pane||o.material===q.mats.ambient||o.material===q.mats.dryLeaf)o.castShadow=false})
+ q.group.traverse(o=>{if(o.material===q.mats.pane||o.material===q.mats.ambient||o.material===q.mats.dryLeaf||o.material===q.mats.tuft178)o.castShadow=false})
 }
 
 
@@ -20287,34 +21937,42 @@ function westCourt17(paths){
 // is on its left (+v wall), the return with the downpipes on its right.
 // A perpendicular side entry goes through the stone into the same world.
 const westStrips17=[
- [[4.974,11.771],[4.974,9.591],[5.039,9.333],[5.286,9.114],[6.573,9.022],[7.23,8.993],[9.998,9.122],[10.433,9.27],[10.819,9.318],[18.759,9.318],[20.227,9.419],[20.486,9.684],[20.536,11.796]],
- [[-1.244,-8.836],[1.246,-8.836],[2.834,2.389],[2.94,2.993],[3.049,3.291],[3.113,3.864],[3.365,5.779],[3.514,6.831],[3.453,7.159],[3.253,7.318],[.893,7.341]],
- [[2.136,9.843],[2.54,9.947],[2.811,10.406],[2.925,11.813],[1.576,11.861],[1.392,9.888]]
+ [[4.974,11.771],[4.974,9.591],[5.039,9.333],[5.286,9.114],[6.573,9.215],[7.22,9.349],[8.231,9.614],[9.419,9.563],[9.884,9.462],[10.35,9.521],[10.353,10.517],[11.933,10.517],[11.933,9.52],[12.84,9.52],[12.84,10.517],[16.108,10.517],[16.108,9.515],[17.124,9.515],[17.124,10.517],[19.517,10.517],[19.517,9.51],[19.68,9.368],[20.227,9.419],[20.486,9.684],[20.536,11.796]],
+ [[-1.244,-8.836],[1.246,-8.836],[2.834,2.389],[2.94,2.993],[3.049,3.291],[3.113,3.864],[3.291,5.779],[3.059,6.669],[2.958,7.096],[2.831,7.318],[.893,7.341]]
 ]
 function westCornerRule17(x,z){
  if(x<1103||x>1130||z<335||z>365)return null
  const [t,v]=westCoord17(x,z)
  if(t>10.597&&t<20.536&&v>8.58&&v<10.727){
   for(let [u,b] of [[12.381,10.241],[16.599,10.229],[20.007,10.112]])if(hypot(t-u,v-b)<.368)return true
-  return v>10.622
+  return v>10.622||westParked17(x,z)
  }
- if(t< -1.4||t>11.7||v< -9||v>15.75)return null
- if(v>=11.077){
-  if(t<2.44||t>11.34)return null
-  if(v<12.407)return t<3.48||t>4.742
-  if(v>14.41||t>10.486||t<3.022)return true
-  if(v<12.824&&t<3.499)return true
-  if(hypot(max(0,4.963-t),v-12.407)<.228)return true
-  if(v>13.062&&t<3.81||hypot(max(0,t-3.796),max(0,12.855-v,v-13.086))<.211)return true
-  return false
+ if(t< -2.4||t>11.7||v< -9||v>18.17)return null
+ // Door-local crossing comes first because the back of the passage
+ // lies behind two overlapping solid footprints.
+ if(v>7.397&&t<3.87){
+  const [u,d]=westPortal178.entry(t,v)
+  if(d>=11.077){
+   if(d<12.407)return u<3.48||u>4.742
+   if(d>14.41||u>10.486||u<3.022)return true
+   if(d<12.824&&u<3.499)return true
+   if(hypot(max(0,4.963-u),d-12.407)<.228)return true
+   if(d>13.062&&u<3.81||hypot(max(0,u-3.796),max(0,12.855-d,d-13.086))<.211)return true
+   return false
+  }
+  if(v>11.264||d>10.99&&u<3.03)return true
+  if(v<7.55&&t<3.142)return true
+  return westParked17(x,z)
  }
- if(v>8.662&&t>2.156&&t<10.72){
-  if(t<2.461+(v-8.662)*.239||v>10.3&&t<3.15)return true
+ if(v>11.259&&t<11.34)return true
+ if(v>8.662&&t>=3.87&&t<10.72){
+  if(westParked17(x,z))return true
   if(t>4.777&&v>9.31&&t<6.662||t>=6.662&&v>9.818)return true
-  if(hypot(t-6.928,v-9.338)<.333||hypot(t-8.203,v-9.882)<.388||hypot(t-9.55,v-10.112)<.698)return true
+  if(hypot(t-6.676,v-9.464)<.333||hypot(t-8.203,v-9.882)<.388||hypot(t-9.55,v-10.112)<.698)return true
   return false
  }
  if(v>3.026&&v<7.401&&t<3.315){
+  if(v>5.6&&westParked17(x,z))return true
   if(v<3.98)return t<2.805
   return t<2.719+.142*(v-3.835)
  }
@@ -20324,6 +21982,8 @@ function westCornerRule17(x,z){
 function westCorner17({q,B,C,L,O,block,loc,poly}){
  let seed=37812
  const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ let kerb177=seed
+ const edgeRand177=()=>((kerb177=Math.imul(kerb177,1664525)+1013904223>>>0)/4294967296)
  for(const [i,ring] of westStrips17.entries()){
   poly(ring,.153,'#81995b')
   for(let j=0;j<ring.length;j++){
@@ -20331,21 +21991,39 @@ function westCorner17({q,B,C,L,O,block,loc,poly}){
    const n=Math.ceil(hypot(a-u,b-v)/.822)
    for(let k=0;k<n;k++){
     const f=(k+.5)/n
-    B(a+f*(u-a),.112,b+f*(v-b),hypot(a-u,b-v)/n-.006,.141,.086,['#837d6c','#878676','#908979'][Math.floor(3*R())],'aggregate',Math.atan2(v-b,u-a)/D)
+    B(a+f*(u-a),.112,b+f*(v-b),hypot(a-u,b-v)/n-.006,.141,.086,['#837d6c','#878676','#908979'][Math.floor(3*edgeRand177())],'aggregate',Math.atan2(v-b,u-a)/D)
    }
   }
  }
- const group=fixture17('二叉西院 · 管线转角和侧门',X,Z,A/D,.222)
- westAggregate17(group)
- group.shapes.blob=q.shapes.blob;group.mats.ambient=q.mats.ambient
- const g={
-  q:group,loc,block,R,
-  B:(t,y,v,w,h,d,c,id='m',a=0,p=0,r=0)=>group.B(-t,y,v,w,h,d,c,id,-a,p,-r),
-  C:(t,y,v,...args)=>group.C(-t,y,v,...args),O:(t,y,v,...args)=>group.O(-t,y,v,...args),
-  L:(t,y,v,u,h,z,...args)=>group.rail(-t,y,v,-u,h,z,...args),
-  ao:(t,v,w,d,y=.157)=>group.put('blob',-t,y,v,w,1,d,'#ffffff','ambient')
+ for(let j=0;j<110;j++)R()
+ // The original red-marked bay is continuous stone again. Its pipe
+ // riser and the feed station keep their locations on the long wing.
+ function fittings(group){
+  westAggregate17(group)
+  group.shapes.blob=q.shapes.blob;group.mats.ambient=q.mats.ambient
+  return {
+   q:group,loc,block,R,
+   B:(t,y,v,w,h,d,c,id='m',a=0,p=0,r=0)=>group.B(-t,y,v,w,h,d,c,id,-a,p,-r),
+   C:(t,y,v,...args)=>group.C(-t,y,v,...args),O:(t,y,v,...args)=>group.O(-t,y,v,...args),
+   L:(t,y,v,u,h,z,...args)=>group.rail(-t,y,v,-u,h,z,...args),
+   ao:(t,v,w,d,y=.157)=>group.put('blob',-t,y,v,w,1,d,'#ffffff','ambient')
+  }
  }
- westEntry17(g)
+ const group=fixture17('二叉西院 · 管线转角',X,Z,A/D,.222),g=fittings(group)
+ const {court,turn}=westPortal178
+ const room=fixture17('二叉西院 · 窄窗侧门与走道',...loc(...court(0,0)),A/D-turn,.222)
+ westEntry17(fittings(room))
+ room.finish(148)
+ room.group.traverse(o=>{if(o.material===q.mats.ambient)o.castShadow=false})
+ g.B(3.967,2.482,11.891,3.815,4.964,.698,'#484546','aggregate')
+ let colour=0
+ for(let i=0;i<7;i++){
+  const end=i%2?[2.068,2.899,4.388,5.866]:[2.068,3.658,5.105,5.866]
+  for(let j=0;j<3;j++){
+   const x=end[j],w=end[j+1]-x
+   g.B(x+w/2,.356+i*.71,11.531,w-.007,.701,.032,['#53504e','#494747','#504d4c','#4f4a48'][colour++%4],'aggregate')
+  }
+ }
  westMains17(g)
  westShade17(g)
  for(let [t,v] of [[8.203,9.882],[2.087,3.545],[1.704,-.596],[.733,-7.385],[12.381,10.241],[16.599,10.229],[20.007,10.112]]){
@@ -20382,11 +22060,26 @@ function westEntry17({q,B,L,C,O,ao,R}){
    float alcove=1.-.15*exp(-7.*abs(wallD))-.075*exp(-8.*abs(12.809-p.z));
    float ao=mix(alcove,.97,sky);
    outgoingLight=mix(diffuseColor.rgb*mix(vec3(.839,.853,.884),vec3(.647,.718,.97),nightEntry*.693)*bounce, outgoingLight, .132+.25*sky)*ao;
+   // Block the side light at the return of the doorway. The patch widens
+   // along the floor and softens away from the jamb.
+   float cornerA=1.-smoothstep(3.531,4.972,p.x);
+   float insideA=cornerA*smoothstep(12.064,12.699,p.z)*(1.-smoothstep(14.502,14.9,p.z));
+   float cutA=smoothstep(13.781,13.864,p.z+.066*p.y-.026*(p.x-2.81)+.012*sin(p.y*25.)+.005*cos(p.y*53.));
+   float heelA=min(abs(p.x-2.813),abs(p.z-12.808));
+   float rollA=1.-.57*exp(-2.68*heelA)*exp(-2.46*abs(p.y-.342));
+   float matA=1.-smoothstep(.006,.074,length(max(vec2(0.),abs(p.xz-vec2(3.264,13.682))-vec2(.422,.779))));
+   float footA=1.-smoothstep(.006,.082,length(max(vec2(0.),abs(p.xz-vec2(3.67,12.991))-vec2(.191,.105))));
+   float underA=1.-(.53*matA+.32*footA)*(1.-smoothstep(.212,.308,p.y));
+   vec3 warmthA=vec3(1.025,.972,.838);
+   float ambientA=(.559+.873*cutA)*(.879+.153*smoothstep(.236,1.2,p.y))*rollA*underA;
+   float dirtA=fract(sin(dot(floor((p.xz+.362*p.y)*973.),vec2(17.25,39.72)))*1283.37);
+   outgoingLight*=mix(vec3(1.),warmthA*ambientA*(.954+.092*dirtA),insideA);
+
    #include <opaque_fragment>
   `)
  }
  // Dark granite jambs, shallow red mat and two alternating stone nosings.
- for(let [a,b] of [[2.47,3.231],[4.992,5.862],[3.231,4.992]]){
+ for(let [a,b] of [[2.781,3.231],[4.992,5.545],[3.231,4.992]]){
   const sill=a===3.231?2.704:.012
   B((a+b)/2,(sill+4.959)/2,11.902,b-a,4.959-sill,.713,wall,'aggregate')
   for(let i=0;i<7;i++){
@@ -20424,6 +22117,9 @@ function westEntry17({q,B,L,C,O,ao,R}){
   line(l,r,.29,.143,z+(z<14?.107:-.107),.033,'#716961','fill')
   if(z>12.55&&z<14)line(l,r,1.514,2.992,12.462,.383,bone,'fill')
  }
+ line(3.212,3.795,1.644,3.096,12.716,.176,bone,'fill')
+ line(2.808,3.795,1.626,2.867,12.842,.022,bone,'fill')
+ line(2.811,3.795,.252,.053,12.857,.018,'#959288','fill')
  for(let [t,s] of [[2.72,1],[10.872,-1]]){
   B(t,1.633,13.678,.186,3.161,2.183,bone,'fill')
   B(t+s*.102,.298,13.688,.037,.154,2.113,'#756c66','fill')
@@ -20455,7 +22151,7 @@ function westEntry17({q,B,L,C,O,ao,R}){
 function westShade17({q,B,C,L,O,ao,R}){
  // The fence sits over a gully at the end of the red mat. Light debris
  // collects in that channel and in the collars around the downpipes.
- for(let [t,far,d] of [[5.212,11.209,.446],[2.82,11.035,.473]]){
+ for(let [t,far,d] of [[5.212,11.209,.446]]){
   B(t,.157,far,d,.042,.167,'#282827')
   for(let j=-5;j<=5;j++)B(t+j*d/11,.185,far,.015,.014,.167,'#605956','s')
   for(let k of [-1,0,1])B(t,.183,far+k*.078,d,.012,.009,'#5d5751','s')
@@ -20551,10 +22247,25 @@ function westMains17(g){
     float vr=pow(abs(reflW.z*.95+reflW.x*.31),16.);
     float seam=pow(max(0.,cos(reflW.x*5.+reflW.z*2.)),16.);
     float gleam=.139+.704*sharp+.274*vr+max(streak,0.)*.183+ .092*Nw.y+.342*seam;
-    float litW=1.12-.531*smoothstep(.1,6.56,min(length(pipeP.xz-vec2(-6.928,9.338)),length(pipeP.xz-vec2(-2.275,3.098))));
+    float litW=1.12-.531*smoothstep(.1,6.56,min(length(pipeP.xz-vec2(-6.676,9.464)),length(pipeP.xz-vec2(-2.275,3.098))));
     vec3 metalHue=mix(vec3(.916,.967,1.),vec3(1.,.871,.604),lightWest);
     outgoingLight=diffuseColor.rgb*((.124+gleam+.366*(wear-.5))*metalHue*mix(.861,litW*.946,lightWest))+outgoingLight*.35;
     outgoingLight+=metalHue*(sharp*sharp*.367+seam*.15)*litW;
+    float elbow178=(1.-smoothstep(1.56,3.38,abs(pipeP.x+3.44)))*smoothstep(8.63,11.11,pipeP.z)*smoothstep(2.815,3.032,pipeP.y);
+    outgoingLight*=1.-elbow178*.807*lightWest;
+    float low178=(1.-smoothstep(1.385,3.993,-pipeP.x-.14*pipeP.z))*(1.-smoothstep(1.48,2.116,pipeP.y));
+    outgoingLight*=1.-low178*lightWest*(.415-.16*vr-.155*sharp+.132*(.524-wear));
+
+    float glow177=1.-smoothstep(.42,4.812,length((pipeP.xz-vec2(-2.42,5.728))*vec2(1.48,.649)));
+    float warm177=glow177*lightWest*(.764+.4*wear);
+    outgoingLight*=1.+warm177*vec3(.831,.81,.573);
+    outgoingLight+=metalHue*warm177*(.129+.731*sharp+.095*Nw.y);
+
+    vec2 chrome177=vec2(-pipeP.x,pipeP.z);
+    float shaded177=lightWest*(1.-smoothstep(1.41,2.781,length((chrome177-vec2(5.282,10.722))*vec2(1.096,1.195))));
+    float glints177=pow(abs(dot(normalize(vViewPosition),normal)),6.);
+    outgoingLight*=mix(1.,.476+.247*glints177+.145*sharp,shaded177);
+    outgoingLight+=shaded177*metalHue*(.195*sharp*sharp+.032*glints177);
     float localShade=1.-smoothstep(.69,1.19,length((pipeP.xz-vec2(-9.892,10.661))*vec2(.857,1.217)));
     outgoingLight*=mix(1.,.079+.205*sharp+.105*vr+.038*max(0.,Nw.y),localShade);
     #include <opaque_fragment>
@@ -20653,26 +22364,27 @@ function westMains17(g){
   B(x(v)-.057,.603,v,.068,.513,.102,seam,'chrome')
  }
  tube.finish()
- for(const [t,v] of [[6.928,9.338],[2.195,3.108],[1.242,-4.146]])westRing17(g,t,v)
+ for(const [t,v] of [[6.676,9.464],[2.195,3.108],[1.242,-4.146]])westRing17(g,t,v,t>6?4.582:3.621)
 }
 
-function westRing17({q,B,C,L,ao},t,v){
- const h=3.621,metal='chrome',c='#9c9d9b'
+function westRing17({q,B,C,L,ao},t,v,h){
+ const reach=h-3.621,large=h>4,ring=large?1.23:1
+ const metal='chrome',c='#9c9d9b'
  ao(t,v,.79,.712)
  C(t,.189,v,.157,.061,'#524e48')
  B(t,.23,v,.228,.028,.228,c,metal)
  for(let s of [-1,1])for(let j of [-1,1])C(t+.087*s,.257,v+.087*j,.009,.052,'#393739',metal)
  C(t,.458,v,.081,.439,'#676765',metal)
  C(t,.684,v,.087,.031,c,metal)
- C(t,2.036,v,.043,2.814,c,metal)
- for(let y of [.7,2.554,3.14,3.4])C(t,y,v,.051,.063,c,metal)
- for(let a of [0,120,240])L(t,3.273,v,t+.272*cos(a*D),h,v+.272*sin(a*D),.022,c,metal)
+ C(t,2.036+reach*.5,v,.043,2.814+reach,c,metal)
+ for(let y of [.7,2.554,3.14+reach,3.4+reach])C(t,y,v,.051,.063,c,metal)
+ for(let a of [0,120,240])L(t,h-.348,v,t+.272*ring*cos(a*D),h,v+.272*ring*sin(a*D),.022,c,metal)
  if(!q.shapes.lampRim){
   q.shapes.lampRim=new T.RingGeometry(.173,.324,40).rotateX(-pi/2)
   q.mats.ringLight=new T.MeshBasicMaterial({color:'#fff3cd',toneMapped:false,side:T.DoubleSide})
   // A small camera-facing glow, attenuated by nightfall and depth-tested.
   const cv=canvas(96,96),ctx=cv.getContext('2d'),grad=ctx.createRadialGradient(48,48,0,48,48,48)
-  for(let [n,k] of [[0,.582],[.184,.285],[.34,.115],[.701,.025],[1,0]])grad.addColorStop(n,'rgba(255,221,151,'+k+')')
+  for(let [n,k] of [[0,.87],[.184,.373],[.34,.162],[.701,.045],[1,0]])grad.addColorStop(n,'rgba(255,221,151,'+k+')')
   ctx.fillStyle=grad;ctx.fillRect(0,0,96,96)
   q.mats.pool=new T.SpriteMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,blending:T.AdditiveBlending})
   q.mats.pool.onBeforeCompile=s=>{
@@ -20680,18 +22392,18 @@ function westRing17({q,B,C,L,ao},t,v){
    s.fragmentShader='uniform float westLamp;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.a*=westLamp;')
   }
  }
- q.put('f',-t,h+.026,v,.348,.053,.348,'#64635d',metal)
- q.put('lampRim',-t,h-.006,v,1,1,1,'#fffbea','ringLight')
+ q.put('f',-t,h+.026,v,.348*ring,.053,.348*ring,'#64635d',metal)
+ q.put('lampRim',-t,h-.006,v,ring,1,ring,'#fffbea','ringLight')
  C(t,h-.026,v,.158,.063,'#6b6b61',metal)
- B(t-.153,3.136,v-.099,.286,.062,.181,'#888984',metal,31,0,-23)
- B(t-.165,3.109,v-.106,.249,.017,.147,'#fff4ce','ringLight',31,0,-23)
- L(t,3.052,v,t-.133,3.107,v-.104,.018,c,metal)
+ B(t-.153,h-.485,v-.099,.286,.062,.181,'#888984',metal,31,0,-23)
+ B(t-.165,h-.512,v-.106,.249,.017,.147,'#fff4ce','ringLight',31,0,-23)
+ L(t,h-.569,v,t-.133,h-.514,v-.104,.018,c,metal)
  for(let j=0;j<9;j++){
-  const pt=i=>[t-.247*i/9,3.03+.043*i/9-.104*sin(pi*i/9),v-.164*i/9]
+  const pt=i=>[t-.247*i/9,h-.591+.043*i/9-.104*sin(pi*i/9),v-.164*i/9]
   L(...pt(j),...pt(j+1),.005,'#343231')
  }
  const glow=new T.Sprite(q.mats.pool)
- glow.position.set(-t,h-.099,v-.074);glow.scale.set(2.746,2.486,1)
+ glow.position.set(-t,h-.099,v-.074);glow.scale.set(3.887,3.601,1)
  glow.raycast=()=>{};q.group.add(glow)
 }
 
@@ -20903,7 +22615,12 @@ function westCats17({q,loc}){
  let distant
  const low=station(9.62,10.16,58,scene=>{distant=scene;house(scene,true)})
  const high=station(9.62,10.16,9,scene=>house(scene,false))
- const inside=station(3.25,13.68,7.6,westBeds17)
+ const inside=station(...westPortal178.court(3.25,13.68),7.6,scene=>{
+  const [t,v]=westPortal178.court(0,0)
+  scene.position.set(-t,0,v)
+  scene.rotation.y=westPortal178.turn*D
+  westBeds17(scene)
+ })
  const feeder=station(5.768,9.757,13,westFeeder17)
  westCats17.refresh=()=>{
   if(!q.group.visible)return
@@ -21032,7 +22749,23 @@ function westSew17(parent,t0,y0,v0,yaw,inside=false,distant=false){
       vec3 fur=diffuseColor.rgb*mix(vec3(1.),warm,.573)*coatLight;
       outgoingLight=mix(outgoingLight,fur,.641);
     }
-    if(sw>2.5){
+    if(nestP.z>12.51){
+       vec3 localA=vec3(nestP.z-13.682,nestP.y-.24,-nestP.x-3.254);
+       float recessA=smoothstep(-.17,.083,localA.x+.15*localA.y);
+       float ambientA=(.572+.291*recessA)*(.433+.586*smoothstep(-.05,.183,localA.y));
+       float cradleA=length((localA.xz-vec2(.333,.016))*vec2(3.33,3.46));
+       float cushionA=(1.-smoothstep(.066,.154,localA.y))*(1.-smoothstep(.68,.947,cradleA));
+       float darkA=1.-smoothstep(.08,.19,localA.y);
+       float faceA=1.-.152*darkA*(1.-nkey)-.564*cushionA;
+       float stripeA=.837+.166*thread+.137*yarn;
+       float fleeceA=texture2D(nestFibre,localA.xz*vec2(.69,1.33)+localA.y*.7).r;
+       float trimA=1.-smoothstep(.16,.23,localA.y);
+       stripeA*=.755+.463*fleeceA;
+       float tapA=1.-smoothstep(.02,.167,length((localA.xz-vec2(-.388,-.014))*vec2(.64,.9))-.056);
+       stripeA*=1.-.509*tapA*trimA;
+       outgoingLight*=vec3(1.037,.978,.914)*ambientA*faceA*stripeA;
+     }
+     if(sw>2.5){
       float bough=smoothstep(.17,.52,nestP.y);
       float knot=texture2D(nestFibre,(nestP.xz+nestP.y*vec2(.37,.86))*.79).r;
       float speck=texture2D(nestFibre,nestP.xy*4.29).r;
@@ -21230,7 +22963,7 @@ function westPlate17(h,x,y,z,r,ink,grains=0){
   return [x+r*w*sin(a),y+r*d,z+r*w*cos(a),v>.558?.59+.41*d:.673+.644*d]
  },ink)
  for(let i=0;i<grains;i++){
-  const k=Math.sqrt(rnd())*.734,q=i*2.399,m=.073+rnd()*.041
+  const k=Math.sqrt(rnd())*.734,q=i*2.399,m=(grains===4?.385:1)*(.073+rnd()*.041)
   ball(x+r*k*sin(q),y+r*(grains>10?.502+.112*(1-k)+rnd()*.076:.224),z+r*k*cos(q),m*r,m*.785*r,m*1.041*r,['#976438','#694832','#be8a50','#885829'][i%4],6,4)
  }
 }
@@ -21243,34 +22976,42 @@ function westBeds17(station){
  // rubber runner underneath turns up just short of the wall skirting.
  grid(48,20,(u,v)=>[(u-.5)*1.578,.004+.002*sin(u*21)*sin(pi*v),.437-v*.829,.783+.127*rnd()],'#373339')
  function basket(X,Z,rx,rz,ruffle){
-  const S=a=>Math.sign(a)*abs(a)**(ruffle?.91:.627)
+  const S=a=>Math.sign(a)*abs(a)**(ruffle?.91:.766)
   const contour=[[.558,.016],[.826,.011],[.973,.037],[1,.091],[.994,.147],[.927,.182],[.862,.171],[.803,.143],[.734,.079],[.642,.063],[.45,.067],[.23,.069],[.037,.071],[0,.071]]
   grid(152,52,(u,v)=>{
    const a=2*pi*u,j=v*13,t=min(12,Math.floor(j)),[w,y]=contour[t],[w2,y2]=contour[t+1],d=sin(v*pi)
    const pleat=sin((ruffle?22:14)*a+.03*sin(2*a))*d
-   let w1=w+(w2-w)*(j-t)+.009*pleat+.006*sin(21*a+2*v)
-   const h=(y+(y2-y)*(j-t))*(1-.106*cos(a))+ .0023*pleat+.0025*cos(9*a)-.008*Math.exp(-((w1-.57)**2)*396)
-   return [X+rx*w1*S(sin(a)),h,Z+rz*w1*S(cos(a)),(.727+.225*rnd()+ .073*pleat)*(.753+1.62*h-.144*cos(a))]
+   const wool=(.029*sin(7*a+2*v)+.011*sin(19*a-4*v)+.021*cos(4*a+.3))*clamp(w*2.86,0,1)
+   let w1=w+(w2-w)*(j-t)+(.015*pleat+.008*sin(21*a+2*v)+wool)*w
+   const rear=.5-.5*cos(a)
+   const tuft=ruffle?.045*rear**2:.018*sin(4*a+.056)*w1
+   const seam=ruffle?0:.011*sin(7*a+22*v)*Math.exp(-((w1-.674)**2)*84)
+   const h=(y+(y2-y)*(j-t))*(1-.106*cos(a))+tuft*w1+(.0043*pleat+.0029*cos(9*a)+.003*cos(6*a+v*7))*clamp(w*2.86,0,1)+seam-.012*Math.exp(-((w1-.57)**2)*396)
+   const fold=ruffle?0:.031*sin(2*a-.743)*w1
+   return [X+rx*w1*S(sin(a))+fold,h,Z+rz*w1*S(cos(a))+.64*fold,(.727+.225*rnd()+ .152*pleat)*(.753+1.62*h-.144*cos(a))]
   },(u,v)=>ruffle?mix('#432f39',plum,v+.16):mix(apricot,milk,clamp((v-.373)*22,0,1)))
   if(ruffle){
    grid(242,9,(u,v)=>{
     const a=pi*2*u,cr=sin(a*52+.465*sin(a*31)+v*.41)
-    let s=.948+.102*v+.05*v*cr+.009*sin(a*21)
-    return [X+rx*s*S(sin(a)),(.182-.041*v)*(.995-.106*cos(a))+.006*cr,Z+rz*s*S(cos(a)),.904+.316*cr]
-   },'#643e4d',0,true)
-  }else for(let j=0;j<14;j++){
-   const a=pi*j/7,dx=S(sin(a))*rx,dz=S(cos(a))*rz
-   stroke([[X+dx*.904,.182-.018*cos(a),Z+dz*.904],[X+dx*.825,.152-.016*cos(a),Z+dz*.825],[X+dx*.747,.069,Z+dz*.747]],.0028,'#b7a282',.664)
+    let s=.948+.102*v+.05*v*cr+.009*sin(a*21)+.029*sin(7*a+.771)+.021*cos(4*a+.3)
+    return [X+rx*s*S(sin(a)),(.182-.047*v)*(.995-.106*cos(a))+.045*(.5-.5*cos(a))**2+.006*cr-.007*v*sin(a*13+.48),Z+rz*s*S(cos(a)),.904+.316*cr]
+   },'#483239',0,true)
+  }else{
+   for(let j=0;j<15;j++){
+    const a=pi*(2*j+.212*sin(j*17))/15,dx=S(sin(a))*rx,dz=S(cos(a))*rz
+    const edge=(k,h)=>[X+dx*k+.031*sin(2*a-.743)*k,h-.014*cos(a)+.016*sin(4*a)*k,Z+dz*k+.02*sin(2*a-.743)*k]
+    stroke([edge(.913,.178),edge(.824,.152),edge(.767,.084)],.00187,'#ac967b',.56)
+   }
   }
  }
  basket(-.342,-.054,.321,.301,true)
- basket(.338,.012,.303,.292,false)
+ basket(.333,.016,.321,.31,false)
  // White bib, a dark saddle and soft ginger tabby patches. The sleeping
  // calico faces into the wall. Its tucked tail wraps around its left flank.
  const russet=(u,v,x,y,z)=>{
-  const r=sin(29*x+cos(47*z)-8*y)+.67*sin(24*z-19*x)+.36*cos(z*48-36*y)
+  const r=sin(34*x+cos(63*z)-19*y)+.97*sin(68*z-43*x+cos(x*85))+.52*cos(z*71-36*y)+.27*sin(x*153+15*y)
   const stripes=.5+.5*cos(x*113-14*sin(z*8+2*y))
-  return mix(mix('#a35c2e','#5d3726',stripes*.733),mix('#251d20','#493630',stripes*.86),r*.477+.437)
+  return mix(mix('#845332','#4b3025',stripes*.722),mix('#231b18','#3b2a25',stripes*.81),r*.43+.585)
  }
  ball(-.394,.142,-.034,.188,.098,.148,russet,65,38,.0069)
  ball(-.253,.147,-.073,.089,.078,.112,(u,v,x,y,z)=>x<-.238+.012*sin(z*42+y*30)&&z<-.011?russet(u,v,x,y,z):'#e3dacf',38,23,.0048)
@@ -21291,13 +23032,13 @@ function westBeds17(station){
    return [-.193+k*(.038+.028*v)+w*cos(2*pi*u),.226+.064*v,-.108+.021*sin(2*pi*u)*(1-v)-.011*v]
   },(u,v)=>k===1?'#725341':'#ead7b5',.0026)
  }
- const bx=-.712
+ const bx=-.677
  grid(32,8,(u,v)=>{
   const a=u*2*pi,U=b=>Math.sign(b)*abs(b)**.488
-  return [bx+.111*U(sin(a)),.011+.086*v,.332+.207*U(cos(a))]
- },'#8c7465')
- grid(18,22,(u,v)=>[bx+.214*(u-.5),.097,.52-.378*v],'#645044')
- for(let z of [.236,.425])westPlate17(h,bx,.085,z,.089,'#efe4c6',4)
+  return [bx+.111*U(sin(a)),.011+.086*v,.459+.204*U(cos(a))]
+ },'#63564d')
+ grid(18,22,(u,v)=>[bx+.214*(u-.5),.097,.648-.378*v],'#403838')
+ for(let z of [.371,.547])westPlate17(h,bx,.089,z,.087,'#efe4c6',4)
  ball(-.369,.019,.284,.017,.01,.014,'#95603a',9,5)
  h.stitch()
 }
@@ -21430,12 +23171,12 @@ function westTar17(mesh){
   }
  }
  for(let [t,v,dt,dv,a] of [
-  [8.161,7.65,.726,.332,-.66],[8.98,7.424,.426,.289,-.77],[7.88,7.182,.271,.125,-.62],[9.093,8.212,.631,.121,.323],
+  [7.969,7.673,.517,.245,-.414],[8.194,7.469,.325,.164,-.221],[7.791,7.453,.179,.131,.391],[9.093,8.212,.616,.062,.317],
   [6.26,-5.168,.492,.177,-.076],[7.031,-5.042,.277,.11,-.087],[19.424,-1.967,.312,.133,-.4],
-  [21.683,-1.853,.973,.141,-.163],[20.414,-4.846,.213,.086,.61],[22.913,-2.945,.731,.062,1.43],
+  [21.683,-1.853,.973,.141,-.163],[20.414,-4.846,.265,.121,.61],[22.913,-2.945,.572,.16,1.43],
   [24.283,-4.356,.731,.133,-.21],[26.013,-4.011,.311,.143,1.503],[24.5,-.116,.862,.194,-.066],
   [4.129,10.705,.956,.117,-.21],[5.514,8.772,.682,.314,.01],[8.784,8.757,.663,.137,.05],[3.737,6.218,.267,.683,1.45],
-  [40.237,-2.209,.159,.527,.24],[42.218,3.526,.199,.484,.352],[3.86,4.434,.384,.235,-.012]]){
+  [40.79,-1.898,.083,.295,.291],[42.218,3.526,.199,.484,.352],[3.86,4.434,.384,.235,-.012]]){
   oval(t,v,dt,dv,a,.96)
   for(let i=0;i<14;i++){
    const x=(R()-.5)*dt*1.872,y=(R()-.5)*dv*1.778
@@ -21456,7 +23197,14 @@ function westTar17(mesh){
   b.stroke()
  }
  for(let [t,v,a,n,r] of [[7.333,8.97,-1.22,24,.037],[7.397,8.266,-1.67,7,.023],[27.83,-4.995,-2.28,23,.025],[40.859,-5.314,1.86,18,.032],[6.624,-5.031,-1.473,13,.029],[16.162,6.952,.38,31,.042]])crack(t,v,a,n,r)
+ // Thin stains against old tarmac seams. Their darker cores and irregular
+ // edges use the same channel as the drain cracks, in ground space.
+ for(const [t,v,angle,n,girth] of [[8.043,7.083,1.59,18,.027],[8.114,7.747,1.91,8,.014],
+   [21.91,-4.428,.712,14,.026],[26.265,.17,-1.42,23,.022],[20.911,.993,.218,17,.012],
+   [39.918,-3.717,1.538,27,.018],[40.541,-6.94,1.736,14,.037],[42.612,-4.981,-.733,9,.011],
+   [6.81,-5.097,2.138,12,.023],[5.573,-5.203,.482,14,.042],[5.494,7.716,1.351,7,.014]])crack(t,v,angle,n,girth)
  const stains=new T.CanvasTexture(field);stains.flipY=false;stains.anisotropy=4
+ westTar17.stains177=stains
  const coat=asphalt16.onBeforeCompile,tar=mesh.material=asphalt16.clone()
  mesh.name='二叉西院 · 停车场沥青与潮湿路面'
  tar.normalScale.set(.257,.257);tar.color.set('#ffffff')
@@ -21466,12 +23214,12 @@ function westTar17(mesh){
   probeShader16(s)
   s.uniforms.dampW17={value:stains}
   s.uniforms.skyW17={value:skyPhoto16}
-  s.uniforms.duskW17=finishNight
+  s.uniforms.weather177=weather177;s.uniforms.duskW17=finishNight
   s.vertexShader='varying vec2 westGround;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
    vec2 tarUV=uv-vec2(0.,151.);
    westGround=vec2(-.998629535*tarUV.x+.052335956*tarUV.y,.052335956*tarUV.x+.998629535*tarUV.y);
   `)
-  s.fragmentShader='uniform sampler2D dampW17,skyW17;uniform float duskW17;varying vec2 westGround;\n'+s.fragmentShader
+  s.fragmentShader='uniform vec4 weather177;uniform sampler2D dampW17,skyW17;uniform float duskW17;varying vec2 westGround;\n'+s.fragmentShader
    .replace('#include <roughnessmap_fragment>',`
     vec3 bleed17=texture2D(dampW17,(westGround+vec2(.7,20.57))*28./vec2(1536.,1152.)).rgb;
     vec3 stone17=texture2D(chip16,roadUV16*.823).rgb;
@@ -21481,7 +23229,7 @@ function westTar17(mesh){
     float grit17=clamp(1.176+1.489*grain17,.5,1.58);
     diffuseColor.rgb*=grit17*vec3(1.071,1.,.952)*(1.-.183*wet17-.29*shine17);
     #include <roughnessmap_fragment>
-    roughnessFactor=mix(.729-.266*wet17,.172,shine17);
+    roughnessFactor=mix(.686-.293*wet17,.129,shine17);
    `).replace('#include <opaque_fragment>',`
     vec3 pos17=vec3(roadUV16.x,.066,roadUV16.y);
     vec3 dry17=normalize(pos17-cameraPosition);
@@ -21494,19 +23242,77 @@ function westTar17(mesh){
     vec3 wetSky=mix(vec3(.075,.084,.067),vec3(.275,.284,.298)+.523*cloud17,smoothstep(heightW-.1,heightW+.052,rayW.y));
     vec3 reflected17=mix(wetSky,probeW.rgb,probeW.a*.528)*(1.-.946*duskW17);
     float roughSky=smoothstep(-.05,.22,rayW.y);
-    float reflectanceW=.07+fresW*.254+.102*wet17+.302*shine17;
+    float reflectanceW=.057+fresW*.223+.047*wet17+.11*shine17;
     reflected17+=vec3(.085,.085,.092)*roughSky*(1.-duskW17);
     outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(.931,.968,1.)*(1.-.937*duskW17),.164);
     outgoingLight=mix(outgoingLight,reflected17,reflectanceW);
-    outgoingLight*=1.-.55*bleed17.g-.463*bleed17.b;
+    outgoingLight*=1.-.691*bleed17.g-.619*bleed17.b;
     vec2 aW=westGround-vec2(5.481,.664),bW=westGround-vec2(14.497,1.785),cW=westGround-vec2(32.742,4.591);
     vec2 dW=westGround-vec2(45.289,.812),eW=westGround-vec2(47.928,4.355),fW=westGround-vec2(45.192,-3.015);
     float bulbW=min(min(dot(aW,aW),dot(bW,bW)),min(min(dot(cW,cW),dot(dW,dW)),min(dot(eW,eW),dot(fW,fW))));
-    float cornerD=min(length(westGround-vec2(6.928,9.338)),length(westGround-vec2(2.195,3.108)));
+    float cornerD=min(length(westGround-vec2(6.676,9.464)),length(westGround-vec2(2.195,3.108)));
     float spanW=1.-smoothstep(.5,33.,min(cornerD*cornerD,bulbW));
     outgoingLight+=vec3(.113,.083,.035)*duskW17*(1.-smoothstep(.28,3.339,cornerD))*(.61+.733*shine17)*grit17;
     outgoingLight+=vec3(.074,.056,.029)*spanW*duskW17*(.64+.831*shine17)*grit17;
+    // Cloud luminance is sampled by the existing probe. Keep the poorly
+    // drained areas bright at grazing angles, and rough elsewhere.
+    float broad177=weather177.w*(1.-duskW17);
+    // Smooth out high-frequency granules as the road gets wet, with
+    // more mirror-like highlights at shallow angles and less blue fill.
+    float ground177=clamp(.827-.46*grain17-.192*rS,.474,1.038);
+    outgoingLight*=mix(vec3(1.),vec3(1.068,1.008,.947)*ground177,broad177);
+    float patch177=1.-smoothstep(.112,.649,length((westGround-vec2(8.365,8.021))*vec2(.711,1.095))+.379*grain17+.132*rS);
+    outgoingLight+=vec3(.079,.081,.084)*max(shine17*.217,patch177)*(1.-duskW17)*(.337+fresW*1.113+.269*roughSky)*(.396+broad177*.984);
+    vec2 puddle177=(westGround-vec2(8.622,7.931))*vec2(.783,1.16);
+    float trackWet177=smoothstep(.18,.98,wet17+.35*shine17);
+    float seamLight177=(1.-smoothstep(.8,2.17,length(puddle177)+grain17));
+    float skyRim177=pow(clamp(1.-abs(dry17.y),0.,1.),2.);
+    float rainGlow177=(.006+.146*skyRim177)*(.19+.57*wet17+.33*shine17)+
+                 .052*seamLight177*(.631+.517*trackWet177);
+    outgoingLight+=broad177*(1.-.83*bleed17.g)*vec3(1.,1.001,1.026)*rainGlow177;
+    // Weather and roughness are independent. The central pavement, the
+    // low puddles and the curb apron respond differently to the same sky.
+    float spall178=texture2D(noise16,westGround*vec2(.278,.349)).r-.5;
+    float cast178=texture2D(chip16,westGround*2.713).r-.5;
+    float film178=smoothstep(.41,.91,bleed17.r+spall178*1.44+.42*grain17);
+    float island178=smoothstep(.22,.765,bleed17.r+spall178*2.75);
+    float flat178=(1.-smoothstep(.044,.495,abs(bleed17.r-.469+grain17+1.16*spall178)));
+    float smear178=clamp(.521+.389*island178+1.13*spall178+.42*cast178,.21,1.16);
+    vec3 tar178=outgoingLight*clamp(.868+spall178*.91+.164*cast178+.463*grain17,.492,1.165);
+    tar178*=1.-.53*film178;
+    float wetRay178=pow(max(.0,1.-abs(dry17.y)),1.18)*smear178;
+    float sparkle178=smoothstep(.11,.98,shine17+1.21*spall178+.53*cast178);
+    // In still water only the broken perimeter catches an unoccluded
+    // strip of sky, with contact shadows preserved under the tyres.
+    float depth178=bleed17.r+.92*spall178+.273*cast178+.271*grain17;
+    float pool178=smoothstep(.234,.69,depth178);
+    float lip178=smoothstep(.285,.535,depth178)*(1.-smoothstep(.561,.791,depth178));
+    vec3 bounce178=vec3(.104,.103,.11)*wetRay178*(.54+.71*film178);
+    bounce178+=vec3(.094,.099,.104)*pool178*(.177+.519*wetRay178);
+    bounce178+=vec3(.079,.08,.084)*lip178*(.422+.486*sparkle178);
+    bounce178+=vec3(.123,.121,.118)*flat178*(.045+.27*sparkle178)*(.332+wetRay178);
+    outgoingLight=mix(outgoingLight,tar178+bounce178*(1.-.88*bleed17.g),broad177);
+    // Separate warm pools along both perpendicular runs. No extra lights
+    // or shadow passes are needed for the small lane at night.
+    vec2 toe177=(westGround-vec2(3.334,5.626))*vec2(.994,.573);
+    float pool177=1.-smoothstep(.474,3.728,length(toe177));
+    outgoingLight+=vec3(.213,.144,.071)*duskW17*pool177*(.61+.481*shine17)*grit17;
+    outgoingLight+=vec3(.102,.089,.064)*duskW17*clamp(1.213-abs(westGround.x-4.155)*.571,0.,1.)*smoothstep(7.58,11.801,westGround.y)*grit17;
+    vec2 gatePath177=(westGround-vec2(4.927,9.038))*vec2(.46,.374);
+    float dep177=1.-smoothstep(.67,1.697,length(gatePath177));
+    float snag177=texture2D(noise16,westGround*.349).r;
+    float dap177=texture2D(noise16,westGround*1.679).r;
+    float track177=smoothstep(.447,.696,dap177*.385+snag177*.638+.522*grain17+.155*wet17);
+    float mud177=clamp(.866+.657*grain17+.147*dap177-.287*track177,.319,1.515);
+    float turn177=1.-smoothstep(.396,1.439,length((westGround-vec2(4.19,10.213))*vec2(1.233,.483)));
+    float stonePath177=(.421+.543*turn177+.748*track177+.408*shine17)*mud177;
+    float rim177=pow(1.-clamp(-dry17.y,0.,1.),1.533);
+    vec3 doorway177=vec3(.093,.128,.194)*rim177*turn177*(.41+1.02*track177);
+    vec3 porch177=vec3(.133,.106,.071)*stonePath177;
+    outgoingLight+=duskW17*dep177*(porch177+doorway177)*(1.-.489*bleed17.g);
+    outgoingLight*=mix(1.,clamp(1.153+.269*(dap177-.5)-.59*track177,.46,1.319),dep177*.918);
     #include <opaque_fragment>
+
    `)
  }
 }
@@ -21527,20 +23333,36 @@ function westAggregate17(q){
    `)
    s.fragmentShader='uniform sampler2D mottleW;uniform float lightW;varying vec3 profileW;varying vec3 curbW;\n'+s.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
-     vec2 dirtUv=curbW.xz+vec2(.53,1.)*curbW.y;
+     // Proper object-space density on vertical faces. A diagonal UV
+     // projection gives the end of every slab an artificial brushed finish.
+     vec3 nW=abs(normalize(cross(dFdx(curbW),dFdy(curbW))));
+     vec2 dirtUv=nW.y>.65?curbW.xz:vec2(nW.x>nW.z?curbW.z:curbW.x,curbW.y);
      float stoneA=texture2D(mottleW,.531*dirtUv).r-.5;
      float stoneB=texture2D(mottleW,4.812*dirtUv).r-.5;
      float wearC=texture2D(mottleW,.127*dirtUv).r-.5;
-     float grime=1.-smoothstep(.058,.178,curbW.y+.175*stoneA+.124*wearC);
-     float gritW=clamp(.982+1.27*stoneA+1.22*stoneB+1.49*wearC,.45,1.336);
+     float grime=1.-smoothstep(.086,.197,curbW.y+.198*stoneA+.133*wearC);
+     float gritW=clamp(.92+.94*stoneA+1.32*stoneB+1.21*wearC,.436,1.258);
      float borderW=1.-smoothstep(.47,.499,max(abs(profileW.x),abs(profileW.z)));
-     diffuseColor.rgb*=gritW*mix(vec3(1.),vec3(.481,.527,.40),grime)*(.831+.169*borderW);
+     diffuseColor.rgb*=gritW*mix(vec3(1.),vec3(.365,.393,.336),grime)*(.831+.169*borderW);
     `)
     .replace('#include <opaque_fragment>',`
       vec3 viewW=normalize(vViewPosition);
       float upW=clamp(normal.y*.33+profileW.y+.36,0.,1.);
       float edgeW=1.-clamp(dot(viewW,normal),0.,1.);
-      float dewW=clamp(gritW*.39+.482*borderW-.429*stoneB,.219,1.);
+            vec2 coil177=vec2(-curbW.x,curbW.z);
+      vec3 wLight177=curbW-vec3(-6.676,4.501,9.464);
+      float dLamp177=dot(wLight177,wLight177);
+      float nightBeam177=lightW*(1.-smoothstep(3.72,23.67,dLamp177));
+      float angle177=abs(dot(normalize(wLight177),inverseTransformDirection(normal,viewMatrix)));
+      float face177=smoothstep(.73,1.17,curbW.y)*(.417+.573*angle177);
+      float grain177=clamp(.952+1.263*stoneB+.994*stoneA,.521,1.348);
+      float wash177=.482+.518*smoothstep(.12,.337,curbW.y);
+      outgoingLight+=nightBeam177*wash177*grain177*(.14+.271*face177)*(diffuseColor.rgb*vec3(1.73,1.513,1.09)+vec3(.023,.022,.02));
+      outgoingLight+=lightW*diffuseColor.rgb*vec3(.31,.273,.223)*(.847+.142*stoneA+.144*stoneB)*smoothstep(9.6,11.412,curbW.z);
+      float pTrim177=(1.-smoothstep(.15,.21,curbW.y))*(1.-smoothstep(7.27,9.485,abs(coil177.x-3.146)));
+      outgoingLight+=lightW*pTrim177*diffuseColor.rgb*vec3(.93,.736,.412)*(.953+.366*stoneA+.251*stoneB);
+
+ float dewW=clamp(gritW*.39+.482*borderW-.429*stoneB,.219,1.);
       outgoingLight+=diffuseColor.rgb*(.093+.038*edgeW)*(1.-.526*lightW);
       outgoingLight+=vec3(.76,.826,.897)*upW*dewW*(1.-lightW*.922)*${plate?'(.077+.142*edgeW)':'(.006+.018*edgeW)'};
       #include <opaque_fragment>
@@ -21595,13 +23417,13 @@ function westTwigs17(f){
   `)
  }
  return function(t,v,H,r,y=.158){
-  const root=[t,y-.012,v],fork=[t+R()*.238-.13,y+H*.316,v+R()*.218-.114],start=6.283*R()
+  const root=[t,y-.026,v],fork=[t+R()*.276-.14,y+H*.273,v+R()*.258-.114],start=6.283*R()
   const bark='#8d7a67'
   const point=(a,d,h)=>[t+d*cos(a),y+H*h,v+d*sin(a)]
   stick(...root,...fork,.196,bark)
   for(let k=0;k<6;k++){
    const a=start+k*2.39936
-   const p=point(a,.239*r,.412+R()*.079),q=point(a+.413*R(),(.38+.32*R())*r,.631+R()*.19)
+   const p=point(a,.269*r,.387+R()*.098),q=point(a+.413*R(),(.38+.32*R())*r,.631+R()*.19)
    stick(...fork,...p,.092+R()*.037,bark);stick(...p,...q,.061,bark)
    for(let n=0;n<5;n++){
     const x=(n-2)*.379+a,d=(.534+R()*.291)*r
@@ -21611,7 +23433,7 @@ function westTwigs17(f){
     const bend=node.map((val,i)=>(val+tip[i])*.5+.257*(R()-.5))
     stick(...node,...bend,.024+R()*.011,bark);stick(...bend,...tip,.017,bark)
     for(let k=0;k<2;k++){
-     const s=1.63+.742*R()
+     const s=1.963+.842*R()
      f.put('twig',-tip[0],tip[1]-.043,tip[2],s,s,s,'#cfbfab','twig',x/D+k*90,12+27*R(),-27+R()*47)
     }
    }
@@ -21631,68 +23453,96 @@ function westDetails17({q,B,C,L,O,block,poly,slab,loc,R}){
  q.mats.ambient=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadow),transparent:true,depthWrite:false,toneMapped:false})
  q.shapes.blob=new T.PlaneGeometry().rotateX(-pi/2)
  const ao=(t,v,w,d,y=.159)=>q.put('blob',-t,y,v,w,1,d,'#ffffff','ambient')
- const mist=q.mats.pane=new T.MeshPhongMaterial({specular:new T.Color('#d8dee7'),shininess:66,opacity:.216,transparent:true,side:T.DoubleSide,depthWrite:false})
+ const mist=q.mats.pane=new T.MeshPhongMaterial({specular:new T.Color('#d8dee7'),shininess:66,opacity:.151,transparent:true,side:T.DoubleSide,depthWrite:false})
  mist.forceSinglePass=true
- const low=11.273,high=14.458,near=5.234,far=8.041,h=2.673
+ // The transparent panels are under the canopy, with dust along their
+ // lower seals. Keep the return wall legible against the busy rank behind.
+ mist.onBeforeCompile=s=>{
+  s.uniforms.film178={value:patinaMap}
+  s.vertexShader='varying vec3 panel178;\n'+s.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n panel178=(instanceMatrix*vec4(position,1.)).xyz;')
+  s.fragmentShader='varying vec3 panel178;uniform sampler2D film178;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   float fret=texture2D(film178,vec2((panel178.x+panel178.z)*2.39,panel178.y*.11)).r-.5;
+   float seal=1.-smoothstep(.26,.64,panel178.y+fret*.293);
+   float edge=1.-abs(dot(normal,normalize(vViewPosition)));
+   diffuseColor.a=clamp(.141+edge*.123+seal*.181+fret*.157,.076,.35);
+   outgoingLight*=vec3(.91,.994,.973)*(1.-.43*seal);
+   #include <opaque_fragment>
+  `)
+ }
+ // Both visible elevations share the same datum as the landing and handrail.
+ const low=11.519,high=14.454,near=5.179,far=7.849,h=2.481
  const u=(low+high)*.5,z=(near+far)*.5,w=high-low,d=far-near
+ {
+  const slope=6.4,a=slope*D
+  const shift=(t,v)=>[u+(t-u)*cos(a)-(v-z)*sin(a),z+(t-u)*sin(a)+(v-z)*cos(a)]
+  function B(t,y,v,W,H,P,col,id){const [x,b]=shift(t,v);q.B(-x,y,b,W,H,P,col,id,-slope)}
+  function C(t,y,v,...opts){const [x,b]=shift(t,v);q.C(-x,y,b,...opts)}
+  function L(t,y,v,j,Y,k,...opts){const [x,b]=shift(t,v),[X,d]=shift(j,k);q.rail(-x,y,b,-X,Y,d,...opts)}
  B(u,.158,z,w+.362,.174,d+.341,'#aaa79d')
  B(u,.242,z,w+.311,.049,d+.238,'#d6d1c6')
  B(u,.271,z,w-.329,.024,d-.25,'#616762')
  B(u,.286,z+.25,w-.503,.011,d-.897,'#383e3d')
  for(let i=0;i<6;i++){
-  B(u-1.29+i*.493,.289,z+.25,.461,.018,d-.933,'#686e69')
-  B(u-1.081+i*.493,.302,z+.25,.037,.011,d-.933,'#a5aaa7')
+  B(u-1.199+i*.468,.289,z+.25,.461,.018,d-.933,'#686e69')
+  B(u-.99+i*.468,.302,z+.25,.037,.011,d-.933,'#a5aaa7')
  }
- block(u,z,w,d)
+ block(u,z,w+.277,d+.202,slope)
  ao(u,z,w*1.64,d*1.669)
  // Double cap, drip line, individually jointed panes and a translucent top.
  B(u,h+.054,z,w+.146,.037,d+.138,'#909993','pane')
  for(let k of [-1,1]){
   const x=u+k*w*.5
-  for(let [y,H,ww,col] of [[.32,.116,.095,gun],[1.531,.063,.074,gun],[h,.161,.104,dark],[h+.086,.016,.167,'#575a5a'],[h-.088,.021,.136,'#292e2c']]){
+  for(let [y,H,ww,col] of [[.32,.116,.095,gun],[1.531,.048,.062,gun],[h,.129,.094,dark],[h+.086,.016,.167,'#575a5a'],[h-.088,.021,.136,'#292e2c']]){
    B(x,y,z,ww,H,d+.1,col,steel)
    if(k>0||y>h-.17)B(u,y,z+k*d*.5,w+.14,H,ww,col,steel)
   }
   for(let j=0;j<=3;j++){
    const v=near+d*j/3
-   B(x,1.52,v,.086,2.55,(j%3?.052:.082),gun,steel)
+   B(x,1.424,v,.066,2.358,(j%3?.037:.066),gun,steel)
    if(j===3)continue
-   B(x,1.509,v+d/6,.019,2.37,d/3-.037,'#bdd1cd','pane')
+   B(x,1.413,v+d/6,.019,2.178,d/3-.037,'#bdd1cd','pane')
    B(x-k*.028,1.544,v+d/6,.041,.018,d/3-.023,'#858981',steel)
   }
  }
  for(let i=0;i<4;i++){
   let t=low+w*i/4
-  B(t+w/8,1.56,far,w/4-.037,2.347,.014,'#b7c3c3','pane')
-  B(t,1.546,far,.071,2.531,.072,gun,steel)
+  B(t+w/8,1.464,far,w/4-.037,2.155,.014,'#b7c3c3','pane')
+  B(t,1.45,far,.071,2.339,.072,gun,steel)
   B(t,h-.029,z,.059,.087,d-.059,'#595c5a',steel)
   B(t+w/8,h-.006,z,w/4-.063,.023,d-.049,'#bbc6bf','pane')
  }
  for(let i=0;i<3;i++)B(u,h-.033,near+i*d/3,w,.079,.052,gun,steel)
  for(let k of [-1,1]){
-  let v=z+k*1.319
-  for(let j=0;j<4;j++)C(u+(j-1.5)*1.136,.784,v,.029,1.023,alloy,steel)
+  let v=z+k*1.186
+  for(let j=0;j<4;j++)C(u+(j-1.5)*.879,.784,v,.029,1.023,alloy,steel)
   for(let i=0;i<5;i++)L(low+.19,.474+i*.203,v,high-.186,.474+i*.203,v,i===4?.037:.014,alloy,steel)
  }
  L(low+.159,1.307,near+.223,low+.159,1.307,far-.204,.033,alloy)
+ }
  // A row of large split-unit condensers, each on its own low concrete foot.
- function cabinet(t,v,yaw,id){
+ function cabinet(t,v,yaw,id,scale){
+  const level=y=>.147+(y-.147)*scale
   const c=cos(yaw*D),s=sin(yaw*D),f=(x,a)=>[t+x*c-a*s,v+x*s+a*c]
   function boxAt(x,y,a,w,H,d,col,mat='m'){
    const [tt,vv]=f(x,a)
-   B(tt,y,vv,w,H,d,col,mat,yaw)
+   B(tt,level(y),vv,w,H*scale,d,col,mat,yaw)
   }
-  const body=id%3?'#e3e5df':'#cfdbd9'
+  const body=['#ebebe4','#dddfda','#e2e4e1','#c9d0d2','#e1e4e0','#d5dad4'][id]
   block(t,v,.903,1.036,yaw)
-  ao(t,v,1.943,2.108)
+  ao(t,v,2.22,2.347)
+  ao(t,v,1.57,1.672)
   for(let k of [-1,1])boxAt(.002,.203,k*.396,1.082,.137,.133,'#99958c')
   boxAt(0,1.096,0,.887,1.656,.995,body)
   boxAt(0,.326,0,.913,.076,1.044,'#9da4a4')
   boxAt(0,1.904,0,.936,.058,1.038,pale,steel)
   for(let k of [-1,1]){
-   boxAt(.449*k,.959,0,.023,1.212,.864,'#394147')
-   for(let i=-3;i<=3;i++)boxAt(.471*k,.969,i*.122,.019,1.249,.011,'#73797b')
-   for(let i=-4;i<=4;i++)boxAt(.479*k,.962+i*.153,0,.022,.017,.873,'#a6afad')
+   boxAt(.449*k,.959,0,.023,1.212,.864,id===4?'#37404a':'#262c32')
+   for(let i=-2;i<=2;i++)boxAt(.471*k,.969,i*.146,.019,1.249,.019,'#838781')
+   for(let i=-3;i<=3;i++)boxAt(.479*k,.962+i*.164,0,.021,.015,.873,'#747974')
+   boxAt(.47*k,1.639,0,.047,.017,.972,'#9aa19d')
+   boxAt(.464*k,.447,.398,.026,.058,.056,'#41474b')
+   boxAt(.459*k,1.723,-.308,.024,.058,.16,'#cccfcb')
    for(let l of [-1,1])boxAt(.468*k,.986,.45*l,.047,1.298,.056,cream)
    boxAt(.468*k,1.606,0,.047,.029,.91,cream)
    boxAt(k*.325,1.075,k*.5,.073,1.471,.018,'#bac1be')
@@ -21700,41 +23550,57 @@ function westDetails17({q,B,C,L,O,block,poly,slab,loc,R}){
   }
   boxAt(-.071,.527,-.506,.237,.089,.017,'#b0b5af')
   for(let k of [-1,1])boxAt(.339,1.511,k*.503,.079,.147,.015,'#88969b')
-  C(t,1.934,v,.407,.089,'#646969')
-  C(t,1.988,v,.378,.034,'#383f42')
-  for(let i=0;i<10;i++)B(t,2.014,v,.738,.012,.009,'#899596',steel,18*i)
-  for(let j of [.139,.214,.287,.333,.373])q.put('r',-t,2.023,v,j,j,.122,'#9fa7a7',steel,0,90)
-  C(t,2.028,v,.067,.031,'#747d7c',steel)
+  C(t,level(1.934),v,.407,.089,'#929998')
+  C(t,level(1.988),v,.378,.034,'#383f42')
+  for(let i=0;i<10;i++)B(t,level(2.014),v,.738,.012,.009,'#899596',steel,18*i)
+  for(let j of [.139,.214,.287,.333,.373])q.put('r',-t,level(2.023),v,j,j,.122,'#9fa7a7',steel,0,90)
+  C(t,level(2.028),v,.067,.031,'#747d7c',steel)
  }
- for(let i=0;i<3;i++){
-  cabinet(15.23,-4.28+1.359*i,0,i)
-  cabinet(15.157+.012*i,2.023+1.179*i,0,i+2)
- }
+ // The groups are staggered. Leave the centre open around the lamp base.
+ const abut=[[15.269,-4.544,1.1,.862],[15.346,-3.326,-.56,.882],[15.288,-2.13,1.56,.831],
+   [15.446,1.945,-.45,.864],[15.284,3.097,.23,.876],[15.318,4.314,-1.72,.8]]
+ abut.forEach(([t,v,r,s],i)=>cabinet(t,v,r,i,s))
  for(let k of [-1,1]){
-  B(15.831,.334,k<0?-2.92:3.201,.219,.155,3.672,'#939899',steel)
-  for(let j=0;j<3;j++){const v=k<0?-4.28+1.359*j:2.023+1.179*j;L(15.821,.324,v,15.389,.391,v,.052,'#6b6f71')}
+  B(15.831,.334,k<0?-3.31:3.117,.219,.155,3.672,'#939899',steel)
+  for(let j=0;j<3;j++){const v=abut[j+(k>0?3:0)][1];L(15.821,.324,v,15.389,.391,v,.052,'#6b6f71')}
  }
  // Raised duct with individual covers and countersunk fixings.
- const a=6.414,b=13.024,depth=(b-a),v=-3.701
- B(.5*(a+b),.263,v,depth+.131,.287,1.049,'#817d73','aggregate')
+ const a=6.252,b=13.024,depth=(b-a),v=-3.755
+ B(.5*(a+b),.263,v,depth+.131,.287,.967,'#817d73','aggregate')
  for(let k of [-1,1]){
-  B(.5*(a+b),.394,v+k*.492,depth+.129,.037,.09,'#b1ada0','aggregate')
-  B(.5*(a+b),.208,v+k*.529,depth+.128,.079,.014,'#555144','aggregate')
-  B(.5*(a+b)+k*(depth*.5+.019),.396,v,.081,.023,1.032,'#aaa699','aggregate')
+  B(.5*(a+b),.394,v+k*.457,depth+.129,.037,.09,'#b1ada0','aggregate')
+  B(.5*(a+b),.208,v+k*.48,depth+.128,.079,.014,'#555144','aggregate')
+  B(.5*(a+b)+k*(depth*.5+.019),.396,v,.081,.023,.965,'#aaa699','aggregate')
  }
- B(a-.066,.262,v,.016,.216,1.04,'#88857b','aggregate')
- B(.5*(a+b),.403,v,depth,.039,.913,'#393c3b')
+ B(a-.081,.367,v,.024,.044,.953,'#534139','aggregate')
+ B(a-.066,.262,v,.016,.216,.961,'#7c7669','aggregate')
+ B(.5*(a+b),.403,v,depth,.039,.861,'#393c3b')
  for(let j=0;j<8;j++){
   const x=a+(j+.5)*depth/8
-  B(x,.431,v,depth/8-.012,.046,.897,['#969691','#a3a39f','#919592','#9d9d99'][j%4],'plate')
-  for(let k of [-1,1])for(let l of [-1,1])C(x+k*.352,.455,v+.38*l,.012,.008,'#4e4d4c',steel)
+  B(x,.431,v,depth/8-.012,.046,.834,['#969691','#a3a39f','#919592','#9d9d99'][j%4],'plate')
+  for(let k of [-1,1])for(let l of [-1,1])C(x+k*.356,.455,v+.347*l,.012,.008,'#4e4d4c',steel)
  }
- ao(.5*(a+b),v,depth*1.252,2.042)
+ ao(.5*(a+b),v,depth*1.373,2.15)
+ ao(a+.21,v,2.234,1.838)
  block((a+b)/2,v,depth,1.02)
- const t=12.361,Z0=-4.536
- B(t,.23,Z0,1.18,.208,.606,'#85827b')
- B(t,1.274,Z0,.996,1.958,.493,'#7d8181',steel)
- B(t,2.276,Z0,1.071,.061,.551,'#868887',steel)
+ const t=12.298,Z0=-4.576
+ B(t,.23,Z0,1.109,.208,.606,'#85827b')
+ B(t,1.315,Z0,.996,2.04,.493,'#74726c',steel)
+ // Panel seam and lock on the end facing the service cover.
+ B(t-.502,1.367,Z0,.024,1.859,.436,'#535457',steel)
+
+ const door=q.mats.hatch177=new T.MeshStandardMaterial({color:0xffffff,metalness:.49,roughness:.345})
+ door.onBeforeCompile=p=>{
+  p.uniforms.rain177=weather177
+  p.vertexShader='varying vec3 local177;\n'+p.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n local177=position;')
+  p.fragmentShader='varying vec3 local177;uniform vec4 rain177;\n'+p.fragmentShader.replace('#include <opaque_fragment>',
+   'float ss=local177.y+.146+local177.z*.239;float aa=.83*exp(-ss*ss*65.)+.38*exp(-ss*ss*7.);\n'+
+   'outgoingLight+=vec3(.474,.028,.012)*aa*rain177.w*(.64+.61*local177.z);\n#include <opaque_fragment>')
+ }
+ B(t-.52,1.365,Z0,.022,1.811,.403,'#716f68','hatch177')
+ B(t-.539,1.312,Z0+.161,.021,.147,.024,'#353538',steel)
+ B(t-.531,2.281,Z0,.044,.075,.51,'#a54236',steel)
+ B(t,2.358,Z0,1.071,.061,.551,'#868887',steel)
  B(t,1.311,Z0-.255,.913,1.797,.019,'#656d70',steel)
  for(let k of [-1,1]){
   B(t+.228*k,1.312,Z0-.272,.442,1.77,.027,'#989c97',steel)
@@ -21758,6 +23624,76 @@ function westDetails17({q,B,C,L,O,block,poly,slab,loc,R}){
 }
 
 
+// West lawn, coordinates in courtyard metres. A low, rough mound falls into
+// the turf. The last ring is buried so it never leaves a light gap at the edge.
+function westVerge178(q){
+ let seed=172859
+ const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ function surface(points,indices,colours){
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(colours,3))
+  g.setIndex(indices);g.computeVertexNormals()
+  return g
+ }
+ const pts=[],facets=[],colors=[],steps=53
+ for(let i=0;i<=9;i++){
+  const b=i/9
+  for(let k=0;k<steps;k++){
+   const a=pi*2*(k+.51*(i%2))/steps,d=b*(.93+.09*sin(a*3-.87)+.082*cos(a*7+.291)+.091*R())
+   const spur=Math.pow(.5+.5*cos(7*a+sin(3*a)+d*2.8),4)
+   const h=(1.-b)**1.22*.121+.057*spur*Math.sqrt(1.-b)+.063*R()*(1.-.41*b)-.041*b
+   pts.push(cos(a)*d,h,sin(a)*d)
+   const w=.273+.635*R()+.121*spur
+   colors.push(w,w*.973,w*.912)
+   const k0=i*steps+k,k1=i*steps+(k+1)%steps
+   if(i)facets.push(k0,k1-steps,k1,k0,k0-steps,k1-steps)
+  }
+ }
+ q.shapes.soil178=surface(pts,facets,colors)
+ const soil=q.mats.soil178=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ soil.forceSinglePass=true
+ // Lay groups of cut blades rather than filling the courtyard. The two
+ // grass edges, the inspection covers and the roots are seen at arm's length.
+ const verts=[],indices=[],value=[]
+ for(let j=0;j<14;j++){
+  const a=2.399963*j,c=cos(a),s=sin(a),x=c*R()*.071,z=s*R()*.058
+  const n=verts.length/3,h=.016+.035*R(),w=.0025+.0038*R(),l=h*(.28+R()*.6)
+  verts.push(x+s*w,-.001,z-c*w,x-s*w,-.001,z+c*w,x+c*l,h,z+s*l)
+  indices.push(n,n+1,n+2)
+  value.push(.36,.42,.32, .49,.51,.36, .91+.34*R(),1.27,1.04)
+ }
+ q.shapes.tuft178=surface(verts,indices,value)
+ const mat=q.mats.tuft178=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ mat.forceSinglePass=true
+ const blades=['#718347','#7b8e43','#646d3a','#768044','#6b8840','#929355']
+ const tuft=(t,v,size=1)=>{
+  if(!westLawns17.some(p=>insideWestTurf17(t,v,p))&&!westStrips17.some(p=>insideWestTurf17(t,v,p)))return
+  if((t>6.149&&t<13.111&&abs(v+3.755)<.52)||(v>5.02&&v<8.11&&t>11.12&&t<14.67))return
+  q.put('tuft178',-t,.152,v,size,size*(.492+R()),size,blades[Math.floor(blades.length*R())],'tuft178',360*R())
+ }
+ for(const [t,v,u,z,w,count] of [
+  [10.069,5.091,10.079,-2.422,.181,66],[6.315,-3.024,9.911,-3.016,.128,28],
+  [6.287,-4.281,12.273,-4.772,.481,121],[6.02,-3.01,10.242,-3.092,.12,43],
+  [23.16,.442,26.6,.49,.324,68],[26.591,-4.716,26.59,.31,.26,49],
+  [5.422,9.286,6.907,9.311,.176,21],[1.29,.35,2.827,6.542,.417,92],
+  [7.155,9.751,9.876,9.668,.366,57],[1.294,4.663,2.549,5.209,.445,56]
+ ]){
+  for(let j=0;j<count;j++){
+   const a=R()
+   tuft(t+(u-t)*a+(R()-.5)*w,v+(z-v)*a+(R()-.5)*w,.47+.93*R())
+  }
+ }
+ return (t,v,s)=>{
+  const angle=R()*360,scale=s*(.927+.135*R())
+  q.put('soil178',-t,.148,v,.428*scale,.81*scale,.41*scale,t<7?'#63533f':'#554832','soil178',angle)
+  for(let k=0;k<26;k++){
+   const a=k*2.39996,r=(.41+R()*.38)*scale
+   tuft(t+r*cos(a),v+r*sin(a),.51+R()*.578)
+  }
+ }
+}
+
 function westPlants17({q,B,C,L,O,block,poly,slab,loc,R}){
  // Projected clusters of fine stalks leave the warm, granular turf visible.
  const turf=new T.MeshLambertMaterial({color:'#738c46'})
@@ -21777,17 +23713,71 @@ function westPlants17({q,B,C,L,O,block,poly,slab,loc,R}){
     vec2 aW=point-vec2(5.481,.664),bW=point-vec2(14.497,1.785),cW=point-vec2(32.742,4.591);
     vec2 dW=point-vec2(45.289,.812),eW=point-vec2(47.928,4.355),fW=point-vec2(45.192,-3.015);
     float radiusW=min(min(dot(aW,aW),dot(bW,bW)),min(min(dot(cW,cW),dot(dW,dW)),min(dot(eW,eW),dot(fW,fW))));
-    float poleW=min(length(point-vec2(6.928,9.338)),length(point-vec2(2.195,3.108)));
+    float poleW=min(length(point-vec2(6.676,9.464)),length(point-vec2(2.195,3.108)));
     poleW=min(poleW,length(point-vec2(1.242,-4.146)));
-    float dirtW=1.-smoothstep(.36,.971,length(point-vec2(8.203,9.882))+.55*toneS+.215*mowW);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.205,.139,.066)*(.79+mossWest.r),dirtW);
+        // Trampling is concentrated around the grate, in the cuts at tree
+    // roots, and on the narrow verge at the side door. Keep it in court
+    // metres so the marks stay under the same trees from every direction.
+    vec2 pA177=(point-vec2(5.295,4.844))*vec2(1.16,.921);
+    vec2 pB177=(point-vec2(6.919,-2.292))*vec2(.935,1.083);
+    vec2 pC177=(point-vec2(8.203,9.882))*vec2(1.024,.852);
+    float small177=min(length(point-vec2(24.638,1.59)),length(point-vec2(33.216,3.36)));
+    float reach177=min(min(length(pA177)*.775,length(pB177)*.961),min(length(pC177),small177*1.288));
+    vec2 vR177=point-vec2(5.295,4.844);
+    float noise177=texture2D(toneWest,uvWest*.712).b-.5;
+    float fleck177=1.38*toneS+.827*noise177+.78*(mowW-.5)+.456*(mossWest.g-.5);
+    float radial177=.089*cos(7.*atan(vR177.y,vR177.x+.0001))*(1.-smoothstep(.55,1.7,length(vR177)));
+    float r177=reach177+fleck177+radial177;
+    float dirtW=(1.-smoothstep(.283,.902,r177));
+    float gravel177=1.-smoothstep(.404,1.529,r177);
+    float service177=1.-smoothstep(.14,1.08,length((point-vec2(8.89,-3.622))*vec2(.12,1.)));
+    vec2 fold177=(point-vec2(5.171,6.648))*vec2(.862,.481);
+    float approach177=(1.-smoothstep(.395,1.117,length(fold177)+.77*fleck177))*(1.-smoothstep(5.61,6.2,point.x));
+    float wear177=clamp(max(max(service177*.68,approach177*1.15),gravel177)*.677+.706*dirtW,0.,1.);
+    vec3 dust177=vec3(.135,.096,.061)*(.692+.641*mossWest.r+.731*noise177+.365*toneS);
+    vec3 green177=diffuseColor.rgb;
+    diffuseColor.rgb=mix(green177,dust177,wear177);
+    outgoingLight*=mix(vec3(1.),diffuseColor.rgb/max(green177,vec3(.021)),.912);
+
     float lowT=1.-smoothstep(.35,2.47,abs(point.x-1.857-.14*point.y));
     float fallsT=.731+.295*sin(4.73*point.x-5.33*point.y)+.24*mossWest.r;
     float blotT=.865+1.53*toneS+.521*(mowW-.347);
     outgoingLight+=diffuseColor.rgb*vec3(1.384,1.218,.733)*bulbsWest*blotT*(1.-smoothstep(.61,5.271,poleW));
     outgoingLight+=diffuseColor.rgb*vec3(.362,.33,.16)*lowT*fallsT*bulbsWest*blotT;
     outgoingLight+=diffuseColor.rgb*vec3(.646,.521,.309)*(1.-smoothstep(.1,20.,radiusW))*bulbsWest;
-    outgoingLight+=diffuseColor.rgb*vec3(.145,.124,.114);
+
+    float corner177=1.-smoothstep(.25,3.98,length((point-vec2(2.31,4.772))*vec2(1.,.63)));
+    outgoingLight+=diffuseColor.rgb*(vec3(.145,.124,.114)+vec3(1.022,1.017,.681)*corner177*bulbsWest);
+    // The black edging recedes in the shelter's shadow. Vegetation is
+    // patchier near the exposed service runs than on the central lawn.
+    float strip177=smoothstep(8.418,9.556,point.y)*(1.-smoothstep(7.16,8.64,point.x));
+    float fence177=smoothstep(9.85,10.54,point.y)*strip177;
+    float lamp177=1.-smoothstep(.3,1.943,length((point-vec2(6.676,9.464))*vec2(.919,1.26)));
+    float lobe177=clamp(mix(.374,.991,lamp177)-.186*fence177+toneS*.793,.118,1.078);
+    float return177=1.-smoothstep(2.248,3.84,point.x-.14*point.y);
+    float litter177=clamp(.617+toneS*1.438+.087*sin(16.*point.x-6.3*point.y)+.424*(mowW-.421),.232,.947);
+    vec3 tint177=mix(vec3(.722,.927,.845),vec3(1.069,.933,.754),litter177);
+    outgoingLight*=mix(vec3(1.),tint177*vec3(lobe177*.797,lobe177,lobe177*.94),strip177);
+    outgoingLight*=mix(vec3(1.),tint177*vec3(.946,1.039,.855)*(.684+.475*litter177),return177);
+    // The drop pipes shield the short grass and worn soil from the lamp.
+    float guard178=1.-smoothstep(.055,.346,point.x-2.513-.143*(point.y-4.103));
+    float cover178=smoothstep(9.76,10.393,point.y);
+    float regrowth178=clamp(.604+1.176*(mowW-.5)+.711*toneS+.933*(mossWest.r-.477),.15,.98);
+    float scuff178=smoothstep(.33,.74,length(point-vec2(5.662,9.899)))-.217*litter177;
+    vec3 shade178=mix(vec3(.074,.046,.021),vec3(.222,.137,.065),clamp(scuff178,.0,1.));
+    float patch178=max(strip177,return177);
+    float break178=clamp((.401+.903*litter177)*regrowth178,.137,1.);
+    vec3 fine178=mix(shade178*(.36+.924*litter177),outgoingLight*vec3(.746,.733,.862),break178);
+    fine178*=1.-.568*max(guard178*return177,cover178*strip177);
+    outgoingLight=mix(outgoingLight,fine178,patch178*(.4+.6*bulbsWest));
+    float cups177=length((point-vec2(5.767,9.77))*vec2(2.987,4.944));
+    float dot177=length(point-vec2(5.131,9.685));
+    float planter177=1.-smoothstep(.881,1.347,cups177);
+    float red177=1.-smoothstep(.07,.124,dot177);
+    outgoingLight*=(1.-.617*planter177)*(1.-.656*red177);
+
+
+
     #include <opaque_fragment>
   `)
  }
@@ -21797,20 +23787,30 @@ function westPlants17({q,B,C,L,O,block,poly,slab,loc,R}){
    mesh.material=turf;mesh.name='西院 · 绿地与切角'
   }
  }
- const stations=[[6.358,-2.73,7.49,2.343],[5.243,4.348,7.831,2.452],[11.534,-4.551,7.395,2.277],[10.251,4.727,6.938,1.996],
- [24.638,1.59,7.471,2.231],[29.37,-2.774,6.913,2.034],[33.671,-3.414,6.867,1.986],[33.216,3.36,7.31,2.279],
+ const stations=[[6.919,-2.292,7.49,2.343],[5.295,4.844,7.831,2.452],[11.534,-4.551,7.395,2.277],[10.843,6.291,6.938,1.849],
+ [24.638,1.59,7.471,2.231],[28.473,-3.548,7.262,2.091],[32.24,-4.164,6.86,2.087],[33.216,3.36,7.31,2.279],
  [44.779,-4.025,7.834,2.831],[45.927,3.802,8.59,2.83],[47.387,.295,8.067,2.727]]
  const [cx,cz]=loc(0,0),angle=A/D
  // More than one row of trees is visible looking along the parking aisles.
  const wallTrees=[[7.811,-10.736,6.11,1.667],[15.025,-10.782,5.936,1.692],[23.045,-10.786,6.167,1.797],[28.11,-10.752,6.31,1.873],[12.381,10.241,6.36,1.833],[16.599,10.229,6.674,1.979],[20.007,10.112,6.782,1.872],[26.412,10.71,6.613,1.804],[30.509,10.683,6.818,1.866]]
+ const roots178=westVerge178(q)
  for(let [t,v] of stations){
-  const size=t<6?1.229:.946
-  O(t,.121,v,.462*size,.071,.409*size,'#584b39')
-  q.put('blob',-t,.161,v,2.681*size,1,2.244*size,'#ffffff','ambient')
+  const size=t<6?1.053:v===6.291?.608:.946
+  const paved=!westLawns17.some(p=>insideWestTurf17(t,v,p))
+  if(paved){
+   // Tree wells in the tar. Small square iron edges sit flush with the
+   // drive, with no ring of lawn or raised kerb under the branches.
+   B(t,.059,v,.766,.019,.766,'#534635','aggregate')
+   for(let sign of [-1,1]){
+    B(t+.397*sign,.067,v,.031,.016,.821,'#5a5751','s')
+    B(t,.067,v+.397*sign,.762,.016,.031,'#524f4a','s')
+   }
+  }else roots178(t,v,size)
+  q.put('blob',-t,paved?.077:.161,v,2.681*size,1,2.244*size,'#ffffff','ambient')
   block(t,v,.16,.16)
   for(let j=0;j<7;j++){
    const a=j*.897,r=(.18+.233*R())*size
-   L(t,.211+R()*.086,v,t+cos(a)*r,.145,v+sin(a)*r,.012+R()*.018,'#5b4736','m')
+   L(t,(paved?.118:.211)+R()*.086,v,t+cos(a)*r,paved?.066:.132,v+sin(a)*r,.009+R()*.016,'#5b4736','m')
   }
  }
  for(let [t,v] of wallTrees){
@@ -21834,12 +23834,12 @@ function westPlants17({q,B,C,L,O,block,poly,slab,loc,R}){
   if(i>=233&&i<319){t=22.706+R()*3.581;v=.239-R()**2*.446}
   const h=westLawns17.some(p=>insideWestTurf17(t,v,p))?.161:.074
   let size=.048+R()*.1
-  if(t>6.38&&t<13.024&&abs(v+3.701)<.41)q.put('leafWet',-t,.463,v,size,size,size*.66,'#6c643c','dryLeaf',R()*360)
+  if(t>6.259&&t<13.024&&abs(v+3.755)<.38)q.put('leafWet',-t,.463,v,size,size,size*.66,'#6c643c','dryLeaf',R()*360)
   else q.put('leafWet',-t,h,v,size,size,size*(.693+R()*.314),['#ab7736','#be9550','#a69864','#6d4e32','#8d6030','#a6964a'][(R()*6)|0],'dryLeaf',R()*360)
  }
  // On the wet side of the lawn leaves tend to collect in a narrow windrow.
  const dryColours=['#765337','#d2ae6f','#9c7d40','#ae9256','#95844c','#7a6537','#b2a456']
- for(let [x,z,u,v,n,w] of [[5.483,-4.962,15.903,-5.219,124,.52],[5.802,6.12,6.053,2.972,88,.797],
+ for(let [x,z,u,v,n,w] of [[5.483,-4.962,15.903,-5.219,124,.52],[6.377,-2.856,9.945,-2.856,88,.441],
   [6.163,-4.21,13.141,-4.258,108,.473],[6.072,-3.139,11.577,-3.185,47,.242],[5.995,-4.184,6.009,-3.121,26,.22],
   [26.381,-4.816,26.39,.25,74,.354],[26.36,.298,22.823,.25,41,.294],[35.034,-4.933,35.011,4.842,81,.249],
   [43.372,4.242,43.503,-5.172,68,.324],[43.67,-6.192,46.735,-6.315,18,.234]]){
@@ -21847,13 +23847,20 @@ function westPlants17({q,B,C,L,O,block,poly,slab,loc,R}){
    const p=R(),t=x+p*(u-x)+(R()-.5)*w,b=z+p*(v-z)+(R()-.5)*w
    const on=westLawns17.some(o=>insideWestTurf17(t,b,o))
    const size=.031+R()**1.37*.118
-   const h=(t>6.432&&t<13.012&&abs(b+3.701)<.41)?.46:on?.163:.074
+   const h=(t>6.266&&t<13.012&&abs(b+3.755)<.38)?.46:on?.163:.074
    q.put('leafWet',-t,h+R()*.004,b,size,size*(.578+R()*.61),size*(.408+.365*R()),dryColours[(R()*7)|0],'dryLeaf',360*R())
   }
  }
  for(let [t,v,H] of [[5.481,.664,3.684],[14.497,1.785,3.854],[32.742,4.591,3.765],[45.289,.812,3.264],[47.928,4.355,3.183],[45.192,-3.015,3.277]]){
+  if(t===5.481){
+   B(t,.081,v,.254,.034,.254,'#888881','s')
+   C(t,.146,v,.089,.109,'#8c918c','s')
+   for(const a of [-.093,.093])for(const b of [-.093,.093])C(t+a,.107,v+b,.012,.023,'#44413a','s')
+  }
   C(t,H*.5,v,.052,H,'#acafa7','s')
   C(t,.417,v,.083,.576,'#939b99','s')
+  const [lx,lz]=loc(t,v)
+  ;(westPlants17.lamps177??=[]).push([lx,H-.078,lz])
   C(t,H-.071,v,.171,.136,'#fff5d2','a')
   C(t,H-.186,v,.102,.108,'#63625c','s')
   C(t,H-.119,v,.165,.044,'#b6ae9b','s')
@@ -21863,8 +23870,8 @@ function westPlants17({q,B,C,L,O,block,poly,slab,loc,R}){
  // Grove templates are built after all the exterior materials are available.
  westPlants17.complete=()=>{
   const trees=planeGrove17(cx,cz,angle,'二叉西院 · 疏枝、草地边树列',0,true)
-  for(let [j,[t,v,h,r]] of stations.slice(0,8).entries())trees.plant(-t,v,h,r,.17,['#566749','#526443','#61724c','#597147'][j%4],1.079)
-  for(const [t,v] of [[8.203,9.882],[2.087,3.545],[1.704,-.596],[.733,-7.385]])trees.plant(-t,v,6.968,1.959,.147,'#586846',1.083)
+  for(let [j,[t,v,h,r]] of stations.slice(0,8).entries())trees.plant(-t,v,h,r,westLawns17.some(p=>insideWestTurf17(t,v,p))?.17:.067,['#566749','#526443','#61724c','#597147'][j%4],1.079)
+  for(const [t,v] of [[8.203,9.882],[2.087,3.545],[1.704,-.596],[.733,-7.385]])trees.plant(-t,v,t>7?7.441:6.968,t>7?1.256:1.959,.147,'#586846',1.083)
   for(let [t,v,h,r] of wallTrees)trees.plant(-t,v,h,r,.114,'#576d46',1.123)
   // Trees on either side of the strip beyond the last row frame the
   // view across both exterior entrances. Leave the paved links clear.
@@ -21876,6 +23883,10 @@ function westPlants17({q,B,C,L,O,block,poly,slab,loc,R}){
   for(let [t,v,h,r] of stations.slice(8))plane(t,v,h,r)
   plane(49.389,13.969,8.493,2.71,.026)
   plane(53.042,11.322,9.028,2.944,.026)
+  // Winter plane trees outside the shared bicycle stands. Keep both
+  // cross aisles clear, in particular the path to the wing entrances.
+  plane(47.298,12.546,9.31,3.313,.033)
+  plane(43.554,19.985,8.337,3.053,.029)
   planes.finish(393)
   const depth=new T.MeshDepthMaterial({map:planes.mats.twig.map,alphaTest:.206,side:T.DoubleSide,depthPacking:T.RGBADepthPacking})
   planes.group.traverse(o=>{if(o.material===planes.mats.twig)o.customDepthMaterial=depth})
@@ -21897,11 +23908,47 @@ function westScooterTrim17(q){
    vec2 skyPt=vec2(.5+(atan(rayCoat.z,rayCoat.x)-2.13)*.15915494,.5+asin(clamp(rayCoat.y,-1.,1.))*.31831);
    vec3 wColour=textureLod(wSky,skyPt,2.5).rgb;
    float edge=1.-clamp(dot(normal,normalize(vViewPosition)),.0,1.);
-   float over=smoothstep(.17,.43,rayCoat.y);
-   float sheen=(.05+.235*edge*edge)*(.97-.85*wDusk);
-   vec3 fillSky=mix(vec3(.069,.072,.079),vec3(.21)+.781*wColour,over);
-   outgoingLight+=sheen*fillSky+diffuseColor.rgb*(.124-.084*wDusk);
+   // A broken skyline in the clear coat. The amount of sky on a convex
+   // surface changes with the viewing direction. Preserve dark enamel.
+   float az177=atan(rayCoat.z,rayCoat.x);
+   float block177=.20+.179*sin(az177*3.)+.069*cos(az177*8.73);
+   float canopy177=textureLod(wSky,vec2(az177*.53,.128+rayCoat.y*.43),1.88).g;
+   float over177=smoothstep(block177-.043,block177+.054,rayCoat.y+.193*(canopy177-.4));
+   float white177=smoothstep(.099,.751,rayCoat.y);
+   float edge177=.047+.209*edge*edge+.29*pow(edge,5.);
+   vec3 street177=mix(vec3(.051,.044,.042),vec3(.183,.192,.205),smoothstep(-.514,-.153,rayCoat.y));
+   vec3 shell177=mix(vec3(.416,.494,.487),vec3(.395)+.81*wColour,white177);
+   vec3 reflection177=mix(street177,shell177,over177);
+   float road177=1.-smoothstep(-.598,-.252,rayCoat.y);
+   float dusk177=1.-.84*wDusk;
+   outgoingLight*=.902-.115*road177;
+   outgoingLight+=reflection177*edge177*dusk177+diffuseColor.rgb*(.073-.046*wDusk);
+   float stripe177=abs(rayCoat.y-block177-.14);
+   outgoingLight+=vec3(.234,.214,.181)*smoothstep(.0,1.,1.-stripe177*27.)*dusk177;
+
+
+
    #include <opaque_fragment>`)
+ }
+ // Slightly squarish soft box with separate reflector, joint and lid.
+ // Section rings are shared by the three shells, including normals at the seam.
+ if(q.group.name.startsWith('二叉西院')){
+  const lathe=points=>{
+   const p=[],idx=[],n=32,soft=n=>Math.sign(n)*Math.pow(abs(n),.752)
+   points.forEach(([h,f],i)=>{
+    for(let j=0;j<n;j++){
+     const a=j*2*pi/n,k=i*n+j,r=i*n+(j+1)%n
+     p.push(.232*f*soft(cos(a)),h,.248*f*soft(sin(a)))
+     if(i)idx.push(k-n,k,r,r,r-n,k-n)
+    }
+   })
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals()
+   return g
+  }
+  q.shapes.bootBody=lathe([[.0,.001],[.001,.503],[.01,.685],[.036,.804],[.078,.918],[.125,.98],[.151,.994]])
+  q.shapes.bootBand=lathe([[.151,.994],[.156,1.003],[.177,1.008],[.182,.995]])
+  q.shapes.bootLid=lathe([[.182,.995],[.187,1.004],[.218,.974],[.256,.894],[.29,.746],[.311,.512],[.322,.239],[.325,.001]])
  }
  // Form a turned front mudguard with a rolled edge. The tread stays exposed.
  const vertex=[],normal=[],idx=[]
@@ -21917,7 +23964,7 @@ function westScooterTrim17(q){
  }
  const cap=q.shapes.visorM=new T.BufferGeometry()
  cap.setAttribute('position',new T.Float32BufferAttribute(vertex,3));cap.setAttribute('normal',new T.Float32BufferAttribute(normal,3));cap.setIndex(idx)
- q.shapes.discM=new T.CylinderGeometry(1,1,1,13).rotateX(pi/2)
+ q.shapes.discM=new T.CylinderGeometry(1,1,1,16).rotateX(pi/2)
  // Quilted leg blanket with the diagonal seams, piping and small ochre flowers.
  const shape=q.shapes.napa=q.shapes.quilt.clone(),pos=shape.attributes.position
  for(let i=0;i<pos.count;i++){
@@ -21936,26 +23983,28 @@ function westScooterTrim17(q){
    vec2 diamonds=vec2(pp.x+pp.y*.7,pp.x-pp.y*.7)*8.95;
    vec2 stitch=abs(fract(diamonds)-.5)/max(fwidth(diamonds),vec2(.035));
    float thread=1.-smoothstep(.08,.79,min(stitch.x,stitch.y));
-   vec2 flower=pp*7.17;
+   // Clusters of irregular small ochre flowers follow the wrap, not the light.
+   vec2 flower=mat2(.979,.204,-.204,.979)*pp*5.34;
    flower.x+=floor(flower.y)*.51;
    vec2 offset=fract(flower)-.5;
    float rot=atan(offset.y,offset.x);
-   float petal=.23+.085*sin(rot*5.+3.47);
+   float petal=.264+.108*sin(rot*5.+3.47+2.81*offset.y);
    float colour=fract(dot(floor(flower),vec2(.255,.612)));
-   vec3 hue=mix(vec3(.527,.396,.2),vec3(.306,.337,.13),colour);
-   diffuseColor.rgb=mix(diffuseColor.rgb,hue,.79*(1.-smoothstep(petal-.047,petal+.028,length(offset))));
-   diffuseColor.rgb*=1.-.27*thread;
+   vec3 hue=mix(vec3(.425,.145,.081),vec3(.221,.235,.106),colour);
+   diffuseColor.rgb=mix(diffuseColor.rgb,hue,.83*(1.-smoothstep(petal-.047,petal+.013,length(offset))));
+   float fold=sin(24.*pp.x+.9*cos(43.*pp.y));
+   float sunken=smoothstep(.612,1.08,napaPt.y);
+   float rain=fract(sin(dot(floor(pp*397.),vec2(13.1,69.81)))*1181.31);
+   diffuseColor.rgb*=(.858+.16*sunken+.038*fold+.084*(rain-.5))*(1.-.39*thread);
+   diffuseColor.rgb+=vec3(.010,.007,.004)*sunken;
   `)
  }
 }
 function westScooterExtras17({n,Q,R,L,col}){
  const body=n===90?'#949b99':col
  Q('visorM',.539,.242,0,1,1,1,body,'s')
- for(let k of [-1,1]){
-  Q('discM',.539,.223,k*.069,.103,.103,.021,'#989998','s')
-  Q('discM',.539,.223,k*.082,.042,.042,.014,'#666865','s')
-  Q('discM',-.539,.223,k*.067,.104,.104,.018,'#787876','s')
- }
+ hub177({Q,R,L,n})
+
  if(n<90)return
  const pearl='#d2d2cc',chrome='#c0bbb1',shadow='#2a2d2d'
  for(let k of [-1,1]){
@@ -21966,10 +24015,7 @@ function westScooterExtras17({n,Q,R,L,col}){
   for(let j=0;j<3;j++)L(.307+.025*j,.564,k*.191,.296+.026*j,.463,k*.191,.009,shadow)
   L(-.208,.37,k*.17,-.339,.323,.207*k,.018,chrome)
  }
- R(.374,.986,0,.143,.127,.179,body,'s')
- R(.479,.987,0,.052,.097,.099,n===98?'#eddb9c':chrome,'s')
- R(.502,.989,0,.042,.082,.083,shadow,'s')
- R(.515,.99,0,.042,.069,.07,'#ededde','s')
+
  if(n===90){
   R(-.385,.776,.051,.178,.052,.141,'#b1a395','s')
   R(-.68,.964,.002,.223,.156,.219,'#a1a6a3','s')
@@ -22130,7 +24176,9 @@ function westVehicleLOD17(q,rows){
  const detail=new Uint8Array(rows.length).fill(255)
  const camera=new V(),last=new V(99999,99999,99999)
  const inv=g.quaternion.clone().invert()
+ const refreshPrevious=westVehicleLOD17.refresh
  westVehicleLOD17.refresh=()=>{
+  refreshPrevious?.()
   if(!g.visible||cam.position.distanceToSquared(last)<.324)return
   last.copy(cam.position)
   camera.copy(last).sub(g.position).applyQuaternion(inv)
@@ -22176,7 +24224,7 @@ function westParked17(x,z){
  for(const {u,k,c,s,width,length} of row){
   const dx=u-t,dz=v-k
   if(abs(dz)>1.16)continue
-  const a=max(0,abs(dx*c+dz*s)-length),b=max(0,abs(dz*c-dx*s)-width)
+  const a=max(0,abs(dx*c-dz*s)-length),b=max(0,abs(dz*c+dx*s)-width)
   if(a*a+b*b<.229*.229)return true
  }
  return false
@@ -22196,10 +24244,10 @@ function westBikes17({loc}){
   const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   for(let j=0;j<n;j++){
    if(omit.includes(j))continue
-   const f=j/(n-1),t=x+(u-x)*f+(R()-.5)*.107,k=z+(v-z)*f+(R()-.5)*.125
+   const f=j/(n-1),t=x+(u-x)*f+(R()-.5)*.182+(id===5&&j===26?.11:0),k=z+(v-z)*f+(R()-.5)*.236
    const motor=R()>mix
    const color=motor?(R()*18)|0:[0,1,3,5,4,5][(R()*6)|0]
-   bike(t,k,yaw+(R()<.241?180:0)+(R()-.5)*18.6,color,motor,motor&&R()<layers?(R()*7)|0:-1)
+   bike(t,k,yaw+(R()<.31?180:0)+(R()-.5)*29.7,color,motor,motor&&R()<layers?(R()*7)|0:-1)
   }
  }
  for(let k of [-1,1]){
@@ -22208,7 +24256,7 @@ function westBikes17({loc}){
   line(38.134,9.451*k,38.134,14.047*k,7,180,13+k,[4],.19)
   line(43.784,9.599*k,43.784,16.527*k,9,0,20+k,[3],.307)
  }
- line(8.044,-6.094,15.875,-6.094,11,-90,6,[3,8],.32)
+ line(8.929,-6.228,15.899,-6.094,10,-90,6,[2,7],.32)
  // Stop at the end of the lawn below the transverse wall.
  line(1.168,-10.069,4.987,-10.096,6,87,63,[3])
  line(17.004,-4.563,17.004,5.978,14,180,43,[1],.32)
@@ -22217,12 +24265,12 @@ function westBikes17({loc}){
  line(38.192,-5.924,38.192,5.982,16,180,18,[10],.158)
  line(42.565,-5.427,42.565,5.823,15,0,17,[0,1,2,3,4,5],.24)
  // Two irregular end bays follow the curve of the shallow stone divider.
- bike(43.163,-5.811,-39,94,true,-1)
- bike(42.802,-4.603,-22,93,true,-1)
- bike(42.571,-3.67,8,96,true,-1)
- bike(42.554,-2.887,9,98,true,-1)
+ bike(42.736,-5.793,-24,94,true,-1)
+ bike(42.568,-4.744,7,93,true,-1)
+ bike(42.687,-3.691,12,96,true,-1)
+ bike(42.558,-2.879,-3,98,true,-1)
  bike(42.607,-2.011,15,1,false)
- bike(42.538,-1.209,-8,95,true,3)
+ bike(42.587,-1.231,-11,95,true,3)
  for(let i=0;i<6;i++){
   bike(44.188+i*.789,6.02+.08*cos(2.75*i),69+9*sin(i*2),i===1?1:3,false)
   if(i)bike(43.959+i*.82,-6.033,268+9*sin(i*3.4),i===1?3:5,false)
@@ -22237,26 +24285,53 @@ function westBikes17({loc}){
  // The service strip and the doorway remain open. The last bikes
  // turn towards the street beyond the end of the pipe run.
  // Near the glazed enclosure, three short staggered ranks fill the recess.
- bike(6.899,6.419,-22,90,true,9)
- bike(6.873,5.538,17,91,true,-1)
+
+ // Broken ranks on the lamp side, leaving full-width openings at both trees.
+ bike(7.501,9.226,-21.8,94,true,-1)
+ bike(11.158,9.92,-2,91,true,5)
+ bike(13.691,10.336,0,3,false)
+ bike(15.343,10.318,1,96,true,1)
+ bike(18.482,10.377,2,92,true,-1)
+ bike(6.771,6.351,-15,90,true,9)
+ bike(6.865,5.479,9,91,true,-1)
  bike(7.348,4.571,10,0,false)
  bike(7.504,3.761,16,5,false)
- bike(8.597,6.823,-16,93,true,1)
+ bike(8.536,6.731,-9,93,true,1)
  bike(9.366,6.098,-12,92,true,5)
  bike(10.346,6.125,83,4,true,2)
- bike(8.903,5.004,114,4,false)
+ bike(8.917,4.793,3,4,false)
  bike(9.007,3.625,14,1,false)
- bike(9.956,7.437,1,96,true,2)
+ bike(10.254,7.155,-8,96,true,2)
  bike(7.247,3.103,-6,5,false)
- bike(6.712,-5.987,11,100,true,-1)
- bike(5.194,-3.241,-91,98,true,8)
+ bike(7.487,-5.824,11,100,true,-1)
+ bike(5.235,-3.285,84,98,true,8)
  bike(12.817,5.638,2,1,false,-1,.309)
  bike(16.971,6.835,155,5,false)
- bike(16.911,7.697,159,0,false)
+ bike(16.947,7.603,162,0,false)
  bike(5.846,-9.032,12,3,true,1)
  bike(25.38,5.886,79,2,true,1)
  bike(24.484,5.944,85,5,true,-1)
  bike(26.195,5.945,96,0,false)
+ // Beyond the covered scooters, keep the opposite aisle and the grass free.
+ bike(6.958,1.818,6,7,true,2)
+ bike(8.897,1.883,-7,5,true,-1)
+ bike(6.985,2.438,181,5,false)
+ bike(8.905,2.569,-4,3,false)
+ bike(9.053,4.301,8,1,true,-1)
+ bike(8.979,5.328,12,4,false)
+ bike(38.285,-6.523,177,2,true,1)
+ bike(17.024,-5.493,165,9,true,-1)
+ bike(17.061,-6.382,188,3,false)
+ // Short ranks between the planted pockets, with space for the feed station.
+ // Two single scooters at the ends of partly filled rows.
+ bike(23.526,5.937,74,91,true,5)
+ bike(20.971,10.064,251,98,true,3)
+ bike(11.151,10.361,-4,93,true,2)
+ bike(13.717,9.972,-1,93,true,1)
+ bike(15.32,9.924,1,1,false)
+ bike(18.005,9.967,181,3,false)
+ // One scooter backed up to the corner. Keep the feeding strip and the turn free.
+ bike(3.54,6.838,58,123,true,9)
  const [x,z]=loc(0,0)
  bikeLot17('二叉西院 · 两翼停车区',x,z,A/D,slots)
 }
@@ -27075,7 +29150,10 @@ function planeGrove17(X,Z,a,title="法学楼以西 · 草坪、林带与法桐",
  leaves.onBeforeCompile=s=>{
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
    float gi=max(.032,hemisphereLights[0].skyColor.g*.917);
-   outgoingLight=outgoingLight*.643+diffuseColor.rgb*gi*mix(.212,.513,vMapUv.y);
+
+   float rim177=max(0.,dot(-normalize(vViewPosition),directionalLights[0].direction));
+   vec3 back177=directionalLights[0].color*vec3(.156,.162,.078)*rim177*rim177;
+   outgoingLight=outgoingLight*.621+diffuseColor.rgb*(gi*mix(.222,.526,vMapUv.y)+back177);
    #include <opaque_fragment>`)
  }
  let seed=129137
@@ -27112,7 +29190,7 @@ function planeGrove17(X,Z,a,title="法学楼以西 · 草坪、林带与法桐",
     let t=a+m*.477+.23*(R()-.5),ex=k*r*(.922+.27*R())
     const edge=P(t,ex,z+h*(.044+.087*R()-.041*abs(m)))
     limb(m?mid:end,edge,.031*h/11,brown)
-    const sz=(courtyard?.524+.133*R():1)*(r*.389+h*.163)*(.859+.344*R())*(1-.091*b)
+    const sz=(courtyard?.459+.151*R():1)*(r*.389+h*.163)*(.859+.344*R())*(1-.091*b)
     for(let n=0;n<4;n++){
      let L=n?((courtyard?.242:.159)+.106*R())*sz:-.107*sz,az=t+(n-1.683)*.85
      const x=edge[0]+cos(az)*L,y=edge[1]+sz*(-.167+.136*n),w=edge[2]+sin(az)*L
@@ -30132,6 +32210,2145 @@ function pondCoaches17(){
 function lotus17(){let paths={};lotusShore17();lotusLeaves17();lotusPlant17();lotusLanes17(paths);lotusGrove17(paths);groveShade17(paths);pondCoaches17();return paths}
 lotus17()
 westPlants17.complete()
+// The sheet is in points. Use one transform for the buildings, garden and streets.
+const residenceSheet17=(x,z)=>[((x+811)*180/272+24.25)/2.75,((z+2929)*180/272+28.25)/2.75]
+const houseAngle17=29.366,houseBlocks17=[
+ [1,434.393,875.62,0,41.23,10.78,10],[2,442.214,840.246,180,41.23,10.78,10],
+ [3,394.567,813.535,180,41.23,10.78,10],[4,398.417,844.578,0,24.09,14.45,4],
+ [5,351.612,795.005,0,34.17,8.042,9],[7,311.666,761.171,180,29.52,8.042,9],
+ [9,288.805,793.489,0,29.52,8.042,9],[11,267.147,824.364,0,29.52,8.042,9],
+ [13,249.123,856.369,0,29.52,8.042,9],[15,311.743,856.56,29.366,39.52,10.74,10],
+ [16,359.674,884.765,29.366,36.47,10.487,7],[17,402.267,909.31,29.366,36.47,10.487,7],
+ [18,302.642,891.021,29.366,36.47,10.487,7],[19,344.995,914.604,29.366,36.47,10.487,7]
+]
+function residenceMaterials17(f){
+ southernStone17(f,'slab',.386,1)
+ const m=f.mats.render=new T.MeshLambertMaterial()
+ m.customProgramCacheKey=()=> 'village-render-178'
+ m.onBeforeCompile=p=>{
+  p.uniforms.rock31={value:stoneMap16};p.uniforms.dirt31={value:patinaMap};p.uniforms.sunset31=finishNight
+  p.vertexShader='varying vec3 pt31;\n'+p.vertexShader.replace('#include <project_vertex>',`
+   #include <project_vertex>
+   pt31=(instanceMatrix*vec4(position,1.)).xyz;`)
+  p.fragmentShader='varying vec3 pt31;uniform sampler2D rock31,dirt31;uniform float sunset31;\n'+p.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 uv=vec2(pt31.x+pt31.z,pt31.y);
+   vec2 grain=texture2D(rock31,uv*.72).rg-.5;
+   float runoff=texture2D(dirt31,uv*vec2(.153,.031)).r-.5;
+   float stain=texture2D(dirt31,uv*vec2(.036,.093)).r-.5;
+   float patch31=texture2D(dirt31,uv*.057).r;
+   float close=1.-smoothstep(25.,145.,length(vViewPosition));
+   float peel=smoothstep(.61,.75,patch31+.23*grain.r+.43*stain)*close;
+   float base=.791+.209*smoothstep(.31,3.146,pt31.y);
+   // Slight splash zone at the base, narrow runoff along the casing.
+   float splash31=1.-smoothstep(.093,.62+.46*stain+.342*patch31,pt31.y);
+   float tail31=texture2D(dirt31,uv*vec2(1.552,.108)).r;
+   float water31=smoothstep(.547,.692,tail31+.436*runoff)*close;
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.772,.74,.695),splash31);
+   diffuseColor.rgb*=1.-water31*(.15+.125*patch31);
+   diffuseColor.rgb*=base*clamp(1.+grain.r*.28*close+runoff*.404+stain*.298-peel*.219,.58,1.19);`
+   ).replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(.068,.057,.047)*sunset31;
+   #include <opaque_fragment>`)
+ }
+ const win=f.mats.sash=new T.MeshLambertMaterial()
+ win.customProgramCacheKey=()=> 'village-pane-178'
+ win.onBeforeCompile=p=>{
+  p.uniforms.dark31=finishNight
+  p.uniforms.site31={value:sin(f.group.position.x*.893+f.group.position.z*.319)*.384}
+  p.uniforms.leaf31={value:patinaMap}
+  p.vertexShader='varying vec2 uv31;varying float rand31,height31;uniform float site31;\n'+p.vertexShader.replace('#include <project_vertex>',`
+   #include <project_vertex>
+   uv31=uv;
+   height31=instanceMatrix[3].y;
+   rand31=fract(site31+52.982*fract(dot(instanceMatrix[3].xyz,vec3(.06711056,.04789824,.096998))));
+  `)
+  p.fragmentShader='varying vec2 uv31; varying float rand31,height31;uniform sampler2D leaf31;uniform float dark31;\n'+p.fragmentShader.replace('#include <opaque_fragment>',`
+   vec2 uv=uv31;
+   vec2 d=min(uv,1.-uv);
+   vec2 edge=smoothstep(vec2(.014),vec2(.026)+fwidth(uv)*.41,d);
+   float bar=1.-smoothstep(.005,.013+fwidth(uv.x)*.373,abs(uv.x-.501));
+   float trans=1.-smoothstep(.004,.012+fwidth(uv.y)*.37,abs(uv.y-.783));
+   float frame=(1.-max(bar,trans))*edge.x*edge.y;
+   vec3 V=normalize(vViewPosition);
+   // Use a small reveal and a second plane behind the glass. The view ray
+   // shifts the curtain without moving the window bars or changing rooms.
+   vec3 eye31=inverseTransformDirection(V,viewMatrix);
+   vec3 n31=inverseTransformDirection(normal,viewMatrix);
+   float depth31=max(.28,abs(dot(eye31,n31)));
+   vec2 angle31=vec2(dot(eye31,vec3(n31.z,0.,-n31.x)),eye31.y)/depth31;
+   vec2 projected=uv-.078*angle31;
+   vec2 show31=min(projected,1.-projected);
+   float reveal31=smoothstep(-.025,.035,min(show31.x,show31.y));
+   float side31=fract(rand31*86.238);
+   float pull31=fract(rand31*17.91);
+   vec2 linen=uv-.19*angle31;
+   float near31=1.-smoothstep(36.,124.,length(vViewPosition));
+   float slide31=mix(linen.x,1.-linen.x,step(.53,side31));
+   float reach31=.044+.433*smoothstep(.33,.94,rand31);
+   float drapes=(1.-smoothstep(reach31-.024,reach31+.018,min(slide31,(1.-slide31)*1.734)));
+   float blind31=step(.807,pull31)*smoothstep(side31-.023,side31+.023,linen.y);
+   float ribs31=.795+.083*near31*cos(94.*slide31)+.11*sin(51.*slide31+rand31*5.);
+   float roomLight=step(.562,fract(rand31*5.637))*dark31*dark31;
+   vec3 linen31=mix(vec3(.247,.251,.239),vec3(.282,.226,.174),side31);
+   vec3 room31=mix(vec3(.041,.047,.048),vec3(.109,.096,.082),pull31);
+   room31=mix(room31,linen31*ribs31,drapes);
+   room31=mix(room31,vec3(.253,.232,.197)*(.89+.083*near31*cos(linen.y*136.)),blind31);
+   room31*=.73+.27*smoothstep(.076,.843,linen.y);
+   room31*=1.-.937*dark31;
+   vec3 ray31=reflect(-eye31,n31);
+   vec2 tilt31=ray31.xy*.49+ray31.z*vec2(.26,-.086);
+   float hood31=texture2D(leaf31,tilt31*2.1).r;
+   float fringe31=texture2D(leaf31,tilt31*10.84).r;
+   float sky31=smoothstep(-.122,.42,ray31.y+(hood31-.48)*.34);
+   float tree31=(1.-smoothstep(3.14,9.8,height31))*smoothstep(.429,.673,hood31*.674+fringe31*.399)*near31;
+   vec3 environment=mix(vec3(.036,.057,.069),vec3(.245,.356,.442),sky31);
+   environment=mix(environment,vec3(.078,.116,.062)*(.53+.67*fringe31),tree31);
+   environment*=1.-.873*dark31;
+   float spec31=.24+.54*pow(1.-depth31,2.)+.156*sky31;
+   vec3 light31=mix(vec3(.843,.526,.272),vec3(.867,.895,.836),smoothstep(.26,.67,side31));
+   room31+=light31*roomLight*(.381+.657*uv.y)*(.79+.19*pull31)*(1.-.66*drapes)*(1.-.46*blind31);
+   vec3 tint=mix(room31*(.371+.629*reveal31),environment,spec31);
+   tint+=outgoingLight*(.077+.089*sky31);
+   outgoingLight=mix(vec3(.019,.023,.026)*(1.-.694*dark31),tint,frame);
+   #include <opaque_fragment>`)
+ }
+}
+// Local basis: the facade is parallel to u and faces out along +v.
+function houseFace17(f,x=0,z=0,ang=0){
+ const c=cos(ang*D),s=sin(ang*D)
+ const at=(u,v)=>[x+c*u-s*v,z+s*u+c*v]
+ const pt=(u,h,v)=>[x+c*u-s*v,h,z+s*u+c*v]
+ const b=(u,y,v,w,h,d,col,m='m',a=0,p=0,t=0)=>f.B(...pt(u,y,v),w,h,d,col,m,ang+a,p,t)
+ const put=(k,u,y,v,w,h,d,col,m='m',a=0,p=0,t=0)=>f.put(k,...pt(u,y,v),w,h,d,col,m,ang+a,p,t)
+ const label=(msg,u,y,v,w,h,col,wt=700,bg=null)=>f.label(msg,...pt(u,y,v),w,h,col,ang,wt,bg)
+ const line=(u,y,v,U,Y,V,r,col,m,rect)=>f.rail(...pt(u,y,v),...pt(U,Y,V),r,col,m,rect)
+ const solid=(u,v,w,d,a=0)=>f.solid(...at(u,v),w,d,ang+a)
+ return {b,put,at,pt,label,line,solid}
+}
+// Four actual sloping roof planes. The hip returns stop at the ridge.
+function houseHip17(f,x,y,z,w,d,h,ret=d*.5,tint='#56585a'){
+ const L=w*.5,R=d*.5
+ const a=[x-L,y,z-R],b=[x+L,y,z-R],c=[x+L,y,z+R],q=[x-L,y,z+R]
+ const m=[x-L+ret,y+h,z],n=[x+L-ret,y+h,z],arr=[a,m,n,a,n,b,b,n,c,c,n,m,c,m,q,q,m,a]
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(arr.flat(),3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(arr.flatMap(([u,t,v])=>[u*.62,v*.62]),2))
+ g.computeVertexNormals()
+ const mat=f.mats.roof31||(f.mats.roof31=new T.MeshLambertMaterial({color:tint,side:T.DoubleSide}))
+ const obj=new T.Mesh(g,mat);obj.castShadow=obj.receiveShadow=true;f.group.add(obj)
+ for(let [p,r] of [[a,m],[b,n],[c,n],[q,m],[m,n]])f.rail(...p,...r,.084,'#73716a')
+ f.B(x,y-.094,z,w,.193,d,'#676560')
+ for(let i=1;i<=Math.ceil(h/.17);i++){
+  let t=i/(Math.ceil(h/.17)+1),W=L-ret*t,H=y+h*t,V=R*(1-t)
+  for(let s of [-1,1]){
+   f.B(x,H,z+s*V,2*W,.036,.079,'#686b6c')
+   f.B(x+s*W,H,z,.086,.038,2*V,'#66696a')
+  }
+ }
+}
+function villageSite17(){
+ const old=[seed,finishSeed],trails={}
+ for(let data of houseBlocks17){
+  let [i,x,z,a,w,d,n]=data
+  frame(x,z,a,()=>buildHome17(i,w,d,n))
+ }
+ residenceGates17()
+ diningCorner17()
+ const zone=homeLanes17(trails)
+ residenceGreen17(trails,zone)
+ ;[seed,finishSeed]=old
+ return trails
+}
+
+
+// 16 号楼北面门厅（参照迎新日照片）。坐标以门楣中线为零，+v 指向室外。
+// 只复原能从外面看到的门斗，不推断寝室位置。地面接原来的两级踏步。
+function dormVestibule178(f,k,origin){
+ const [u,v,angle]=origin,wall=houseFace17(f,u,v,angle),kit=houseFace17(k,u,v,angle)
+ const {b,put,label,line}=kit
+ const opening=.99,alum='#797f83',rim='#353a3d',rubber='#1a2020',bright='#baaf99'
+ const recess='#cac3ad',stone='#726258',chalk='#ebe0c5'
+ const w=5.657,x=w/2,post=.346,lite=1.479,y0=.414,y1=2.546,top=3.022
+ doorStone178(f,'skirt178')
+ doorStone178(f,'plaster178')
+ doorStone178(k,'steps178')
+ // Jointed stone around the plinth, not a continuation of the concrete render.
+ for(let [a,d] of [[0,post*2],[-2.797,.526],[2.797,.526]]){
+  wall.b(a,1.946,.031,d,3.856,.556,a===0?'#b5947b':chalk,'render')
+  wall.b(a,.836,.334,d+.006,1.271,.129,stone,'skirt178')
+  wall.b(a,1.491,.319,d+.043,.065,.195,'#b9ac9c','slab')
+  wall.b(a,1.453,.363,d+.032,.037,.092,'#655549')
+  wall.b(a,2.671,.307,d,2.294,.043,a===0?'#d6af97':'#ffeacc','plaster178')
+ }
+ wall.b(0,3.455,.017,w+.491,.789,.6,'#fff1d3','plaster178')
+ wall.b(0,3.093,.342,w+.501,.083,.113,'#ddcfb8')
+ wall.b(0,.311,-1.393,5.39,.127,3.106,'#a09786','slab')
+ wall.b(0,3.229,-1.751,5.56,.299,3.84,'#c4baa4')
+ // A short, shaded lobby is modelled behind both sets of doors.
+ const bounce=k.mats.lobby178=new T.MeshLambertMaterial()
+ bounce.customProgramCacheKey=()=> 'dorm16-inner'
+ bounce.onBeforeCompile=p=>{
+  p.uniforms.night16=finishNight
+  p.uniforms.vestOrigin={value:new T.Vector4(u,v,cos(angle*D),sin(angle*D))}
+  p.vertexShader='uniform vec4 vestOrigin;varying vec3 vVest;\n'+p.vertexShader.replace('#include <project_vertex>',
+    '#include <project_vertex>\n vVest=(instanceMatrix*vec4(position,1.)).xyz;vec2 deltaVest=vVest.xz-vestOrigin.xy;vVest.xz=vec2(dot(deltaVest,vestOrigin.zw),dot(deltaVest,vec2(-vestOrigin.w,vestOrigin.z)));')
+  p.fragmentShader='varying vec3 vVest;uniform float night16;\n'+p.fragmentShader.replace('#include <opaque_fragment>',`
+   float ent=smoothstep(1.09,4.29,-vVest.z);
+   float shade=smoothstep(.367,.864,vVest.y);
+   float pool=max(0.,1.-length((vVest.xz-vec2(-1.34,-3.95))*vec2(.55,.42)));
+   vec3 bounced=diffuseColor.rgb*(vec3(.072,.078,.064)*(.51+.49*shade)+vec3(.356,.321,.273)*ent);
+   bounced+=diffuseColor.rgb*(.165+.184*night16)*vec3(1.,.881,.655)*(.634+pool*.493);
+   float corner178=min(2.593-abs(vVest.x),vVest.z+3.283);
+   float fall178=max(.0,1.-smoothstep(.38,.74,vVest.y));
+   float skirting178=1.-smoothstep(.0,.376,corner178);
+   float contact178=1.-.431*fall178*skirting178-.104*skirting178;
+   vec2 bank178=abs(vVest.xz-vec2(2.184,-2.092))-vec2(.46,.816);
+   vec2 drawer178=abs(vVest.xz-vec2(-1.838,-2.972))-vec2(.65,.204);
+   float footing178=min(max(bank178.x,bank178.y),max(drawer178.x,drawer178.y));
+   contact178*=1.-.473*fall178*(1.-smoothstep(.0,.248,footing178));
+   outgoingLight=mix(bounced,outgoingLight,.143)*contact178;
+   #include <opaque_fragment>`)
+ }
+ for(let s of [-1,1]){
+  b(s*2.659,1.769,-1.773,.139,2.865,3.812,recess,'lobby178')
+  b(s*2.582,.464,-1.647,.041,.157,3.552,'#5d5446','lobby178')
+ }
+ b(0,1.752,-3.364,5.316,2.903,.157,'#c2baa0','lobby178')
+ b(0,.511,-3.244,5.244,.193,.073,'#776959','lobby178')
+ b(0,.346,-1.655,5.329,.061,3.644,'#b8b9ad','lobby178')
+ for(let j=-3;j<=3;j++)b(j*.721,.378,-1.61,.007,.004,3.58,'#817d6e')
+ for(let j=0;j<5;j++)b(0,.378,-.341-.721*j,5.268,.004,.007,'#837f75')
+ for(let s of [-1,1]){
+  b(s*1.43,3.04,-1.727,.357,.041,1.331,'#645b4e')
+  b(s*1.43,3.012,-1.727,.319,.022,1.283,'#fff4d6','a')
+ }
+ // A low counter and two stacks of warm-coloured files, seen through the open leaf.
+ b(2.184,.839,-2.092,.923,.941,1.638,'#765644','lobby178')
+ b(2.146,1.324,-2.04,1.012,.059,1.7,'#bbb5a0','lobby178')
+ for(let j=0;j<6;j++)b(1.814+.024*cos(4*j),1.382+j*.079,-1.596+.019*sin(6*j),.279,.073,.373,j%2?'#b4a07c':'#dbcfa8','lobby178',j%2?3:-6)
+ b(2.185,1.537,-2.407,.134,.349,.492,'#375b56','lobby178')
+ b(-1.838,1.026,-2.972,1.299,1.29,.409,'#4c554d','lobby178')
+ for(let j=0;j<3;j++){
+  let h=.645+j*.413
+  b(-1.83,h,-2.753,1.219,.381,.028,'#798178','lobby178')
+  b(-1.83,h+.041,-2.731,.218,.053,.021,'#434947','lobby178')
+  b(-1.83,h+.066,-2.718,.223,.018,.039,'#bbb8a8','lobby178')
+  b(-2.204,h+.05,-2.736,.161,.069,.009,'#e2dcc5','lobby178')
+ }
+ for(let j=0;j<5;j++){
+  const z=-2.271-j*.082,h=.261+.033*sin(j*1.903)
+  b(1.974,h*.5+1.352,z,.259,h,.072,['#a76246','#c5a16a','#325b5b'][j%3],'lobby178')
+  b(1.841,h+.264,z,.011,.061,.047,'#dddac8','lobby178')
+ }
+ for(let d of [-1.677,-2.466]){
+  b(1.716,.836,d,.022,.889,.739,'#684634','lobby178')
+  b(1.688,1.01,d+.255,.034,.188,.022,'#b7ac93','lobby178')
+ }
+ // One thin surface per pane. Add the canopy reflected in the glass using
+ // the campus environment, with a faint green tint where foliage meets it.
+ const glass=k.mats.door16=new T.MeshPhongMaterial({side:T.DoubleSide,transparent:true,opacity:.47,depthWrite:false,shininess:48})
+ glass.forceSinglePass=true
+ hallNotice178(k)
+ k.shapes.window16=new T.PlaneGeometry()
+ glass.onBeforeCompile=p=>{
+  probeShader16(p)
+  p.uniforms.night16=finishNight
+  p.uniforms.tree16={value:patinaMap}
+  p.fragmentShader='uniform float night16;uniform sampler2D tree16;\n'+p.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 R=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+   vec4 env=environment16(R,1.6);
+   float fres=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.);
+   // Branch silhouettes in the two high transoms. Ray space keeps reflected
+   // foliage continuous across adjacent door leaves as the viewer turns.
+   vec2 lobes=(R.xy+vec2(-.34,.22)*R.z)*vec2(2.1,2.3);
+   vec2 green=texture2D(tree16,lobes*.281,2.36).rr;
+   vec2 flecks=texture2D(tree16,lobes*vec2(1.482,1.392),1.27).rr;
+   vec2 fine=texture2D(chip16,lobes*8.15).rg;
+   float cover=smoothstep(.361,.54,green.r*.68+flecks.r*.241+fine.g*.115);
+   float canopy=smoothstep(.004,.26,R.y+.388*(green.r-.49));
+   float stripe=1.-smoothstep(.012,.034,abs(R.x+.27-.21*R.y+.05*green.r));
+   vec3 shrub=mix(vec3(.021,.041,.031),vec3(.089,.166,.086),flecks.r*(.61+fine.r*.735));
+   shrub=mix(shrub,vec3(.059,.041,.027),stripe);
+   vec3 reflected=mix(vec3(.225,.308,.315),shrub,cover);
+   vec3 scene16=mix(vec3(.026,.041,.048),reflected,canopy);
+   scene16=mix(scene16,env.rgb,env.a*.119);
+   outgoingLight=mix(scene16*(1.-.928*night16),outgoingLight,.088)+vec3(.007+fres*.16);
+   diffuseColor.a=gl_FrontFacing?.632+.262*canopy+.104*fres:.18+.179*fres;
+   #include <opaque_fragment>
+  `)
+ }
+
+ // Hinges, closers and handles share the exact same rigid leaf transform.
+ // The right outer leaf is propped open towards the landing.
+ function leaf(side,which){
+  const opened=side>0&&which>0
+  const a=opened?-78:0,c=cos(a*D),s=sin(a*D)
+  const hinge=side*lite+which*opening
+  const point=(x,v)=>[hinge+c*(x-which*opening*.5)-s*v,.248+s*(x-which*opening*.5)+c*v]
+  const mid=(y0+y1)/2,H=y1-y0
+  const box=(x,y,v,w,h,d,col,id='s')=>{const [u,z]=point(x,v);b(u,y,z,w,h,d,col,id,a)}
+  const surface=(kind,x,y,v,w,h,d,col,mat='m',p=0)=>{const [u,z]=point(x,v);put(kind,u,y,z,w,h,d,col,mat,a,p)}
+  for(let dir of [-1,1]){
+   box(dir*.448,mid,0,.092,H,.089,alum)
+   box(dir*.402,mid,.005,.023,H-.218,.052,rubber)
+   box(0,mid+dir*(H*.5-.068),0,.975,.134,.097,alum)
+   box(0,mid+dir*(H*.5-.127),.011,.851,.032,.047,rubber)
+   box(-which*.363,1.494,dir*.111,.031,.592,.032,bright)
+   for(let y of [1.278,1.711])box(-which*.363,y,dir*.074,.025,.028,.112,bright)
+  }
+  surface('window16',0,mid,.004,.802,H-.224,1,'#5c786d','door16')
+  for(let y of [.736,1.603,2.319]){
+   surface('c',which*.495,y,.046,.014,.133,.014,'#7a7367','s')
+   box(which*.451,y,.046,.089,.079,.021,'#595957')
+  }
+  if(side<0){
+   const cy=1.819+.068*(which<0?1:0)
+   box(0,cy,.027,.711,.886,.011,which>0?'#e8eadf':'#f3efe7','m')
+   surface('page16'+(which>0?1:0),0,cy,.036,.711,.886,1,'#ffffff','hallPaper')
+   box(0,cy+.459,.033,.17,.034,.005,'#aeaca0')
+  }else{
+   box(0,1.515,.042,.795,.092,.021,'#96523d')
+   surface('f',.063,1.786,.036,.146,.016,.146,'#ac4032','m',90)
+   surface('f',.063,1.786,.049,.122,.013,.122,'#e19578','m',90)
+   if(!opened){
+    box(-.318,1.826,.046,.131,.701,.019,'#c12721')
+    for(let j=0;j<5;j++)box(-.318,2.085-.129*j,.062,.057,.065,.006,'#d6a455')
+    box(.065,1.729,.062,.203,.287,.016,'#efeadd')
+    for(let j=0;j<7;j++)box(.057,1.828-.024*j,.072,.115+.033*cos(j),.007,.006,'#858579')
+    box(-.203,2.074,.034,.068,.072,.019,'#7dbbc5')
+    box(.071,2.086,.035,.067,.069,.02,'#eee3c2')
+   }
+  }
+  if(opened||which===1){
+   box(.177,y1-.054,.074,.191,.068,.072,'#878474')
+   const [a,z]=point(.186,.097)
+   line(a,y1-.032,z,hinge-.245,y1+.051,.344,.012,'#a7a698','s')
+  }
+  if(opened){
+   const [a,z]=point(0,0)
+   kit.solid(a,z,.998,.086,-78)
+   box(-.349,.394,-.031,.119,.049,.207,'#a49e88')
+  }
+ }
+ for(let s of [-1,1]){
+  const a=lite*s
+  // Tall transom with dark drip frame. Narrow fixed lights flank the two doors.
+  for(let k of [y1+.024,top])b(a,k,.216,2.171,.061,.138,rim)
+  for(let k of [-1,1]){
+   b(a+1.059*k,(y0+top)*.5,.214,.068,top-y0+.06,.141,rim)
+   b(a+1.014*k,(y0+y1)*.5,.214,.047,y1-y0,.099,rubber)
+  }
+  put('window16',a,(y1+top)/2,.208,2.094,top-y1-.037,1,'#4a5f5a','door16')
+  b(a,.388,.209,2.144,.047,.168,'#7c7569','s')
+  leaf(s,-1);leaf(s,1)
+ }
+ // Small metal strikers and slotted rubber sweeps under the closed leaves.
+ for(let a of [-1.479,.984]){
+  b(a,.407,.302,a<0?1.962:.954,.031,.032,'#857a6b','s')
+  for(let j of [-1,1])put('f',a+.307*j,.407,.326,.008,.01,.008,'#d3d2ce','s',0,90)
+ }
+ // Afternoons catch one edge of the granite treads. A brushed strip sits
+ // just short of each nosing so the landing and the top tread read together.
+ b(0,.38,1.198,w+.112,.009,2.212,'#d9c9bb','steps178')
+ b(0,.224,2.467,w+.112,.009,.362,'#cbb7a5','steps178')
+ for(const [y,d] of [[.385,2.297],[.229,2.649]]){
+  for(let z of [.053,.082,.111])b(0,y,d-z,w+.032,.003,.009,'#9f9082')
+  b(0,y-.025,d,w+.11,.04,.024,'#b8a798','steps178')
+ }
+ // Round dark badge projects away from the centre pier.
+ put('f',0,2.921,.372,.329,.104,.329,'#382c28','s',0,90)
+ put('f',0,2.921,.427,.317,.014,.317,'#413531','s',0,90)
+ for(const x of [-.247,.247])put('c',x,2.921,.439,.008,.008,.008,'#827669','s',0,90)
+ label('16',0,2.911,.442,.453,.592,'#fffbf2',700)
+ b(1.408,2.683,.243,.43,.169,.015,'#bf251c')
+ label('欢迎新同学',1.408,2.681,.257,.376,.106,'#f4c765')
+ b(2.804,1.486,.434,.128,.204,.068,rim)
+ b(2.804,1.51,.473,.099,.099,.018,'#4d6c73')
+ b(2.804,1.562,.488,.049,.012,.012,'#86ccab','a')
+ for(let j of [-1,0,1]){
+  const x=j*1.945
+  b(x,3.52,.365,.149,.231,.105,'#45403c')
+  put('o',x,3.517,.438,.047,.051,.041,'#fff2d4','a')
+ }
+ // Twin rows of beams under the existing shallow glass canopy.
+ for(const d of [.235,.964,1.642,2.31])b(0,3.806,d,w+.49,.069,.086,rim,'s')
+ for(let j=-3;j<=3;j++){
+  const a=j*(w+.412)/6
+  b(a,3.789,1.238,.087,.169,2.318,'#393c39','s')
+  b(a,3.732,.347,.144,.312,.083,alum,'s')
+  if(abs(j)===3)line(a,4.853,.165,a,3.896,2.294,.025,alum)
+ }
+ b(0,3.902,1.263,w+.533,.042,2.303,'#638489','g')
+ b(0,3.869,2.391,w+.591,.17,.094,rim,'s')
+ frame(u,v,angle,()=>{
+  stoneFlight17('生活园区 16 号楼 · 门前石阶',w+.114,.107,1.824,2,.354,.156,{flanks:[],base:.064,tint:'#f3e3cf',stone:'#b4a58e',under:'#685c54',topFace:false})
+  apron17(0,2.89,w+.289,1.653,.063,'#d2c5b5')
+ })
+}
+
+// Only override the coarse outdoor grid in the doorway. Distances below are
+// in metres, in the same leaf and plinth coordinates as the visual meshes.
+function vestibule16Rule178(x,z,level){
+ const [,cx,cz,yaw,,dep]=houseBlocks17.find(b=>b[0]===16)
+ const dx=x-cx,dz=z-cz,c=cos(yaw*D),s=sin(yaw*D)
+ const u=-dx*c-dz*s,v=dx*s-dz*c-dep*.5
+ if(abs(u)>2.974||v< -3.69||v>1.741)return null
+ if(level)return v<.18&&abs(u)<2.641?.376:null
+ if(v< -3.036||abs(u)>2.314&&v<.67)return true
+ // Counter, cabinet, centre pier and the closed leaves.
+ if(v< -1.002&&u>1.467||v< -2.466&&u< -.914)return true
+ if(abs(u)<.59&&v> -.536&&v<.619)return true
+ if(v> -.046&&v<.563&&u<1.712)return true
+ // A capsule along the 78-degree leaf and a little extra for the projecting pulls.
+ let a=78*D,t=clamp((2.469-u)*cos(a)+(v-.248)*sin(a),0,.99)
+ let h=hypot(u-2.469+t*cos(a),v-.248-t*sin(a))
+ return h<(t>.78?.306:.261)
+}
+
+// A shared close-up material for the plaster, granite apron and flecked dado.
+// Leave the true edges, joints in the plinth and the two step heights intact.
+function doorStone178(k,id){
+ const mat=k.mats[id]=new T.MeshLambertMaterial()
+ mat.customProgramCacheKey=()=>id
+ mat.onBeforeCompile=p=>{
+  p.uniforms.stone178={value:stoneMap16}
+  p.uniforms.age178={value:patinaMap}
+  p.uniforms.night178=finishNight
+  p.vertexShader='varying vec3 pt178;\n'+p.vertexShader.replace('#include <project_vertex>',
+   '#include <project_vertex>\n pt178=(instanceMatrix*vec4(position,1.)).xyz;')
+  p.fragmentShader='varying vec3 pt178;uniform sampler2D stone178,age178;uniform float night178;\n'+p.fragmentShader.replace('#include <opaque_fragment>',`
+   vec2 stonePos=vec2(pt178.x,${id==='steps178'?'pt178.z':'pt178.y'});
+   float close178=1.-smoothstep(14.,56.,length(vViewPosition));
+   float speck=texture2D(stone178,stonePos*.692).g-.46;
+   float mask=texture2D(age178,stonePos*vec2(.213,.18)).r-.51;
+   float chip=texture2D(age178,stonePos*.458).b-.50;
+   float glow=night178*night178;
+   vec3 localLight=mix(outgoingLight,diffuseColor.rgb*vec3(.967,.927,.842)*(.895-.722*glow),.46);
+   ${id==='steps178'?`
+    float gap178=-pt178.z-5.244;
+    vec2 brick=stonePos/vec2(.731,.642);
+    vec2 joint=abs(fract(brick+.5)-.5);
+    vec2 lines=(1.-smoothstep(vec2(.001),vec2(.005)+.47*fwidth(brick),joint))*min(vec2(1.),.016/max(fwidth(brick),vec2(.0001)));
+    float var178=fract(dot(floor(brick),vec2(.573,.287)))-.5;
+    float use178=texture2D(age178,stonePos*vec2(.571,.384)).r;
+    float moisture=1.-smoothstep(.217,.571,use178+.24*mask+.077*chip);
+    float occlude=mix(.686,1.,smoothstep(.28,.976,gap178));
+    localLight*=occlude*(1.+var178*.13+mask*.531+close178*(chip*.218+speck*.889-.28*max(lines.x,lines.y)-.362*moisture));
+    localLight+=vec3(.051,.044,.041)*glow*(.56+.599*moisture)*smoothstep(.27,.53,gap178);
+   `:id==='skirt178'?`
+    float fleck=pow(clamp(.492+speck*2.141+chip*1.016+mask*.53,.0,1.),2.);
+    localLight*=(.79+.21*smoothstep(.394,.84,stonePos.y))*(1.+close178*(speck*2.04+chip*1.177+mask*.46));
+    localLight+=vec3(.247,.223,.186)*fleck*close178*(1.-glow*.744);
+   `:`
+    float foot178=smoothstep(1.463,1.634,pt178.y);
+    localLight*=.916+.084*foot178+close178*(.167*chip+speck*.315+mask*.184);
+   `}
+   outgoingLight=max(vec3(.001),localLight);
+   #include <opaque_fragment>`)
+ }
+}
+
+// Two small layout studies fixed to the glass. No names, contacts or QR codes.
+function hallNotice178(k){
+ const w=384,h=480,card=canvas(2*w,h),c=card.getContext('2d')
+ const rect=(x,y,a,b,color)=>{c.fillStyle=color;c.fillRect(x,y,a,b)}
+ const stroke=(x,y,a,b,color,width=3)=>{
+  c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke()
+ }
+ const words=(t,x,y,size,color)=>{
+  c.font='bold '+size+'px "Microsoft YaHei",sans-serif'
+  c.fillStyle=color;c.textAlign='center';c.fillText(t,x,y)
+ }
+ for(let j=0;j<2;j++){
+  c.save();c.translate(w*j,0)
+  rect(0,0,w,h,j?'#f7f5ee':'#fff4e7')
+  const red=j?'#b51e19':'#de3927',slate='#526879',teal='#31848c'
+  rect(0,0,w,j?11:54,red)
+  if(!j){
+   for(let i=0;i<5;i++)stroke(0,54+i*3,w,i*3+38,i%2?'#f7c481':red,2)
+   c.strokeStyle='#fdd173';c.lineWidth=4;c.beginPath();c.arc(192,27,19,0,pi*2);c.stroke()
+   words('江',192,35,22,'#ffda82')
+  }
+  words(j?'欢 迎 新 同 学':'生 活 园 区',192,j?54:97,j?27:24,red)
+  stroke(27,111-j*40,w-27,111-j*40,red,1)
+  for(let i=0;i<8;i++){
+   const y=127+78*Math.floor(i/2)-j*23,x=18+(i%2)*(w*.5-4)
+   const tone=[teal,'#cf5441','#4688af','#ebaa6c'][i%4]
+   rect(x,y,47,51,tone);rect(x+6,y+9,31,28,'#eeeae1')
+   for(let b=0;b<4;b++)rect(x+9,y+12+5*b,13+4*((i+b)%4),3,tone)
+   for(let b=0;b<6;b++)rect(x+53,y+8*b,80+14*cos(10*i+12*b),b?2:5,b?slate:tone)
+  }
+  for(let i=0;i<4;i++)rect(21,424-j*25+6*i,w-48-21*(i%3),2,slate)
+  rect(0,h-15,w,15,j?teal:red)
+  c.restore()
+ }
+ const map=new T.CanvasTexture(card);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ const paper=k.mats.hallPaper=new T.MeshLambertMaterial({map})
+ paper.customProgramCacheKey=()=> 'entry-paper'
+ paper.onBeforeCompile=p=>{
+  p.uniforms.night16=finishNight
+  p.fragmentShader='uniform float night16;\n'+p.fragmentShader.replace('#include <opaque_fragment>',
+   'outgoingLight=mix(outgoingLight,diffuseColor.rgb*(.975-.718*night16),.651);\n#include <opaque_fragment>')
+ }
+ for(let j of [0,1]){
+  const page=k.shapes['page16'+j]=new T.PlaneGeometry()
+  const uv=page.attributes.uv
+  for(let n=0;n<uv.count;n++)uv.setX(n,.5*(j+uv.getX(n)))
+ }
+}
+
+// No.1 south: two projecting bays, paired balcony stacks around the two
+// central ventilation slots, stepped cornices at levels 2, 8 and 10.
+// The second walk gives the low mansard blocks and the northern doors.
+function buildHome17(i,w,d,n){
+ const low=i>=16,twin=i>=5&&i<15,common=i===4
+ const f=fixture17('江湾生活园区 · '+i+(twin?'、'+(i+1):'')+' 号楼',X,Z,A/D,.069)
+ const k=fixture17(i+' 号楼 · 门斗、护栏与设备',X,Z,A/D,.071)
+ residenceMaterials17(f)
+ const {B,solid}=f,R=w*.5,S=d*.5,pitch=low?3.126:twin?3.043:3.098,base=common?3.754:3.456,h=base+(n-1)*pitch
+ const wall=low?'#d1c2ae':twin?'#c79b87':i===15?'#d2b19c':'#ceb4a1',edge=low?'#ecdfc8':'#e7d3bf',pier=low?'#a58c76':twin?'#a3796d':'#aa8b79'
+ const shadow='#746555',lintel='#746d64',sock='#826457',dark='#4c4440',sill='#d6cbbc'
+ const deck=(y,c,more=.165,H=.191)=>B(0,y,0,w+more*2,H,d+more*2,c)
+ function core(u,z,W,L,H){
+  // Leave real depth behind the two doors, instead of layering glass over
+  // the solid first-floor plinth. Preserve the upper storeys and side wings.
+  if(i===16&&W===w&&z===0){
+   const depth=2.48,half=2.817,side=W*.5-half
+   core(0,depth*.5,W,L-depth,H)
+   for(let hand of [-1,1])core(hand*(half+.5*side),.5*(depth-L),side,depth,H)
+   B(0,(H+base)*.5,.5*(depth-L),2*half,H-base,depth,wall,'render')
+   return
+  }
+  B(u,H*.5,z,W,H,L,wall,'render')
+  B(u,base*.5,z,W+.038,base,L+.038,sock,'render')
+  B(u,base+.011,z,W+.175,.191,L+.175,'#9d8a7d')
+  B(u,.541,z,W+.162,1.076,L+.162,'#64544f','slab')
+  B(u,1.068,z,W+.208,.073,L+.208,'#8b7f73')
+  solid(u,z,W,L)
+ }
+ function rise(u,z,W,L,Y,extra,skin=wall){
+  B(u,Y+extra/2,z,W,extra,L,skin,'render')
+  B(u,Y+extra-.33,z,W+.191,.156,L+.191,'#978374')
+  B(u,Y+extra-.13,z,W+.346,.242,L+.346,edge)
+  B(u,Y+extra+.059,z,W+.446,.148,L+.446,'#807973')
+  B(u,Y+extra+.157,z,W-.156,.066,L-.132,'#968f87')
+ }
+ function numberDoor(u,z,angle,id,W=5.657){
+  if(id===16)return dormVestibule178(f,k,[u,z,angle])
+  const away=id<4?.477:0
+  z+=(angle===180?-1:1)*away
+  const ag=houseFace17(f,u,z,angle),{b,label,line,put}=houseFace17(k,u,z,angle)
+  const r=min(.368,W*.074),x=W*.5,open=x-.473,shade='#353637',brass='#797465'
+  ag.b(0,1.857,.135-away*.5,W+.51,3.639,.455+away,edge,'render')
+  ag.solid(0,.147,W+.274,.439)
+  for(let s of [-1,1]){
+   let a=(x*.5+.083)*s
+   ag.b(a,1.782,.389,open,2.754,.097,'#373a39','sash')
+   b(a,2.667,.452,open+.028,.084,.092,shade,'s')
+   b(a,.418,.457,open+.104,.103,.125,shade)
+   b(a,1.556,.468,.085,2.179,.096,shade,'s')
+   b(a,1.562,.57,.212,.119,.057,'#744237')
+   for(let j of [-1,1]){
+    b(a+j*open*.497,1.808,.459,.109,2.81,.127,shade)
+    b(a+j*.122,1.389,.554,.042,.712,.046,brass,'s')
+    for(let q of [1.09,1.68])b(a+j*.122,q,.526,.024,.035,.103,brass,'s')
+   }
+   if(s===-1){
+    for(let q of [-1,1]){
+     b(a+q*open*.227,1.914,.497,open*.329,.767,.014,q===1?'#f2ebd9':'#ece9e3')
+     b(a+q*open*.227,2.196,.508,open*.305,.067,.015,'#b83527')
+     for(let l=0;l<6;l++)b(a+q*open*.227,2.028-l*.071,.508,open*(.184+.091*cos(l+.91)),.014,.015,'#696c65')
+    }
+   }else{
+    b(a,2.829,.465,.422,.127,.035,'#b0251f')
+    label('安全出口',a,2.833,.487,.381,.078,'#ffffff')
+   }
+  }
+  ag.b(0,1.925,.361,2*r+.049,3.82,.384,'#b18b74','render')
+  put('f',0,2.991,.607,r,.145,r,'#31251f','m',0,90)
+  label(''+id,0,3.003,.688,1.43*r,1.341*r,'#fcfaef',600)
+  b(0,3.541,.607,.149,.281,.149,shade,'s')
+  b(0,3.493,.69,.098,.17,.031,'#ffe6aa','a')
+  for(let v of [.005,2.338])ag.b(0,3.86,v,W+.628,.114,.139,'#3b3b38','s')
+  for(let v of [.79,1.574])b(0,3.842,v,W+.496,.041,.069,'#444e4f','s')
+  b(0,3.885,1.179,W+.511,.041,2.277,'#658183','g')
+  b(0,3.923,1.179,W+.511,.064,2.277,'#91a4a2','g')
+  for(let a=-3;a<=3;a++){
+   b(a*(W+.524)/6,3.801,1.183,.078,.174,2.478,shade,'s')
+   if(abs(a)===3)line(a*(W+.524)/6,4.992,.047,a*(W+.524)/6,3.954,2.294,.032,shade)
+  }
+  frame(u,z,angle,()=>{
+   stoneFlight17('生活园区 '+id+' 号楼 · 门前石阶',W+.114,.107,1.824,2,.354,.156,{flanks:[],base:.064,tint:'#d2c4b5',stone:'#ad9e8b',under:'#695e56'})
+   apron17(0,2.89,W+.289,1.653,.063,'#d2c5b5')
+  })
+ }
+ function cooler(g,u,y,v,hand){
+  const {b,put}=g
+  b(u,y,v,.714,.523,.341,'#c8c6ba')
+  b(u,y-.312,v,.83,.068,.472,'#686865','s')
+  put('c',u+.094*hand,y,v+.186,.209,.041,.209,'#585c57','m',0,90)
+  for(let j=-2;j<=2;j++)b(u+.094*hand,y+j*.074,v+.221,.377-.022*j*j,.022,.044,'#b4b5ad')
+  b(u+.094*hand,y,v+.228,.023,.367,.041,'#aca99e')
+  b(u-.221*hand,y+.056,v+.176,.123,.041,.025,'#628c97')
+  g.line(u-.308*hand,y-.058,v,u-.531*hand,y+.059,v+.042,.033,'#a59781')
+  g.line(u-.531*hand,y+.059,v+.042,u-.864*hand,y+.551,v-.126,.033,'#a59781')
+ }
+ function balcony(face,kit,u,y,z,width,depth,floor,code){
+  const {b}=face,top=y+.841
+  b(u,y+1.382,z+.046,width-.299,2.191,.098,'#465b63','sash')
+  b(u,y+.035,z+.5*depth,width+.013,.124,depth+.133,'#888073')
+  b(u,y+.342,z+depth,width-.101,.642,.134,edge,'render')
+  b(u,y+.656,z+depth,width-.079,.077,.174,'#b6afa3')
+  b(u,top+.298,z+depth,width-.069,.059,.067,'#474843','s')
+  for(let v of [-.375,0,.375])kit.b(u+width*v,top+.056,z+depth,.033,.477,.043,'#5c5b56','s')
+  kit.b(u,top+.034,z+depth,width-.135,.03,.047,'#565751','s')
+  kit.b(u,y+2.766,z+depth-.237,width-.134,.028,.024,'#666c6b','s')
+  if((code*7+i*11+floor*5)%13<3){
+   let cloth=['#d6d7d0','#85838c','#b2877f','#768496','#d1c298','#e8dfcf'][(code+floor+2*i)%6]
+   kit.b(u-.127,y+2.222,z+depth-.237,.703,1.134,.04,cloth,'m',-6,3)
+   kit.b(u+.485,y+2.372,z+depth-.236,.324,.807,.026,'#d8d6c9','m',3,-7)
+  }
+  if(floor<=1)for(let j=0;j<=8;j++)kit.b(u+(j/8-.5)*(width-.197),y+1.753,z+depth-.113,.023,2.348,.025,'#75736a','s')
+ }
+ function opening({b},g,u,y,z,W,H=1.767,jail=false,bar=false){
+  b(u,y,z+.052,W,H,.122,'#607384','sash')
+  b(u,y-H*.5-.068,z+.095,W+.146,.101,.226,sill)
+  g.b(u,y+H*.5+.06,z+.122,W+.112,.074,.277,'#a39183')
+  if(bar||jail){
+   for(let j=0;j<=(jail?9:5);j++)g.b(u+(j/(jail?9:5)-.5)*W,y+(jail?0:.326-H*.5),z+.199,.027,jail?H+.039:.673,.026,'#4b4b46','s')
+   g.b(u,y-H*.5+.639,z+.209,W+.084,.056,.057,'#454842','s')
+  }
+ }
+
+ if(twin){
+  // Five pairs share a continuous slab; each number has a separate entrance.
+  let W=w*.5,dx=W*.5
+  core(0,-.077,w-.066,d-1.36,h)
+  for(let side of [-1,1]){
+   let u=dx*side
+   B(u,h*.5,.322,5.226,h,d+2.041,'#be9886','render')
+   B(u,.648,.322,5.36,1.272,d+2.156,'#645246','slab')
+   solid(u,.322,5.23,d+2.031)
+   rise(u,.298,5.226,d+2.116,h-.12,1.882,wall)
+   if(i===5)rise(u,0,1.527,1.258,h+1.814,.369,'#929189')
+   B(u,h-.5,S+1.393,5.361,.474,.297,edge)
+   for(let front of [true,false]){
+    let a=front?0:180,q=front?u:-u
+    const face=houseFace17(f,0,0,a),kit=houseFace17(k,0,0,a),{b}=face
+    let center=S+(front?1.348:.722)
+    for(let s of [-1,1]){
+     let x=q+s*(dx+2.348)*.5
+     b(q+s*(dx-.644),h*.5,S-.452,.571,h,.684,pier,'render')
+     b(q+s*2.337,h*.5,center-.13,.519,h,.473,'#ad806d','render')
+     for(let j=0;j<n;j++){
+      let y=j===0?.061:base+(j-1)*pitch
+      opening(face,kit,x+s*.269,y+1.631,S-.693,2.163,1.741,j===0,j%3===2)
+      if(j%2===1)cooler(kit,x-s*1.369,y+1.191,S-.487,-s)
+      if(front||j>0)opening(face,kit,q+s*1.094,y+1.64,center,1.83,front?2.128:1.824,j===0,j%2===0)
+     }
+     if(front)kit.b(q+s*2.383,h*.5,center+.129,.081,h,.091,'#8b7668','s')
+    }
+   }
+   numberDoor(u,-S-.718,180,i+((i===7?side>0:side<0)?1:0),4.059)
+  }
+  deck(h-.35,'#c2a391',-.379,.317)
+  deck(h-.095,'#937c6f',-.327,.127)
+  deck(h+.059,'#95897f',-.586,.162)
+  for(let s of [-1,1]){
+   let face=houseFace17(f,0,0,90*s),kit=houseFace17(k,0,0,90*s)
+   for(let j=0;j<n;j++)opening(face,kit,s*.7,j*pitch+1.91,R,.917,1.51,j===0)
+  }
+ }else if(common){
+  activityHome17(f,k)
+ }else{
+  // On upper floors a complete, recessed wall lies behind the railings.
+  const recess=low?1.1:1.172,Y2=base+pitch,mainTop=h-(low?pitch:2*pitch),L=low?12.427:i===15?12.313:12.058
+  core(0,0,w,d-2*recess,h)
+  for(let s of [-1,1]){
+   let x=s*(R+L)*.5
+   core(x,0,R-L,d,h)
+   rise(s*(L+1.069),0,low?3.913:5.148,d+.442,h-.471,low?.691:2.523,wall)
+   B(x,h-.259,0,R-L+.423,.632,d+.474,edge)
+   B(x,h+.112,0,R-L+.594,.132,d+.614,lintel)
+   if(!low)B(x,h+.27,0,R-L-.071,.203,d-.178,'#978d83')
+  }
+  const N=10,bay=L*2/N
+  for(let side of [1,-1]){
+   const a=side===1?0:180
+   let face=houseFace17(f,0,0,a),kit=houseFace17(k,0,0,a),{b}=face
+   const steps=low?[0]:[i===1||i===3?11.57:-11.57]
+   const door=side<0,open=low?[1,2,4,5,7,8]:[0,1,2,3,4,5,6,7,8,9]
+   const noWindow=(u,j)=>door&&j===0&&steps.some(m=>abs(m-u)<3.25)
+   for(let s of [-1,1]){
+    let mid=s*(L+(R-L)*.5),size=R-L
+    b(s*(L+.271),h*.5,S+.211,.973,h,.534,pier,'render')
+    b(s*(L+.196),h*.5,S+.429,.704,h,.178,wall)
+    b(s*(R-.413),h*.5,S+.104,.691,h,.296,wall,'render')
+    b(s*(L+size*.512),h*.5,S+.137,.431,h,.353,pier,'render')
+    kit.b(s*(L+size*.514),h*.5,S+.323,.108,h,.145,'#89746a','s')
+    b(mid,mainTop,S+.164,size+.386,.362,.48,'#9c8a7c')
+    b(mid,mainTop+.164,S+.169,size+.537,.192,.56,edge)
+    for(let j=0;j<n;j++){
+     const y=(j?base+(j-1)*pitch:.123)+1.743
+     for(let l=0;l<2;l++){
+      let u=s*(L+size*(l?.716:.293))
+      if(noWindow(u,j))continue
+      opening(face,kit,u,y,S+.026,(low?1.837:2.016),j===0?1.915:1.878,!j,l===1&&j%3!==1)
+      if(j>0&&!low&&!l)cooler(kit,u+s*1.266,y-.384,S+.289,s)
+     }
+    }
+    if(!low){
+     b(s*(L+1.069),h+.976,S+.327,3.946,.239,.228,'#a29587')
+     for(let t=-3;t<=3;t++)b(s*(L+1.069)+t*.481,h+.639,S+.309,.131,.439,.21,'#ac9585')
+    }
+   }
+   for(let j=0;j<n;j++){
+    let y=j?base+(j-1)*pitch:.093
+    if(i===16&&door&&j===0){
+     for(const side of [-1,1])b(side*(L+2.738)*.5,y+.083,S-recess+.17,L-2.738,.191,.412,'#978678')
+    }else b(0,y+.083,S-recess+.17,L*2,.191,.412,'#978678')
+    for(let l=0;l<N;l++){
+     let u=(l+.5-N*.5)*bay
+     if(noWindow(u,j))continue
+     if(open.includes(l)&&j>0&&(side>0||low||l<2||l>7||j>n-3)){
+      balcony(face,kit,u,y,S-recess,bay,recess,j,l)
+     }else{
+      b(u,y+pitch*.5,S-.5*recess-.067,bay-.062,pitch,recess-.092,j?wall:sock,'render')
+      opening(face,kit,u,y+1.735,S-.118,bay-.424,1.858,!j)
+     }
+    }
+   }
+   for(let j=0;j<=N;j++){
+    let u=(j-N*.5)*bay,v=(j===5||j===0||j===10)
+    if(door&&steps.some(m=>abs(m-u)<2.936)){
+     b(u,(h+3.971)*.5,S-.386,.286,h-3.971,1.214,edge)
+     continue
+    }
+    b(u,h*.5,S-.376,v?.739:.307,h,1.543,v?pier:edge,'render')
+    if(v){
+     b(u,h*.5,S+.446,.472,h,.169,wall)
+     kit.b(u,h*.5,S+.542,.066,h,.069,'#927f72')
+    }
+    if(j===5&&!low)for(let q=0;q<n;q++)for(let t=0;t<7;t++)kit.b(u,.992+q*pitch+.154*t,S+.557,.34,.071,.058,'#645951','s')
+   }
+   for(let t of [-1,1]){
+    let u=t*L*.5
+    for(let [dy,H,dep,col] of [[-.404,.285,.549,'#8a7567'],[-.252,.355,.646,edge],[.007,.143,.717,'#7d746b'],[.137,.18,.851,'#d9c9b5']]){
+     b(u,Y2+dy,S+.322,L-.432,H,dep,col)
+    }
+    for(let j=0;j<16;j++)kit.b(u+(j-7.5)*(L-.639)/16,Y2-.512,S+.538,.245,.226,.299,'#c8b8a3')
+    for(let v of [-1,1]){
+     let x=u+v*(L-.984)*.5,clear=noWindow(x,0)?3.91:0
+     b(x,(Y2+clear)*.5,S+.292,.536,Y2-clear,.726,'#a69381','render')
+    }
+   }
+   b(0,mainTop,S+.246,2*L,.264,.466,'#9d8778')
+   b(0,mainTop+.156,S+.257,2*L+.6,.189,.596,edge)
+   b(0,h-.556,S+.028,L*2,.851,.46,wall,'render')
+   if(door)for(let u of steps)numberDoor(side*u,side*S,180,i)
+  }
+  for(let s of [-1,1]){
+   let face=houseFace17(f,0,0,-90*s),kit=houseFace17(k,0,0,-90*s)
+   for(let j=0;j<n;j++){
+    let y=j?base+(j-1)*pitch:.029
+    if(!low)for(let t of [-1,1])opening(face,kit,1.453*t,y+1.689,R+.012,.544,1.24,j===0)
+    if(j)kit.b(0,y,R+.033,d,.048,.076,'#b09b8d')
+   }
+   if(!low)face.b(0,.5*h,R+.032,.842,h,.08,pier,'render')
+   else{
+    face.b(0,1.932,R+.69,4.036,3.827,1.444,sock,'render')
+    face.b(0,3.878,R+.61,4.328,.274,1.767,'#b7a38f')
+    face.solid(0,R+.644,3.998,1.22)
+    for(let j=1;j<n;j++)opening(face,kit,0,base+(j-.5)*pitch,R,1.143,1.52,false,true)
+   }
+  }
+  deck(h-.284,edge,.319,.34);deck(h-.049,'#736961',.415,.157);deck(h+.136,'#a0998e',.079,.248)
+  if(low){
+   houseHip17(f,0,h+.378,0,w+1.117,d+1.164,2.66,5.417)
+   rise(0,0,4.461,4.717,h+1.329,1.711,'#bfa891')
+  }else if(i===3){
+   for(let u of [-1,1]){
+    houseHip17(f,u*10.611,h+.289,0,18.951,d+.503,2.094,3.991)
+    B(u*10.717,h+1.426,0,3.16,1.69,3.93,'#a79884','render')
+   }
+   rise(0,0,5.719,d+.112,h-.244,2.387)
+  }else{
+   rise(0,0,5.616,d+.247,h-.436,2.615)
+   for(let s of [-1,1]){
+    B(0,h+.881,s*(S+.187),4.248,.247,.176,'#9a8677')
+    B(0,h+1.09,s*(S+.203),4.432,.113,.245,edge)
+    B(s*(R-.159),h+.351,0,.338,.723,d,edge)
+    for(let t of [-1,1])B(s*7.174,h+.349,t*(S-.142),9.488,.731,.318,edge)
+    for(let l=0;l<3;l++){
+     let x=s*(7.182+.947*l)
+     B(x,h+.692,-1.932,.806,.846,1.083,'#b9b5a8')
+     f.C(x,h+1.13,-1.932,.297,.058,'#524f48')
+    }
+   }
+  }
+ }
+ f.finish(2174);k.finish(116)
+}
+
+
+// Student centre, number 4. The third walk fixes both the tall lettered
+// bay and the offset between the two doors. The left wing steps back.
+function gardenBrick17(f){
+ const m=f.mats.smallBrick=new T.MeshLambertMaterial()
+ m.customProgramCacheKey=()=> 'home-brick31'
+ m.onBeforeCompile=p=>{
+  p.uniforms.s31={value:stoneMap16};p.uniforms.e31=finishNight
+  p.vertexShader='varying vec3 stone31,n31;\n'+p.vertexShader.replace('#include <project_vertex>',`
+   #include <project_vertex>
+   stone31=(instanceMatrix*vec4(position,1.)).xyz;
+   n31=normalize(mat3(instanceMatrix)*normal);`)
+  p.fragmentShader='uniform sampler2D s31;uniform float e31;varying vec3 stone31,n31;\n'+p.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 uv=abs(n31.y)>.7?stone31.xz:vec2(dot(stone31.xz,vec2(n31.z,-n31.x)),stone31.y);
+   vec2 q=uv/vec2(.264,.074);
+   vec2 d=fwidth(q);
+   q.x+=step(.5,fract(.5*floor(q.y)))*.5;
+   vec2 joint=abs(fract(q+.5)-.5);
+   vec2 mortar=(1.-smoothstep(vec2(.006,.018),vec2(.02,.077)+.46*d,joint))*min(vec2(1.),.28/max(d,vec2(.01)));
+   float v=fract(52.982*fract(dot(floor(q),vec2(.06711056,.00583715))));
+   diffuseColor.rgb*=.968+.142*v+.316*(texture2D(s31,uv*.753).r-.483)-.406*max(mortar.x,mortar.y);
+   `).replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(.122,.093,.064)*e31;
+   #include <opaque_fragment>`)
+ }
+}
+function activityHome17(f,k){
+ gardenBrick17(f)
+ const {B,solid,label,put}=f
+ const wall='#c58d62',limestone='#efd49b',louvre='#bdaa89',top='#b39971',brown='#735041',trim='#997b53',dark='#413d34'
+ const skin='#63808a',window='#526f78',p=5.512,front=7.453
+ function volume(x,z,w,d,h){
+  B(x,h*.5,z,w,h,d,wall,'smallBrick')
+  B(x,.572,z,w+.117,1.117,d+.12,brown,'slab')
+  B(x,1.152,z,w+.258,.106,d+.15,trim)
+  B(x,h-.402,z,w+.215,.238,d+.21,top)
+  B(x,h-.164,z,w+.472,.21,d+.45,limestone)
+  B(x,h-.018,z,w+.601,.09,d+.625,trim)
+  B(x,h+.074,z,w-.226,.179,d-.146,'#9c9484')
+  solid(x,z,w,d)
+ }
+ volume(-5.495,-1.457,13.616,10.762,6.827)
+ volume(5.077,1.53,13.943,11.83,9.671)
+ for(let a of [180,90,-90]){
+  let g=houseFace17(f,0,0,a)
+  for(let j=0;j<5;j++)for(let y of [2.381,5.431]){
+   let u=1.862*(j-2)+(a===90?-1.49:1.227)
+   if(a===180){
+    g.b(u+4.744,y,6.884,1.312,1.714,.103,skin,'sash')
+    g.b(u-6.335,y,4.428,1.331,1.714,.115,skin,'sash')
+   }else{
+    g.b(u,y,a>0?12.32:12.061,1.243,1.715,.113,skin,'sash')
+    g.b(u,y-.877,a>0?12.362:12.112,1.451,.124,.197,limestone)
+   }
+  }
+ }
+ for(let i=0;i<4;i++){
+  B(-8.733+i*1.953,7.195,-4.22,1.252,.757,1.77,'#a19b91')
+  f.C(-8.733+i*1.953,7.62,-4.22,.481,.106,'#544f49')
+ }
+ function door(x,z,w,W,n,name=false){
+  B(x,1.953,z,w+.3,3.414,.261,'#9c795f','render')
+  B(x,1.855,z+.162,w,3.233,.179,dark)
+  for(let j=0;j<n;j++){
+   let u=x+w*((j+.5)/n-.5)
+   B(u,1.785,z+.282,w/n-.084,2.783,.07,window,'sash')
+   k.B(u,2.723,z+.328,w/n-.031,.077,.054,dark,'s')
+   k.B(u,.51,z+.317,w/n-.017,.157,.069,dark,'s')
+   if(j>0&&j<n-1){
+    k.B(u+(j%2?1:-1)*.302,1.581,z+.436,.037,.717,.051,'#bcab88','s')
+    if(j===1||j===n-2)k.B(u,1.874,z+.371,.243,.32,.036,'#ae3332','m',0,0,45)
+   }
+  }
+  if(name){
+   B(x,3.463,z+.446,w+.169,.318,.335,'#4f4744')
+   label('复旦学生超市   江湾店',x,3.482,z+.624,w*.882,.268,'#f5eddf')
+  }
+  frame(x,z,0,()=>{
+   stoneFlight17('4 号楼 · 学生活动中心入口',W,.203,1.514,2,.316,.129,{base:.079,flanks:[],tint:'#cfbeaa',stone:'#b09c86'})
+  })
+ }
+ door(p,front+.029,5.681,7.239,6,true)
+ door(-6.966,3.961,8.839,9.328,10)
+ B(-7.167,3.703,4.791,10.898,.22,2.365,'#aba7a1','s')
+ for(let j=0;j<5;j++){
+  let u=-7.187+(j-2)*1.947
+  B(u,4.719,4.001,1.681,1.273,.184,limestone)
+  B(u,4.717,4.113,1.545,1.132,.113,skin,'sash')
+  k.B(u,3.564,5.37,.187,.072,.178,'#fff2ca','a')
+ }
+ for(let y of [4.04,5.525,6.198])B(-6.775,y,4.011,11.381,.154,.241,limestone)
+ // Centre fanlight with a shallow segmental arch and a high oculus.
+ for(let [y,h,tint] of [[3.769,.162,trim],[4.175,.794,limestone],[4.698,.226,limestone],[6.993,.121,top],[7.211,.196,limestone],[8.804,.133,top],[9.014,.161,limestone]]){
+  B(p,y,front+.136,13.137,h,.293,tint)
+ }
+ for(let j=0;j<11;j++){
+  let u=p+(j-5)*1.096
+  k.B(u,4.202,front+.319,.057,.646,.116,top)
+  if(abs(j-5)>1)B(p+(j-5)*.771,7.979,front+.149,.231,.806,.195,limestone)
+ }
+ for(let j=0;j<36;j++){
+  let u=(j-17.5)*.161,h=1.119-.101*u*u
+  B(p+u,4.817+h*.5,front+.062,.1613,h,.155,'#424239')
+  B(p+u,4.799+h,front+.203,.267,.199,.304,limestone,'m',0,0,-11*u)
+ }
+ for(let l=-2;l<=2;l++){
+  let u=l*1.425,h=1.145-.097*u*u
+  B(p+u,4.79+h*.5,front+.166,.134,h+.123,.153,limestone)
+ }
+ B(p,6.064,front+.204,.393,.639,.241,limestone)
+ for(let [r,v,c] of [[.898,.079,trim],[.835,.161,limestone],[.616,.233,'#948478'],[.58,.277,'#606960']])put('f',p,7.961,front+v,r,.167,r,c,'m',0,90)
+ for(let s of [-1,1]){
+  let u=p+s*5.879
+  volume(u,front-1.247,s<0?3.595:2.398,3.581,s<0?10.469:9.989)
+  let v=front+.628
+  B(u,1.038,v,2.108,1.678,.357,'#8a6150','smallBrick')
+  B(u,1.859,v,2.406,.177,.489,limestone)
+  B(u,4.283,v,1.359,4.729,.201,dark)
+  for(let l of [-1,0,1]){
+   let a=l*.4
+   B(u+a,4.301,v+.103+(l?0:.107),.348,4.62,.044,'#8a8b7a','m',16*l)
+   for(let t=0;t<5;t++)k.B(u+a,2.597+t*.851,v+.147+(l?0:.107),.396,.058,.065,dark,'s',16*l)
+  }
+  for(let y of [7.092,7.387])B(u,y,v-.043,s<0?3.877:2.621,.191,.361,limestone)
+  B(u,8.617,v,1.526,1.527,.217,limestone)
+  B(u,8.614,v+.144,1.218,1.214,.122,'#796a57')
+  B(u,8.623,v+.216,1.132,1.115,.046,'#aaaba1')
+ }
+ for(let [j,text] of ['江湾生活园区','学生活动中心'].entries()){
+  let x=-1.418-.334*j
+  for(let t=0;t<text.length;t++)label(text[t],x,6.213-.412*t,8.048,.319,.352,'#f9eed1')
+ }
+ k.B(-1.516,1.622,8.144,.791,.351,.053,'#a02e20')
+ for(let a=0;a<7;a++)k.B(-1.853+a*.112,1.614,8.181,.077,.093,.019,'#f3d58a')
+ apron17(.671,11.763,25.028,8.866,.07,'#ddd0ba')
+ apron17(-6.994,5.81,10.587,4.019,.071,'#ddd0ba')
+ for(let j=0;j<8;j++)for(let l=0;l<21;l++){
+  if((j+2*l)%3===0)k.B(-11.164+l*1.172,.074,8.899+j*.907,1.147,.008,.878,'#a9a6a0')
+ }
+ k.B(-12.063,.211,9.457,3.032,.421,4.37,'#967c65','m')
+ k.B(-12.063,.461,9.457,3.121,.106,4.516,'#c3a27b')
+ k.B(-12.063,.548,9.457,2.67,.09,4.143,'#66704b')
+ k.solid(-12.063,9.457,3.034,4.371)
+ const tre=planeGrove17(X,Z,A/D,'学生活动中心西侧砖树池',.061)
+ tre.plant(-12.062,9.461,7.904,2.991,.528)
+ tre.finish()
+}
+
+
+// Profiled masonry and steel gates. The entrance faces the foot crossing.
+function houseArch17(f,face,r,spring,top,dep,wall,trim,tick,base=0,x=0,z=0){
+ const s=new T.Shape()
+ s.moveTo(-r,spring);s.absarc(0,spring,r,pi,0,true)
+ s.lineTo(r,top);s.lineTo(-r,top);s.closePath()
+ const geo=new T.ExtrudeGeometry(s,{depth:dep,bevelEnabled:false,curveSegments:32})
+ geo.translate(x,base,z-dep*.5)
+ const obj=new T.Mesh(geo,new T.MeshLambertMaterial({color:wall,side:T.DoubleSide}))
+ obj.castShadow=obj.receiveShadow=true;f.group.add(obj)
+ let p=(i,N,dr)=>[x-cos(i*pi/N)*(r+dr),base+spring+sin(i*pi/N)*(r+dr)]
+ for(let side of [-1,1]){
+  let V=z+side*(dep*.5+.04)
+  for(let j=0;j<48;j++){
+   for(let [rad,c,w] of [[.021,trim,.103],[.149,tick,.044]]){
+    let [a,b]=p(j,48,rad),[c1,d]=p(j+1,48,rad)
+    face.line(a,b,V,c1,d,V,w,c,'m',true)
+   }
+  }
+  for(let j=1;j<16;j++){
+   let [a,b]=p(j,16,.174),[c,d]=p(j,16,min(.831,top-spring-r-.097))
+   face.line(a,b,V-side*.032,c,d,V-side*.032,.014,tick,'m',true)
+  }
+  face.b(x,base+spring+r+.21,V+side*.051,.613,.771,.21,trim)
+  face.b(x,base+spring+r-.189,V+side*.071,.427,.125,.188,tick)
+ }
+}
+// A dim patch of reflected light on the wall, independent of the orbit camera.
+function washHome17(f,x,y,z,w,h,c,side=1){
+ const geo=new T.PlaneGeometry(w,h)
+ const mat=new T.ShaderMaterial({uniforms:{night:finishNight,tint:{value:new T.Color(c)}},
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec2 v;uniform float night;uniform vec3 tint;
+  void main(){
+   float d=length((v-.5)*vec2(2.34,2.));
+   float a=pow(max(0.,1.-d),1.7);
+   gl_FragColor=vec4(tint,a*night*.885);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`})
+ const obj=new T.Mesh(geo,mat)
+ obj.position.set(x,y,z);obj.rotation.y=side>0?0:pi;f.group.add(obj)
+}
+function residenceGates17(){
+ const ivory='#efe0bc',buff='#d4b79a',gold='#a89777',bark='#784c42',base='#65574f',iron='#262724',brown='#8f5949',light='#ffe5a4'
+ frame(...entry16[6].slice(0,3),()=>{
+  const f=fixture17('国权北路 · 生活园区三孔门',X,Z,A/D,.067)
+  residenceMaterials17(f)
+  const {B,C,put,label,solid,rail}=f
+  const a=houseFace17(f),r=3.114,Y=4.047,H=8.024
+  houseArch17(f,a,r,Y,H,1.573,ivory,'#f6ebcd','#b6a887')
+  function upright(x,w,h,depth,slim=false){
+   B(x,h*.5,0,w,h,depth,ivory,'render')
+   solid(x,0,w,depth)
+   B(x,.726,0,w+.065,1.452,depth+.195,base,'slab')
+   B(x,1.451,0,w+.114,.129,depth+.242,'#a38975')
+   for(let s of [-1,1]){
+    B(x,1.487+(h-1.487)*.5,s*(depth*.5+.061),w*.691,h-1.477,.141,bark,'render')
+    if(!slim){
+     B(x,(h+1.315)*.5,s*(depth*.5+.145),.154,h-1.364,.148,'#dfc5a1')
+     B(x,h-.614,s*(depth*.5+.174),.354,.717,.17,'#efd9b7')
+    }
+   }
+   for(let [dy,dw,dh,col] of [[-.132,.225,.203,bark],[.031,.348,.134,brown],[.115,.488,.113,'#704539'],[.21,.628,.111,ivory]])B(x,h+dy,0,w+dw,dh,depth+dw,col)
+  }
+  for(let s of [-1,1]){
+   let x=s*4.691,dir=s>0?1:0
+   upright(x,1.969,H,2.051)
+   upright(s*8.989,1.139,5.267,1.819,true)
+   B(s*3.407,Y*.5,0,.586,Y,1.577,ivory,'slab')
+   B(s*3.407,(Y+H)*.5,0,.586,H-Y,1.577,ivory,'render')
+   B(s*3.422,.528,0,.636,1.035,1.657,'#7a6251','slab')
+   B(s*3.443,Y-.034,0,.769,.149,1.828,'#e6d2b6')
+   solid(s*3.407,0,.586,1.58)
+   B(s*7.042,4.406,0,2.887,1.727,1.559,ivory,'render')
+   for(let t of [-1,1]){
+    B(s*7.043,4.412,t*.801,2.731,.749,.131,ivory)
+    B(s*7.019,3.898,t*.78,2.657,.423,.054,'#a89476')
+    for(let u=-4;u<5;u++)B(s*7.019+u*.264,3.989,t*.84,.151,.245,.121,'#e1cdab')
+    B(s*7.012,3.771,t*.821,.349,.721,.201,'#f6e6bf')
+    B(s*7.051,4.761,t*.838,2.712,.066,.142,'#baa38a')
+   }
+   B(s*7.69,5.589,0,3.891,.656,1.888,buff,'render')
+   B(s*7.669,5.964,0,4.297,.168,2.046,'#bda58c')
+   B(s*7.664,6.057,0,4.345,.094,2.11,'#f4e4c9')
+   B(s*8.979,6.189,0,.894,.268,1.181,buff)
+   for(let [a,h,col,wd,dep] of [[8.344,1.082,'#daae88',2.119,2.318],[8.917,.168,ivory,2.434,2.632],[9.046,.128,'#ab8975',2.763,2.761],[9.124,.15,'#f1dec6',2.947,2.824]]){
+    B(x,a+.512,0,wd,h,dep,col,'render')
+   }
+   for(let t of [-1,1]){
+    B(x,8.527,t*1.188,.294,.138,.219,'#49392c','s')
+    B(x,8.617,t*1.198,.269,.083,.192,light,'a')
+    washHome17(f,x,8.891,t*1.171,2.411,1.277,'#ffd76f',t)
+    let [u,v]=xy(x,t*1.336)
+    bulbs.push([u,8.698,v])
+   }
+   // Both iron leaves stand open, with a circular medallion and a rising top.
+   const side=houseFace17(f,s*(r-.12),.073,s===1?-89:89)
+   const b=side.b
+   let U=s*1.429
+   for(let t of [-1,1]){
+    let u=U+t*1.387
+    b(u,1.676,0,.132,3.288,.138,iron,'s')
+    side.put('c',u,3.377,0,.103,.107,.104,iron,'s')
+    side.put('o',u,3.49,0,.078,.117,.078,iron,'s')
+   }
+   for(let y of [.144,.543,1.087,2.459,2.75])b(U,y,0,2.774,.088,.083,iron,'s')
+   for(let j=0;j<14;j++){
+    let x=U+(j-6.5)*.189,h=2.928+.347*(j/7-.929)**2
+    b(x,h*.5+.04,0,.04,h,.037,iron,'s')
+    side.put('p',x,h+.126,0,.071,.226,.071,iron,'s')
+   }
+   side.put('f',U,1.696,s*.065,.555,.103,.555,'#383737','s',0,90)
+   side.put('f',U,1.696,s*.131,.488,.044,.488,'#8e8071','s',0,90)
+   side.put('f',U,1.696,s*.164,.454,.04,.454,'#494641','s',0,90)
+   for(let t of [-1,1])f.label('復',...side.pt(U,1.698,t*.202),.558,.615,'#9f9385',(s>0?-89:89)+(t<0?180:0))
+   side.solid(U,0,2.759,.159)
+   for(let u of [5.753,8.26]){
+    B(s*u,1.462,-.581,.124,2.902,.134,iron,'s')
+    B(s*u,1.38,-1.464,.074,.088,1.796,iron,'s')
+    for(let j=0;j<12;j++)B(s*u,1.391,-.658-j*.154,.043,2.611,.044,iron,'s')
+    for(let y of [.251,.71,2.24,2.496])B(s*u,y,-1.534,.052,.063,1.905,iron,'s')
+    solid(s*u,-1.557,.146,1.908)
+   }
+  }
+  B(0,8.767,0,7.914,1.439,1.799,buff,'render')
+  for(let [y,w,h,d,col] of [[7.998,7.743,.128,1.998,'#95866f'],[8.154,7.61,.13,2.081,ivory],[9.282,7.795,.097,2.077,'#927e66'],[9.391,7.972,.174,2.345,ivory],[9.561,8.672,.084,2.507,'#ae9479']])B(0,y,0,w,h,d,col)
+  label('复旦大学江湾生活园区',0,8.718,.916,6.043,.648,'#553124',0,700)
+  B(8.968,2.583,.997,.651,.263,.099,'#493629')
+  B(8.968,2.583,1.047,.592,.216,.025,'#c2aa68')
+  // White fabric cover and a short divider, leaving the central path open.
+  let x=-1.459,W=10.074,rear=-7.54,l=8.412
+  for(let s of [-1,1]){
+   for(let j=0;j<4;j++){
+    let v=rear-l*.5+j*l/3,u=x+s*(W*.5-.079)
+    C(u,1.696,v,.051,3.358,'#bebcb3','s')
+    B(u,.522,v,.128,.978,.126,'#716a5c')
+    for(let j=0;j<5;j++)B(u,.218+j*.153,v,.15,.073,.136,'#e5b73c')
+    solid(u,v,.106,.107)
+    rail(u,3.197,v,u-s*.872,3.611,v,.052,'#8c8d88','s')
+    rail(u,3.453,v,x,4.134,v,.082,'#a5a8a6','s')
+   }
+   let z=rear+s*(l/2-.023)
+   B(x,3.408,z,W,.466,.059,'#d2d5d4')
+   for(let j=0;j<3;j++){
+    let u=(j+.5)/3
+    B(x,3.65+j*.136,z,W*(1-u),.153,.06,'#cfd3d2')
+   }
+   B(x+s*W*.25,3.854,rear,hypot(W*.5,.614),.106,l+.312,'#d1d4d3','m',0,0,-s*6.947)
+   B(x+s*W*.494,3.414,rear,.108,.343,l+.182,'#9d9f9c')
+   B(x+s*.763,3.611,rear,.123,.079,3.05,'#fff4d8','a')
+  }
+  B(x,4.167,rear,.197,.091,l+.366,'#acaeae','s')
+  for(let u of [-1.934,-4.316]){
+   for(let v of [-4.296,-6.416,-8.54,-10.656]){
+    B(u,.573,v,.108,1.122,.102,'#9e9f98','s')
+    B(u,.132,v,.391,.181,.363,'#676966')
+   }
+   for(let y of [.239,1.062])B(u,y,-7.47,.059,.064,6.459,'#d1cfc0','s')
+   for(let j=0;j<39;j++)B(u,.648,-4.317-j*.166,.031,.815,.032,'#c6c8c4','s')
+   solid(u,-7.451,.09,6.446)
+  }
+  booth16(12.172,-1.501,4.896,4.097,3.641,1)
+  houseHip17(f,12.172,3.787,-1.501,5.751,4.836,1.299,1.976)
+  for(let j=0;j<3;j++)boothShade17(j)
+  function boothShade17(j){
+   let u=10.095+j*2.07
+   B(u,1.816,.621,.31,3.396,.246,bark,'render')
+   B(u,3.427,.623,.482,.298,.412,buff,'slab')
+  }
+  fence16(-9.622,0,5.867,-1,1)
+  fence16(14.672,-.095,21.774,1,1)
+  f.finish(933)
+ })
+ frame(...entry16[7].slice(0,3),()=>{
+  booth16(-5.439,-.627,3.616,3.559,3.271,1)
+  const q=fixture17('国政路 · 南侧出入口',X,Z,A/D,.061)
+  houseHip17(q,-5.439,3.418,-.627,4.476,4.229,1.014,1.851)
+  for(let s of [-1,1]){
+   stone16(3.428*s,0,.726,.976,2.518,1);lantern16(s*3.428,2.807,0,.212)
+   retract16(3.028*s,-.132,-s,.762)
+  }
+  fence16(-7.142,.891,3.137,-1,1)
+  fence16(3.827,.033,3.403,1,1)
+  q.finish(682)
+ })
+}
+
+
+// L-shaped No.0: the five wide shops and the narrow bays on Guoquan
+// North Road lead around a chamfer to the long Guozheng Road wing.
+function diningCorner17(){
+ frame(...entry16[6].slice(0,3),()=>{
+  const f=fixture17('光华餐厅 · 国权北路沿街立面',X,Z,A/D,.054)
+  const k=fixture17('生活园区 0 号楼 · 橱窗和室外机',X,Z,A/D,.114)
+  const {B,C,put,label,solid}=f
+  residenceMaterials17(f);gardenBrick17(f)
+  const ivory='#e6ceb0',trim='#f1ddbe',stone='#b8a084',welt='#8d7861',base='#594339',red='#724d40',steel='#423d37',dye='#6c6153'
+  const gl='#5d7179',cx=-31.449,x0=-47.463,x1=-15.435,dz=-3.984
+  let run=[x0,-45.147,-42.695,-37.411,-32.214,-26.869,-21.049,x1]
+  // Continuous roof slab with a cut corner.
+  const outline=[[x1,dz],[x1,-13.794],[-38.041,-13.794],[-47.463,-24.686],[-47.463,-54.563],[-58.192,-54.563],[-58.192,-11.845],[x0,dz]]
+  function floor(y,col,h,lo=outline){
+   const path=new T.Shape(lo.map(([x,z])=>new T.Vector2(x,-z)))
+   const geo=new T.ExtrudeGeometry(path,{depth:h,bevelEnabled:false})
+   geo.rotateX(-pi*.5);geo.translate(0,y,0)
+   const o=new T.Mesh(geo,new T.MeshLambertMaterial({color:col,side:T.DoubleSide}));f.group.add(o)
+   o.castShadow=o.receiveShadow=true
+  }
+  floor(.084,'#aea08c',.243)
+  floor(4.106,ivory,4.383);floor(8.488,'#8d8579',.176)
+  B(cx,2.19,-10.631,32.023,3.929,6.255,ivory,'render');solid(cx,-8.78,32.017,9.481)
+  B(-52.844,2.142,-33.219,10.631,4.214,42.654,ivory,'smallBrick')
+  solid(-52.844,-33.219,10.691,42.679)
+  floor(.338,'#ceaf89',3.772,[[-58.183,-11.829],[-47.452,-3.971],[-47.451,-7.518],[-38.041,-7.518],[-38.041,-13.786],[-47.462,-24.682],[-58.183,-24.682]])
+  solid(-51.258,-11.731,12.418,8.164,36.226)
+  solid(-43.16,-15.574,8.911,8.554,49.031)
+  let corners=[...outline,outline[0]]
+  for(let j=0;j<outline.length;j++){
+   let [[x,z],[u,v]]=corners.slice(j,j+2)
+   const a=Math.atan2(v-z,u-x)/D,l=hypot(v-z,u-x)
+   const g=houseFace17(f,(x+u)*.5,(z+v)*.5,a)
+   for(let [y,h,w,c] of [[4.142,.143,.159,welt],[4.411,.273,.181,trim],[4.67,.1,.24,stone],[7.943,.161,.156,stone],[8.255,.274,.237,trim],[8.489,.144,.354,welt],[8.685,.294,.319,ivory],[8.882,.136,.373,trim]]){
+    g.b(0,y,.011,l+.176,h,w,c,'render')
+   }
+   if(j===7)continue
+   const count=max(1,Math.round(l/4.843)),w=l/count
+   for(let bay=0;bay<count;bay++){
+    const u=(bay+.5-count/2)*w
+    g.b(u,6.166,.061,w*.692,2.249,.162,gl,'sash')
+    g.b(u,4.94,.109,w*.721,.176,.284,stone)
+    g.b(u,7.364,.113,w*.732,.118,.264,trim)
+    g.b(u,6.173,.155,.074,2.253,.038,steel)
+    if(j!==0&&j!==6&&j!==3&&j!==1){
+     g.b(u,2.071,.098,w*.63,2.316,.171,gl,'sash')
+     g.b(u,3.262,.14,w*.757,.138,.296,stone)
+     g.b(u-w*.5+.063,2.183,.176,.514,4.292,.375,red,'smallBrick')
+     g.b(u-w*.5+.063,.559,.198,.648,1.093,.459,base,'slab')
+     g.b(u-w*.5+.063,4.387,.211,.689,.189,.484,trim)
+    }else{
+     g.b(u,2.15,.067,w*.657,2.629,.098,gl,'sash')
+     g.b(u-w*.469,2.249,.177,.439,4.425,.42,red,'smallBrick')
+     g.b(u-w*.469,.486,.217,.503,.966,.467,base,'slab')
+    }
+   }
+  }
+  // The public threshold has a broad shallow step and individual stone pilasters.
+  frame(cx,dz,0,()=>stoneFlight17('0 号楼 · 国权北路店前石阶',32.716,-.166,1.091,2,.294,.124,{base:.076,stone:'#ae9f8d',tint:'#c9c0af',flanks:[]}))
+  for(let [j,u] of run.entries()){
+   B(u,2.578,dz+.023,.704,5.036,.769,red,'smallBrick')
+   B(u,.797,dz+.065,.842,1.581,.952,base,'slab')
+   B(u,1.556,dz+.102,.871,.134,1.003,welt)
+   B(u,4.827,dz+.044,.831,.28,.951,'#513c31')
+   B(u,4.997,dz+.049,.962,.106,1.012,stone)
+   B(u,5.118,dz+.049,.184,.227,.244,steel,'s')
+   solid(u,dz+.013,.694,.764)
+   if(j===7)break
+   let x=(run[j+1]+u)*.5,width=run[j+1]-u,W=width-.824,hw=width*.624
+   B(x,5.958,dz+.073,hw+.103,2.321,.224,base)
+   B(x,5.959,dz+.195,hw,2.237,.095,gl,'sash')
+   for(let l of [-1,0,1])B(x+hw*.25*l,5.956,dz+.261,.041,2.226,.064,steel,'s')
+   for(let y of [5.436,6.392])B(x,y,dz+.251,hw,.064,.051,steel,'s')
+   B(x,4.789,dz+.169,hw+.185,.138,.362,welt)
+   B(x,7.281,dz+.113,hw+.439,.113,.336,trim)
+   if(j<2){
+    B(x,1.814,dz-.151,W+.217,2.971,.189,gl,'sash')
+    B(x,3.704,dz-.033,W+.249,.826,.257,steel)
+    continue
+   }
+   const lawson=j===6,print=j===5,black=j===3||j===4,fresh=j===2
+   const color=lawson?'#2175b4':print?'#eeeae2':fresh?'#74b738':j===3?'#292321':'#393435'
+   const lip=dz+.477
+   B(x,3.519,dz+.213,width-.102,.993,.413,'#473e38')
+   B(x,3.511,lip,width-.241,.844,.127,color,black?'m':'a')
+   B(x,4.038,dz+.356,width-.261,.099,.89,steel,'s')
+   B(x,3.017,dz+.157,W+.366,.107,.631,steel)
+   for(let s of [-1,1]){
+    k.B(x+s*W*.366,4.301,dz+.356,.059,.489,.064,'#777973','s')
+    k.B(x+s*W*.268,4.16,dz+.627,W*.429,.076,.393,'#aeb1af','s')
+    k.B(x+s*W*.268,4.111,dz+.782,W*.422,.038,.074,'#f5ebd2','a')
+   }
+   if(lawson){
+    B(x,3.521,lip+.081,width-.27,.456,.051,'#2583b3','a')
+    for(let s of [-1,1])B(x,3.523+s*.31,lip+.117,width-.317,.048,.026,'#d7edef','a')
+    label('LAWSON',x-.193,3.528,lip+.146,2.561,.417,'#ffffff',0,900)
+    label('罗',x+1.268,3.64,lip+.153,.208,.17,'#fffce2')
+    label('森',x+1.268,3.418,lip+.153,.208,.17,'#fffce2')
+   }else if(print){
+    label('阿英全剪',x-1.08,3.514,lip+.075,1.638,.391,'#9d3b23')
+    label('校园图文',x+1.493,3.514,lip+.075,1.902,.398,'#306794')
+    for(let s of [-1,1]){
+     k.B(x-2.321,3.565,lip+.102,.043,.494,.041,'#625743','s',0,0,s*31)
+     k.put('c',x-2.317+s*.153,3.306,lip+.093,.057,.039,.057,'#625743','m',0,90)
+     k.B(x+.304,3.515+s*.113,lip+.114,.288,.139,.064,s>0?'#3479a3':'#d7962b','m',0,0,-26)
+     k.B(x+s*2.238,2.337,dz+.182,.144,1.255,.211,'#ede9e2','a')
+     for(let j=0;j<7;j++)k.B(x+s*2.238,1.841+j*.152,dz+.298,.139,.077,.047,j%2?'#437098':'#a04b3e','m',0,0,-31)
+    }
+   }else{
+    // Unreadable lettering is deliberately left off the two dark fascias.
+    for(let l=-1;l<=1;l++)B(x+l*1.288,3.015,dz+.416,1.131,.061,.092,black?'#f6d591':'#fffbcf','a')
+    if(black){
+     put('f',x-W*.368,3.558,lip+.121,.272,.045,.28,'#e0b662','a',0,90)
+     B(x-W*.368,3.558,lip+.167,.201,.372,.051,'#754f30','m',0,0,22)
+     for(let s of [-1,1])B(x+.413,3.51+s*.251,lip+.081,2.811,.031,.063,'#b5955d')
+    }
+   }
+   // The illuminated shelves sit behind the glazing, with real side walls and ceiling.
+   B(x,1.742,dz-3.38,W+.337,3.049,.158,lawson?'#edd8ac':print?'#eae4d2':fresh?'#d1d6ae':'#92664b',lawson||print?'a':'m')
+   for(let s of [-1,1])B(x+s*W*.5,1.694,dz-1.632,.088,3.261,3.396,'#c7b797')
+   B(x,3.067,dz-1.559,W,.183,3.41,'#d4cebb')
+   for(let q=0;q<3;q++){
+    k.B(x,2.944,dz-.529-q*1.081,W-.482,.072,.131,'#fff8da','a')
+    k.B(x,2.891,dz-.529-q*1.081,W-.464,.042,.082,'#fff6cd','l')
+   }
+   for(let t=0;t<5;t++){
+    let u=x+(t-2)*W*.2
+    k.B(u,1.685,dz-.107,W*.195,2.572,.024,gl,'g')
+    k.B(u-W*.1,1.669,dz-.097,.063,2.618,.08,steel,'s')
+    k.B(u,2.583,dz-.033,W*.2,.074,.097,steel,'s')
+    k.B(u,.399,dz-.037,W*.2,.087,.071,steel,'s')
+    if(t===1||t===2)k.B(u+(t===1?1:-1)*.353,1.354,dz+.036,.039,.469,.064,'#c1b9a7','s')
+    if(!t)k.B(u,1.889,dz-.016,.426,.555,.028,lawson?'#af3324':'#d7ab6e')
+   }
+   B(x+.627,.827,dz-1.826,2.271,.994,.622,lawson?'#d8b895':print?'#b3ada1':'#75584c')
+   B(x+.617,1.353,dz-1.783,2.306,.114,.705,'#d1c4a7')
+   k.B(x+.347,1.63,dz-1.786,.56,.352,.047,'#343938','m',0,14)
+   if(lawson||fresh){
+    let swatches=['#db6255','#dada99','#458c7d','#f4d2a6','#75a7ad','#e69743']
+    for(let j=0;j<4;j++){
+     k.B(x,.684+j*.446,dz-2.871,W-.067,.06,.579,'#e8dcc4','a')
+     for(let l=0;l<18;l++){
+      let u=x+(l-8.5)*.213,c=swatches[(j*7+Math.floor(l/3))%6]
+      k.B(u,.834+j*.447,dz-2.76,.189,.268,.211,c)
+      k.B(u,.86+j*.447,dz-2.623,.166,.071,.067,'#fff4e1','a')
+     }
+    }
+   }else{
+    for(let t of [-1,1]){
+     k.B(x+t*.945,1.81,dz-3,.941,.827,.174,black?'#895749':'#7a949f')
+     for(let y of [.864,1.178,1.514])k.B(x-W*.382,y,dz-1.257,.617,.221,.831,'#d6c7ac')
+    }
+   }
+   for(let t of [-1,1]){
+    let u=x+t*(width*.5-.831)
+    k.B(u,4.907,dz+.532,.839,.533,.456,'#b7b6b2')
+    k.B(u,4.617,dz+.522,.978,.077,.587,'#57554f','s')
+    k.put('c',u+.121,4.914,dz+.779,.219,.033,.218,'#535652','m',0,90)
+    for(let l=-2;l<=2;l++)k.B(u+.121,4.916+l*.073,dz+.806,.365,.023,.026,'#878981')
+    k.rail(u-.377,4.957,dz+.683,u-.513,5.305,dz+.159,.032,'#776f67')
+   }
+   let [lx,lz]=xy(x,dz+.359)
+   bulbs.push([lx,2.878,lz])
+  }
+
+  // Vertical red channel letters on the return and the service canopy.
+  B(-46.69,3.448,dz+.69,.93,5.733,.908,'#633227','s')
+  B(-46.69,3.413,dz+1.196,.753,5.397,.187,'#7d221b')
+  put('f',-46.69,5.559,dz+1.318,.327,.103,.327,'#ffc960','a',0,90)
+  for(let [l,t] of Array.from('江湾光华餐厅').entries()){
+   label(t,-46.69,4.829-l*.631,dz+1.319,.513,.598,'#f64736',0,700)
+  }
+  washHome17(f,-46.69,3.46,dz+1.311,1.148,5.527,'#f92711')
+  let aw=houseFace17(f,-52.837,-7.926,36.232)
+  aw.b(0,3.114,1.069,7.711,.223,2.653,'#726664','s')
+  aw.b(0,3.327,2.318,7.818,.479,.138,'#574239')
+  aw.b(0,3.079,2.323,7.727,.058,.149,'#eda551','a')
+  for(let s of [-1,1]){
+   aw.b(3.354*s,1.526,2.163,.169,3.016,.169,steel,'s')
+   aw.solid(s*3.354,2.163,.177,.177)
+  }
+  for(let a of [-1,1])for(let k=0;k<3;k++){
+   let v=-26.466-k*5.807
+   B(-52.148+a*2.771,9.08,v,1.703,.859,2.611,'#b3afa3')
+   for(let n of [-1,1])C(-52.148+a*2.771,9.528,v+n*.562,.453,.114,'#4c4e4a')
+  }
+  for(let j=0;j<7;j++){
+   let x=-19.854-j*3.903
+   B(x,9.06,-11.189,1.327,.748,1.03,'#b3aea0')
+   C(x,9.454,-11.19,.344,.091,'#454849')
+  }
+  for(let u of [-51.228,-49.047]){
+   B(u,9.377,-50.255,1.574,1.526,1.521,'#a7907a')
+   B(u,10.142,-50.255,1.794,.191,1.611,'#656662')
+  }
+  // Footpath leading inside the courtyard beside No.17.
+  apron17(-45.199,-40.173,4.781,31.081,.062,'#d4c6b5')
+  apron17(-28.566,-15.616,22.613,4.124,.063,'#dccebc')
+  apron17(-60.366,-32.961,4.462,45.179,.077,'#c7bca9')
+  frame(-47.385,-39.731,-90,()=>stoneFlight17('光华餐厅 · 园区内侧门槛',6.271,.062,1.074,2,.298,.124,{flanks:[],base:.062}))
+  const beds=houseFace17(f,-47.421,-39.734,-90)
+  beds.b(0,3.741,1.014,6.367,.211,2.189,'#706353','s')
+  for(let j=0;j<6;j++){
+   beds.b((j-2.5)*.915,1.699,.237,.876,2.51,.173,gl,'sash')
+   beds.b((j-2.5)*.915,3.093,.192,.874,.254,.173,'#c0c9c4')
+  }
+  f.finish(1016);k.finish(124)
+ })
+}
+
+
+// Local coordinates of the north-road gate. Positive V points out to Gate 6.
+// The road and footpath builders share their centre lines with the map and collision tests.
+function homeLanes17(paths){
+ const [gx,gz,ga]=entry16[6],ca=cos(ga*D),sa=sin(ga*D)
+ const G=(u,v)=>[gx+ca*u-sa*v,gz+sa*u+ca*v],P=residenceSheet17
+ const gp=a=>a.map(p=>G(...p)),pp=a=>a.map(p=>P(...p))
+ const mask=[],roads=[],corners=[]
+ function remember(name,points,w){
+  if(name)paths[name]=points.filter((_,i)=>i%4===0||i===points.length-1)
+  for(let j=0;j<points.length;j+=2)mask.push([points[j][0],points[j][1],w*.5])
+  return points
+ }
+ function drive(name,points,w,params={}){
+  const path=samplePath17(points,.635)
+  roads.push({name,points,w,path,params})
+  return path
+ }
+ function walk(name,points,w,y=.061){
+  return remember(name,branchWalk17(points,w,y,true,false,'#d3c3ad'),w)
+ }
+ // Gate passage, three-way turn by the clipped hedge, and the loop around
+ // the grove. The road never cuts across the middle of the garden.
+ drive('main',gp([[0,10.197],[0,.088],[0,-17.13],[.038,-37.889],[.195,-57.534],[.136,-80.106],[.08,-129.249],[.054,-159.696],[.511,-170.089],[3.211,-177.161]]),7.432,{bump:[34.271,123.238],dash:true})
+ drive('south',gp([[-65.643,-61.572],[-57.246,-61.57],[-45.141,-62.086],[-29.218,-63.529],[-18.33,-63.803],[-7.461,-63.573],[.119,-63.01]]),5.552,{bump:[23.42]})
+ drive('bay16',gp([[-7.092,-63.463],[-7.591,-69.84],[-7.604,-84.282],[-7.552,-100.735],[-7.493,-116.573]]),4.684,{bump:[23.704]})
+ drive('lower',gp([[-34.295,-63.24],[-34.22,-79.437],[-34.056,-95.428],[-34.411,-116.574],[-34.337,-141.439],[-34.272,-161.868],[-34.171,-169.397]]),5.391)
+ drive('link16',gp([[-34.31,-116.426],[-24.21,-116.481],[-8.431,-116.576],[.023,-116.652]]),5.048)
+ drive('gardenEast',pp([[780,689],[786,653],[772,615],[743,596],[726,560],[710,505],[694,470],[654,425],[605,403],[545,398],[487,399],[429,406],[388,424],[368,449]]),6.62,{bump:[13.11,76.79]})
+ drive('marketApproach',pp([[783,646],[805,627],[829,619],[867,618],[966,618],[1079,618]]),6.829,{dash:true})
+ drive('marketEast',pp([[889,618],[876,598],[870,568],[870,525],[869,489],[891,474],[984,474],[1080,474]]),6.352)
+ drive('eastBack',pp([[711,488],[740,473],[805,472],[868,472],[888,474]]),6.335)
+ drive('eastBench',pp([[873,564],[918,561],[1022,561],[1078,561]]),4.48)
+ drive('eastEnd',pp([[1074,476],[1108,485],[1114,510],[1110,573],[1099,599],[1075,618]]),6.176)
+ // Western courts. The seven teaching-staff buildings are laid out as five
+ // paired volumes whose entrances face the inner aisles.
+ drive('west',pp([[368,449],[355,482],[327,527],[298,575],[278,615],[250,647]]),5.978)
+ drive('teachersNorth',pp([[487,397],[490,352],[490,309],[483,286],[481,272]]),6.463)
+ drive('court78',pp([[313,274],[370,276],[459,282],[511,284],[654,283],[688,283]]),5.893)
+ drive('court11',pp([[371,443],[354,422],[328,415],[279,415],[232,412]]),4.886)
+ drive('court13',pp([[312,544],[270,548],[200,548],[145,543]]),4.734)
+ drive('to18',gp([[-35.118,-175.09],[-35.458,-172.334],[-34.151,-166.529]]),5.323)
+ const touches=(x,z,other,r)=>other.path.some(([a,b])=>abs(x-a)<r&&abs(z-b)<r&&sqHome(x-a,z-b)<r*r)
+ function sqHome(dx,dz){return dx*dx+dz*dz}
+ for(let [j,r] of roads.entries()){
+  const {name,points,w,params}=r
+  const y=.05+j*.00131
+  const stop=(x,z,s,d,l)=>{
+   if(name==='main'&&(d<25.41||d>71.496&&d<78.849))return true
+   if(name==='south'&&(d<19.2||d>62.14))return true
+   if(name==='marketApproach'&&s<0&&x<413)return true
+   if(name==='bay16'&&(s<0||d>22.682&&d<28.224)||name==='main'&&s<0&&d>95.037&&d<102.161)return true
+   if(name==='lower'&&s>0&&d<30.7)return true
+   return roads.some(q=>q!==r&&touches(x,z,q,q.w/2+1.354))
+  }
+  remember(name,roadway17(points,w,y,{stop,head:.916,end:1.066,...params}),w)
+ }
+ // Concrete cut-throughs to the paired doors. Leave a pair of grass islands
+ // in the court between 7/8 and 9/10.
+ const sand='#d9cebd',brick='#c3ab95',road='#f8f6f1'
+ for(let [x,z,w,d] of [[325,266,44,43],[388,260,43,57],[451,256,14,53],[524,253,35,51],[424,232,196,10],[231,401,43,48],[269,410,51,24],[147,532,36,43],[233,540,86,23],[301,607,18,17]]){
+  let a=P(x,z)
+  apron17(...a,w*.24064,d*.24064,.044,brick,0)
+ }
+ for(let [i,x,z,a,w,d] of houseBlocks17){
+  if(i===4)continue
+  frame(x,z,a,()=>{
+   const pair=i>=5&&i<=13,stops=i>=16?[0]:pair?[-w*.25,w*.25]:[i===1||i===3?-11.57:11.57]
+   const front=-d/2
+   apron17(0,.031,w+2.977,d+(pair?4.201:3.455),.041,sand)
+   for(let [j,u] of stops.entries()){
+    const target=({1:-11.953,2:-10.31,3:-15.45,5:-11.77,7:-20.36,9:-9.533,11:-9.387,13:-9.60,15:-16.77,16:-17.76,17:-18.22,18:-17.15,19:-16.70})[i]
+    const start=front-1.766
+    let width=i>=16?5.981:pair?3.146:4.051
+    apron17(u,(target+start)*.5,width,abs(start-target)+.04,.048,brick)
+    let line=[xy(u,target),xy(u,front-(pair?3.554:3.379))]
+    paths['door'+(i+(pair&&(i===7?j===1:j===0)?1:0))]=line
+    for(let v=target;v<start;v+=.818)mask.push([...xy(u,v),width*.5])
+   }
+   if(i>=15){
+    for(let s of [-1,1])apron17(w*.346*s,front-1.481,3.757,2.407,.052,'#cec0a9')
+   }
+  })
+ }
+ // Sidewalks in the numbered court and access to the two gardens.
+ walk('gardenWest',pp([[488,399],[498,440],[526,487],[559,504],[599,516],[616,518]]),1.741)
+ walk('gardenFork',pp([[529,492],[536,526],[523,550],[508,568]]),1.48)
+ walk('gardenCut',pp([[527,546],[561,525],[583,516]]),1.317)
+ walk('gardenSide',pp([[652,513],[672,507],[707,482]]),1.537)
+ walk('gardenSouth',pp([[638,532],[641,556],[629,581],[606,599],[589,618]]),1.663)
+ walk('gardenNarrow',pp([[634,572],[628,601],[606,630]]),1.215)
+ walk('northCorner',pp([[666,420],[680,402],[692,365],[711,319],[703,293],[683,285]]),1.631)
+ walk('rear3',pp([[679,415],[689,407],[697,405]]),1.61)
+ walk('east1',pp([[818,696],[844,667],[869,667]]),2.102)
+ for(let [u,v,w,d] of [[324,660,26,73],[339,649,20,45],[263,673,68,29],[272,639,29,55],[304,607,39,17]]){
+  apron17(...P(u,v),w*.24,d*.24,.043,sand,29.36)
+ }
+ // Broad paving in front of the campus supermarket and parking in its shade.
+ const plaza=[[767,596],[786,579],[845,574],[857,585],[864,613],[840,623],[789,624],[759,613]]
+ pavement17(pp(plaza),.046,brick)
+ for(let x of [761,782,807,835])apron17(...P(x,494),2.46,7.347,.043,sand)
+ apron17(...P(1126,566),8.201,35.734,.043,brick)
+ for(let x of [924,993,1045])apron17(...P(x,590),1.929,15.284,.043,brick)
+ // The public crossing lines up with the two facing portals. The exit lanes
+ // and the shop threshold use different pavers.
+ roadsAtResidenceGates17(G,walk,paths)
+ return {P,G,pp,gp,roads,mask,walk,corners}
+}
+
+function roadsAtResidenceGates17(G,walk,paths){
+ const sand='#dbc9b6',rust='#c9b59d',grey='#d1ccc1'
+ frame(...entry16[6].slice(0,3),()=>{
+  for(let s of [-1,1]){
+   apron17(6.802*s,-3.661,6.39,27.153,.048,grey)
+   apron17(s<0?-5.598:5.419,-32.493,s<0?4.128:3.552,46.86,.041,rust)
+  }
+  // The projecting canopy and entrance lie across a band of granite paving.
+  apron17(-.176,-4.846,19.515,15.832,.0477,'#d4c9bc')
+  apron17(-31.686,1.051,33.182,9.832,.067,'#c8b6a9')
+  apron17(-28.165,7.805,37.682,3.69,.066,grey)
+  pavement17([[-51.81,-10.697],[-46.472,-4.016],[-44.474,-4.066],[-44.374,5.88],[-59.669,5.88],[-61.73,3.55],[-61.547,-11.846]],.069,rust)
+  apron17(-62.269,-29.877,4.616,57.681,.042,'#ccbcac')
+  pavement17([[-65.371,-10.561],[-57.262,-10.732],[-57.258,5.79],[-47.085,5.773],[-47.085,9.764],[-56.269,9.705],[-60.731,8.71],[-63.81,6.18],[-65.489,2.108]],.052,grey)
+  apron17(44.473,4.716,71.872,6.29,.054,grey,-1.016)
+  apron17(14.848,.827,12.782,3.025,.046,rust)
+  for(let [u,v,w,d] of [[17.891,6.917,15.283,2.045],[-16.882,8.539,15.441,1.997],[-39.026,8.642,26.134,1.624]]){
+   finishDetail(()=>{
+    for(let t of [-1,1])box(u,.116,v+t*d/2,w,.142,.171,'#bcb1a5')
+   })
+  }
+  // Outward-facing pavement and return lane serving No. 0.
+  apron17(-29.421,-16.841,23.089,5.976,.059,'#d8cdc1')
+  apron17(-13.489,-17.417,9.588,4.531,.06,'#cfb9a9')
+  apron17(-40.548,-38.171,12.868,27.061,.041,'#d4c8b6')
+  apron17(-41.817,-54.931,9.373,17.109,.045,'#d8caba')
+  apron17(-30.889,-54.423,11.093,3.185,.047,sand)
+  apron17(-20.054,-21.844,28.237,4.684,.043,rust)
+  paths.gardenCourt=[G(-32.086,-63.629),G(-38.295,-57.934),G(-42.676,-52.271),G(-43.171,-39.774),G(-42.11,-27.086),G(-36.354,-19.628),G(-21,-17.691),G(-9.297,-17.105),G(0,-17.42)]
+  // A deliberately continuous pedestrian crossing, from one curb to the other.
+  for(let i=0;i<16;i++){
+   const v=10.04+i*1.009
+   box(.609+v*.019,.045,v,5.982,.014,.527,'#dedacf',-1.051)
+  }
+  for(let s of [-1,1])for(let i=0;i<11;i++)box(6.56*s+i*5.64*s,.036,17.668-s*i*.102,2.581,.012,.127,'#e1ba55',-1.046)
+  for(let s of [-1,1])box(5.611*s,.034,17.66+4.086*s,.39,.014,7.563,'#e3dcca',-1.094)
+  for(let s of [-1,1])for(let i=0;i<8;i++)box(7.086*s+i*s*5.655,.036,17.616-s*i*.099+4.278*s,2.61,.012,.108,'#d6d3be',-1.025)
+  for(let [x,z,a] of [[-14.056,21.879,0],[13.494,13.36,180]])arrow17(x,z,a,'ahead',.033,1.196)
+  for(let [x,z,a] of [[1.732,-30.937,-90],[-1.76,-27.365,90],[1.719,-47.581,-90],[-1.735,-52.877,90],[1.759,-89.916,-90],[-1.681,-118.559,90],[1.653,-148.45,-90]]){
+   arrow17(x,z,a,'ahead',.065,.918)
+  }
+  for(let [u,v] of [[-2.913,-22.106],[1.447,-34.397],[-.877,-67.37],[1.043,-139.731],[-2.656,-104.947],[-32.534,-97.021],[-31.816,-62.776]])manhole17(u,v,.072)
+  // Small curb ends either side of the crosswalk.
+  finishDetail(()=>{
+   for(let s of [-1,1])for(let j=0;j<46;j++){
+    let x=(j+7.083)*s
+    box(x,.094,9.437-.017*x,.998,.147,.18,'#b2a89c',-1.07)
+   }
+  })
+ })
+ paths.toSix=[G(0,-17.241),G(0,4.991),G(1.21,23.366),G(1.224,39.74)]
+ paths.shop=[G(-45.713,.647),G(-36.123,.823),G(-19.093,1.063),G(-10.354,1.329),G(-6.811,4.611)]
+ frame(...entry16[7].slice(0,3),()=>{
+  apron17(.014,2.746,8.673,10.332,.042,grey)
+  for(let s of [-1,1])apron17(s*7.379,5.284,8.154,3.994,.041,grey)
+ })
+}
+
+
+// Landscape layout uses the same plan coordinates as the dormitory footprints.
+// Reserve hard surfaces as well as the actual swept paths of pedestrians.
+function residenceGreen17(paths,zone){
+ const {P,G,mask}=zone,angle=entry16[6][2]
+ let random=481472
+ const R=()=>((random=Math.imul(random,1664525)+1013904223>>>0)/4294967296)
+ const taken=[]
+ const reserve=(x,z,r=.85)=>taken.push([x,z,r])
+ const plane=planeGrove17(355,849,0,'生活园区 · 林荫道与中庭香樟',.031)
+
+ const grove=(p,h=11,r=.369*h,b=.027,c=null,k=1)=>{
+  frame(355,849,0,()=>plane.plant(p[0]-355,p[1]-849,h,r,b,c,k))
+  reserve(...p,1.87)
+ }
+ const accent=['#66804c','#6d8750','#5e8246','#81a149','#547337','#668843','#47733f','#638754','#7b884a']
+ const tuft=(p,h=7,c=null)=>{tree(...p,h,c||accent[Math.floor(R()*accent.length)],true,'local17');reserve(...p,h*.231)}
+ const hedge=(u,v,w,d,h=.852,a=0)=>{
+  let p=G(u,v),l=Math.ceil(w/1.39)
+  frame(...p,a+angle,()=>{
+   shade(...p,w*.639,.293,d*.968)
+   box(0,.133,0,w,.193,d,'#483f32')
+   box(0,.132+h*.347,0,w-.127,h*.731,d-.153,'#405926')
+   for(let i=0;i<=l;i++)reserve(...xy(w*(i/l-.5),0),d*.526)
+   finishDetail(()=>{
+    const n=Math.ceil(w/.463)
+    for(let i=0;i<n;i++)for(let j of [-1,1]){
+     const t=R(),s=h*(.881+.159*t),x=(i+.5-n*.5)*(w-.207)/n
+     part(sprig15,x,.151+s*.427,d*.198*j,1.014,s*1.463,d*1.042,t<.27?'#456630':t>.82?'#719142':'#537636',j*R()*13)
+    }
+   })
+  })
+ }
+ const f=fixture17('生活园区 · 室外设施与照明',...G(0,0),angle,.039)
+ const {B,C,put,O,solid,rail}=f
+ const oil='#2a3131',cap='#676961',white='#dadad1',satin='#9a9990'
+ function lamp(u,v,dir=0,h=4.237){
+  const g=houseFace17(f,u,v,dir)
+  C(u,h*.493,v,.06,h-.103,cap,'s')
+  C(u,.56,v,.103,1.094,oil,'s');C(u,.143,v,.155,.217,oil)
+  C(u,1.136,v,.092,.222,oil,'s')
+  for(let y of [1.08,1.14])C(u,y,v,.098,.019,satin,'s')
+  g.line(0,h-.224,0,.187,h-.046,0,.052,cap)
+  g.line(.187,h-.046,0,.57,h,.01,.052,cap)
+  g.put('o',.686,h,.008,.372,.081,.157,oil,'s',0,0,4)
+  g.put('o',.706,h-.054,.008,.297,.052,.143,'#fff6d8','a',0,0,4)
+  const p=G(...g.at(.715,0))
+  bulbs.push([p[0],h-.087,p[1]])
+  solid(u,v,.164,.164);reserve(...G(u,v),.72)
+ }
+ function fire(u,v){
+  C(u,.476,v,.106,.776,'#b3211c','s')
+  C(u,.162,v,.158,.161,'#6e342c','s');C(u,.243,v,.144,.059,'#c64631','s')
+  for(let y of [.664,.862,.901])C(u,y,v,.149,.042,'#bf2421','s')
+  O(u,.912,v,.138,.062,.138,'#af2319')
+  C(u,.974,v,.046,.091,'#b03827','s')
+  rail(u-.209,.539,v,u+.21,.539,v,.076,'#be281b')
+  for(let s of [-1,1])rail(u+s*.173,.539,v,u+s*.214,.539,v,.088,'#969588')
+  for(let q=0;q<6;q++)C(u+.122*sin(q*pi/3),.948,v+.122*cos(q*pi/3),.012,.035,'#b1876c','s')
+  solid(u,v,.28,.233);reserve(...G(u,v))
+ }
+ const K={...zone,f,R,angle,reserve,grove,tuft,hedge,lamp,fire}
+ entryStreet17(K,paths)
+ residenceSquare17(K,paths)
+ grapeCourt17(K,paths)
+ villageBoundary17(K,paths)
+ // Keep the green voids of the site plan open. Additional trees are placed in
+ // small clusters along the boundaries and at the rear of the paired blocks.
+ const blocks=houseBlocks17.map(([,x,z,a,w,d])=>[x,z,cos(a*D),sin(a*D),w*.5,d*.5])
+ const edge=[[409,76],[1198,523],[1041,793],[903,703],[850,754],[719,805],[606,894],[342,749],[265,716],[57,605]]
+ const inside=(x,z)=>{
+  let yes=false
+  for(let j=0,k=edge.length-1;j<edge.length;k=j++){
+   let [a,b]=edge[j],[c,d]=edge[k]
+   if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a)yes=!yes
+  }
+  return yes
+ }
+ const clear=(x,z,r)=>{
+  if(blocks.some(([a,b,c,s,w,d])=>abs(c*(x-a)+s*(z-b))<w+r+1.381&&abs(c*(z-b)-s*(x-a))<d+r+1.433))return false
+  if(taken.some(([a,b,l])=>(a-x)**2+(b-z)**2<(l+r+.24)**2))return false
+  if(mask.some(([a,b,w])=>(a-x)**2+(b-z)**2<(w+r+.233)**2))return false
+  return true
+ }
+ const areas=[[394,94,792,481,63],[64,222,413,620,74],[346,148,654,380,16],[374,425,734,638,31],[846,439,1120,707,15],[298,675,689,878,14]]
+ for(let [a,b,c,d,n] of areas){
+  for(let j=0,t=0;j<n*17&&t<n;j++){
+   let u=a+(c-a)*R(),v=b+(d-b)*R()
+   if(!inside(u,v))continue
+   if(u<425&&v>372&&v<453||u<306&&v>477||u>727&&v>520&&u<884||u>880&&u<1139&&v>562&&v<673||u>316&&u<565&&v>218&&v<283||u>554&&v>370&&u<708&&v<495||u>=606&&u<=666&&v>485&&v<565)continue
+   let p=P(u,v),h=4.9+R()*6.27
+   if(clear(...p,h*.231)){tuft(p,h);t++}
+  }
+ }
+ f.finish(463);plane.finish(572)
+}
+
+
+function entryStreet17(k,paths){
+ const {G,P,f,angle,grove,tuft,lamp,hedge,fire,reserve,R}=k
+ const {B,C,put,solid,rail}=f,smoke='#373e41',grey='#858680'
+ // Through the gates the crowns nearly touch. Standard trees on the road
+ // itself have bare lower stems so that approaching traffic remains visible.
+ for(let s of [-1,1]){
+  const vs=s<0?[-13.52,-26.38,-35.09,-45.23,-54.29,-73.44,-84.51,-94.41,-102.44,-122.77,-129.06,-141.31,-152.43,-163.44]:[-10.08,-20.93,-32.623,-41.568,-49.89,-73.64,-85.73,-93.07,-104.71,-113.338,-126.77,-138.85,-171.482]
+  for(let [i,v] of vs.entries()){
+   let x=s*(v<-60?5.49+.88*R():7.425+.62*R())
+   if(v<-111&&v>-141&&s===1)x+=.927
+   if(v<-68&&v>-112&&s<0)x=-4.562
+   grove(G(x,v),10.24+2.394*R(),4.294+R()*1.035,.016,null,1.13)
+   reserve(...G(x,v),1.176)
+  }
+  const street=s<0?[-23.241,-42.881,-58.107,-70.976,-86.868,-103.053,-124.693,-147.262,-168.017]:[-19.832,-36.071,-51.272,-79.368,-98.618,-119.983,-137.602,-169.81]
+  for(let v of street)lamp((s<0?-1:1)*(v<-62?4.493:4.733),v,s<0?0:180,4.24+.261*R())
+ }
+ // Square box hedging at the gate, low shoulder planting on the inside.
+ for(let q of [[-17.104,8.484,14.672,1.755,.737],[-39.021,8.576,25.634,1.285,.707],[17.939,6.917,14.951,1.798,.716],[32.94,6.551,11.889,1.706,.776,-1.06],[-12.401,-.966,5.096,1.318,1.315],[-11.645,-9.086,12.938,1.363,1.21,90],[16.718,-4.836,6.818,1.839,1.059],[-8.867,-29.779,13.154,1.86,.694,90],[-8.929,-49.766,12.445,1.781,.619,90],[8.307,-28.075,10.866,1.417,.871,90],[8.638,-42.76,13.527,1.875,.868,90],[7.894,-82.531,22.016,1.89,.732,90],[-4.524,-78.386,11.003,.858,.642,90]]){
+  hedge(...q)
+ }
+ // Close off the back of the paving at the two gate piers, leaving the
+ // little lane beside the shop and the two small arches open.
+ for(let [u,v,h,r] of [[-12.686,-3.142,11.468,4.236],[17.057,-2.084,10.089,4.718],[22.819,-2.355,11.125,4.817],[32.853,-2.788,10.198,4.319],[-28.067,7.088,6.233,2.253],[-43.185,7.376,5.846,1.898],[-57.902,5.57,8.507,3.35]]){
+  grove(G(u,v),h,r)
+ }
+ frame(...G(0,0),angle,()=>{
+  // Two separate signal heads for the street and crosswalk.
+  function lantern(x,z,deg,high,n,red=true){
+   const face=houseFace17(f,x,z,deg)
+   C(x,high*.493,z,.07,high+.163,grey,'s')
+   C(x,.358,z,.122,.611,smoke,'s')
+   face.b(.011,high+.061,0,.136,.127,.143,grey)
+   face.b(0,high-.205,.131,.369,n*.313+.077,.199,'#272d2d')
+   for(let i=0;i<n;i++){
+    let y=high-.205+((n-1)*.5-i)*.304
+    const on=red?i===0:i===n-1
+    face.put('f',0,y,.239,.137,.028,.137,'#171d1c','m',0,90)
+    face.put('f',0,y,.256,.105,.029,.105,on?(red?'#ed3730':'#47d487'):'#323735',on?'l':'s',0,90)
+    face.b(0,y+.135,.284,.273,.026,.17,smoke,'s',0,21)
+   }
+   solid(x,z,.122,.122)
+  }
+  lantern(-9.125,8.971,86.7,4.818,3)
+  lantern(-8.744,7.888,0,2.31,2)
+  lantern(9.86,7.536,-92,4.575,3)
+  lantern(8.936,6.844,0,2.378,2)
+  for(let [x,z] of [[-25.193,7.609],[-53.417,7.463],[26.005,6.555]]){
+   lamp(x,z,90,7.311)
+   rail(x,6.293,z,x,7.163,z+1.431,.051,'#898881')
+   rail(x,7.163,z+1.431,x,7.304,z+2.655,.053,'#898881')
+   put('o',x,7.3,z+2.775,.142,.132,.512,'#81807e','s')
+   B(x,7.207,z+2.902,.239,.071,.748,'#fff2c2','a')
+  }
+  fire(9.711,-17.067)
+  fire(-5.098,-68.989)
+  fire(5.945,-140.814)
+  cameraPost17(-5.595,-58.583,82.75,2.614,4.728)
+  cameraPost17(6.339,-170.692,-83.426,1.354,4.37)
+  // Curb access, the street bicycle bay and parking in the yard behind the shops.
+  for(let [x,z,n] of [[-21.736,3.507,9],[-34.719,3.47,9],[-46.356,3.679,5]])for(let t of [-1,1])B(x,.077,z+1.141*t,n,.006,.066,'#d5cdc0')
+  apron17(-53.261,2.214,7.945,4.726,.076,'#b8b0a7')
+  for(let i=0;i<9;i++){
+   let v=-25.159-i*3.389
+   B(-39.291,.061,v,5.625,.008,.098,'#ece8d4')
+   if(![1,3,5,6].includes(i))continue
+   curbCar17(-38.795,v-1.617,87+3*sin(i*45),['#dedacf','#343538','#495369','#969391','#d6d1c8'][i%5],i%3,.053)
+  }
+  for(let q of [[-35.734,-23.81,6.974,1.87,.602],[-32.676,-54.726,5.179,1.322,.656]])hedge(...q)
+  for(let [x,v] of [[-33.488,-27.941],[-33.113,-36.784],[-32.817,-45.89],[-32.696,-53.881]]){
+   grove(G(x,v),8.87,3.537)
+  }
+  for(let [x,v] of [[-45.85,-51.223],[-45.788,-31.057],[-60.487,-41.471],[-60.776,-18.648],[-38.515,-19.073],[-16.394,-15.713]])lamp(x,v,0,4.292)
+ })
+ const racks=[]
+ for(let [x,z,n] of [[-44.031,3.793,4],[-38.106,3.591,7],[-31.439,3.5,2],[-24.981,3.643,7],[-17.652,3.621,3]]){
+  for(let j=0;j<n;j++)racks.push([x+j*.865,z+.257*sin(x*3+j*24),-97+15*cos(j*1.691+x),j+2,j%3!==0,.074])
+ }
+ bikeLot17('光华餐厅 · 橱窗前的非机动车',...G(0,0),angle,racks)
+ bikeLot17('生活园区 · 门卫旁',...G(0,0),angle,[[8.81,2.791,-83,3,true],[10.158,2.673,-111,1,true],[-6.598,1.981,-60,2,true],[-5.127,2.594,-134,8,false],[15.771,.971,-37,4,true]])
+}
+
+
+// Winter wrapping and the parked scooters at the turn to number 16.
+// The fabric follows a bent centreline, with a separate cord around it.
+function residenceSquare17(k,paths){
+ const {G,P,grove,tuft,f,R,angle,hedge,lamp,fire,reserve}=k
+ const {B,C,O,solid,put,rail}=f
+ function wrapped(x,z,h,r,t,sgn){
+  const pt=y=>[x+sgn*(y*t+.082*sin(4.77*y)),.07+h*y,z+.114*sin(3.9*y+t)]
+  const skirt=y=>r*(y<.18?.414+2.341*y:y<.81?.792+.163*sin(9.11*y):.898+.181*sin(6.23*y))
+  const verts=[],idx=[]
+  for(let j=0;j<=43;j++)for(let l=0;l<16;l++){
+   let a=l*pi/8,y=j/43
+   let [u,q,v]=pt(y)
+   let r=skirt(y)*(.954+.028*sin(a*7+t*37)+.023*sin(y*46+2*a)+.051*sin(y*91+3.1*a))
+   let top=y<.934?1:Math.sqrt(max(0,1-((y-.934)/.066)**2))
+   verts.push(u+cos(a)*r*top,q,v+sin(a)*r*.861*top)
+   if(j){let i=j*16+l,m=j*16+(l+1)%16;idx.push(i-16,i,m,i-16,m,m-16)}
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals()
+  const mat=f.mats.wrap||(f.mats.wrap=new T.MeshLambertMaterial({color:'#347669',side:T.DoubleSide}))
+  let o=new T.Mesh(g,mat);o.castShadow=o.receiveShadow=true;f.group.add(o)
+  let prev
+  for(let i=0;i<=116;i++){
+   let a=i*.405,y=.089+i*.00732,[u,q,v]=pt(y),w=skirt(y)*1.012
+   let p=[u+w*cos(a),q,v+w*.861*sin(a)]
+   if(prev)rail(...prev,...p,.012,'#b5baa3','m')
+   prev=p
+  }
+  solid(x,z,.447,.421)
+  reserve(...G(x,z),.722)
+ }
+ // Island behind a pruned edge, planted with a curved ribbon of yellow flowers.
+ for(let [x,z,h,r,t,s] of [[-12.285,-58.631,2.811,.262,.274,1],[-10.476,-58.408,3.147,.274,.225,-1],[-9.099,-58.269,2.92,.298,.244,1],[-5.568,-58.477,2.613,.329,.362,-1]])wrapped(x,z,h,r,t,s)
+ frame(...G(0,0),angle,()=>{
+  finishDetail(()=>{
+   for(let j=0;j<42;j++){
+    let x=-12.698+.193*j,z=-59.56+.018*(j*.2-4)**2
+    part(sprig15,x,.207,z,.521,.371,.516,j%2?'#63853b':'#7e9649')
+    for(let i=0;i<3;i++)O(x+R()*.15,.307+.081*R(),z+R()*.317-.144,.048,.037,.047,R()>.342?'#f4cc47':'#dedcb9')
+   }
+   for(let j=0;j<7;j++)part(sprig15,-8.949+cos(j*4.683)*.358,.524,-58.636+sin(j*4.683)*.453,1.056,.887,.785,'#51744b')
+  })
+  // The line at the dorm entrance is broken to allow the turn into the door.
+  apron17(-10.213,-88.446,4.974,34.947,.042,'#b7aa92')
+  for(let i=0;i<12;i++){
+   let v=-70.386-i*3.32
+   if(abs(v+88.56)<3.923)continue
+   B(-9.447,.061,v,.085,.009,1.7,'#e8b843')
+  }
+  for(let v of [-75.914,-96.513])arrow17(-7.851,v,-90,'ahead',.075,.797)
+  for(let s of [-1,1]){
+   for(let v of [2.743,4.015]){
+    let a=-9.148,w=-88.565+s*v
+    put('p',a,.388,w,.129,.668,.122,'#387296')
+    C(a,.301,w,.158,.116,'#e9e7dc')
+    C(a,.123,w,.186,.105,'#2c404e')
+    C(a,.503,w,.102,.116,'#dedfd3')
+   }
+   rail(-9.148,.587,-88.565+2.743*s,-9.148,.607,-88.565+4.015*s,.024,'#d5d0ba')
+  }
+  for(let v of [-78.371,-93.69,-103.181])youngTree17(-11.177,v,6.109,1.531,v,'#699347',false)
+  // Rows of low windows on the short end of the bicycle room.
+  for(let [u,v,w] of [[-21.72,-70.173,2.252],[-14.119,-70.162,2.38],[-17.796,-68.814,3.788]]){
+   B(u,1.311,v,w,.926,.319,'#33393c')
+   B(u,1.821,v+.083,w+.098,.144,.265,'#d1c9b7')
+   B(u,1.008,v+.129,w+.043,.36,.217,'#62564d')
+   for(let j=1;j<4;j++)B(u+(j/4-.5)*w,1.314,v+.176,.066,.875,.095,'#545455','s')
+  }
+  apron17(-18.06,-67.429,12.297,4.389,.05,'#b8aa93')
+ })
+ const parking=[]
+ function quilt(u,v,a,tint){
+  const g=houseFace17(f,u,v,a)
+  g.put('o',.341,.911,0,.253,.199,.438,tint)
+  g.b(.28,.68,.011,.361,.605,.612,tint,'m',0,0,-13.7)
+  for(let s of [-1,1]){
+   g.put('o',.134,.714,s*.285,.212,.348,.112,tint,'m',0,0,-12)
+   g.put('o',.158,.986,.338*s,.237,.126,.121,tint)
+   g.put('o',.017,.968,.331*s,.087,.067,.073,'#655e60')
+   g.line(.17,.841,.396*s,.428,.819,.333*s,.014,'#ab9993')
+  }
+  g.b(-.679,.462,0,.016,.112,.194,'#398abc','s')
+  for(let j=-1;j<=1;j++)g.b(.061,.834+j*.088,0,.027,.009,.571,'#b19c98')
+ }
+ let q=0
+ for(let [u,v,n,a,dx,dv] of [[-21.934,-67.612,7,-86,1.13,0],[-11.186,-73.172,5,183,0,-.986],[-10.967,-80.03,5,178,0,-.974],[-10.785,-95.135,7,177,0,-1.041]]){
+  for(let j=0;j<n;j++){
+   let x=u+j*dx+R()*.203,y=v+j*dv+R()*.192,A=a-6+R()*13
+   parking.push([x,y,A,2+j,j%6!==4,.055])
+   if(j%6!==4&&j!==3)quilt(x,y,A,['#d1bbb1','#ded6c7','#bebfba','#d5a5ad','#d9d5cb','#d9b4a2'][q++%6])
+  }
+ }
+ bikeLot17('16 号楼 · 车把棉套与停车带',...G(0,0),angle,parking)
+ // No.4: The centre of the shop entrance is free. The seats of the little
+ // arcade are behind the left tree pit, not part of the roadway.
+ const [x,z]=[398.417,844.578],r=[]
+ for(let [u,v,n] of [[-9.976,12.024,3],[-3.912,13.025,6],[8.937,11.173,3]]){
+  for(let j=0;j<n;j++)r.push([u+j*.967+.206*R(),v-.57+1.028*R()+.36*sin(j*2.329),-120+59*R(),j+3,(j+Math.round(v))%3!==1,.079])
+ }
+ bikeLot17('学生活动中心 · 台阶下停车',x,z,0,r)
+ paths.centreShop=[[x+5.648,862.86],[x+5.601,858.54],[x+5.508,854.776]]
+ paths.centreLeft=[[x-6.71,862.674],[x-6.737,858.847],[x-6.932,851.211]]
+ frame(x,z,0,()=>{
+  const perg=fixture17('4 号楼 · 树池边的凉架和座台',x,z,0,.067)
+  const {B,solid}=perg
+  for(let i=0;i<4;i++){
+   let v=2.481+i*2.045
+   B(-13.733,1.729,v,.251,3.307,.313,'#ac8c71')
+   B(-13.733,3.301,v,.389,.173,.618,'#947554')
+  }
+  for(let u of [-14.273,-13.417])B(u,3.419,5.394,.113,.213,7.418,'#71604a')
+  for(let i=0;i<18;i++)B(-13.89,3.58,1.706+i*.437,1.961,.133,.121,'#ae9070')
+  B(-13.734,.196,5.166,1.072,.416,6.736,'#9a7e6b')
+  B(-13.753,.46,5.166,1.18,.161,6.815,'#cca381')
+  solid(-13.733,5.166,1.153,6.824)
+  perg.finish(202)
+ })
+ for(let [p,q,h,r] of [[852,598,11.301,4.847],[845,590,8.906,3.141],[838,659,11.662,4.383],[886,649,10.113,4.382],[907,592,11.194,4.741],[943,593,10.273,4.86],[979,587,11.394,4.94],[1013,585,9.523,4.181],[730,578,8.79,3.189]]){
+  grove(P(p,q),h,r)
+ }
+ for(let [p,q,h] of [[753,509,6.737],[820,503,7.21],[733,539,9.47],[742,561,8.71],[749,668,8.493],[924,590,6.188],[990,591,6.942],[854,520,8.52]])tuft(P(p,q),h)
+}
+
+
+
+
+// Hand-shaped, lobed vine leaf. Shallow folds and a light midrib show against
+// the sky from underneath the trellis.
+function gardenLeaf17(f){
+ const g=new T.BufferGeometry(),verts=[0,0,.048],uv=[.5,.5],tri=[]
+ const edge=[[0,-.232],[-.187,-.4],[-.191,-.344],[-.336,-.342],[-.286,-.254],[-.441,-.166],[-.355,-.129],[-.462,-.031],[-.285,-.037],[-.52,.106],[-.393,.144],[-.462,.247],[-.294,.209],[-.25,.32],[-.134,.137],[-.142,.335],[-.066,.31],[0,.541]]
+ for(let j=edge.length-2;j>0;j--)edge.push([-edge[j][0],edge[j][1]])
+ for(let j=0;j<edge.length;j++){
+  const [x,y]=edge[j]
+  verts.push(x,y,.025-.165*abs(x)+.056*sin(j*2.938)+.105*y)
+  uv.push(x+.5,y+.5)
+  tri.push(0,j+1,(j+1)%edge.length+1)
+ }
+ g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(tri);g.computeVertexNormals();f.shapes.vine=g
+ let m=f.mats.vine=new T.MeshLambertMaterial({side:T.DoubleSide})
+ m.customProgramCacheKey=()=> 'broadleaf31'
+ m.onBeforeCompile=s=>{
+  s.vertexShader='varying vec2 leafUv;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n leafUv=uv;')
+  s.fragmentShader='varying vec2 leafUv;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 u=abs(leafUv-vec2(.5,.4));
+   float v=min(abs(leafUv.x-.5),min(abs(leafUv.y-.35-.96*u.x),abs(leafUv.y-.356-.16*u.x)));
+   diffuseColor.rgb*=.819+.28*leafUv.y+.328*(1.-smoothstep(.004,.015+fwidth(v),v));
+  `).replace('#include <opaque_fragment>',`
+   outgoingLight+=diffuseColor.rgb*hemisphereLights[0].skyColor.g*.194;
+   #include <opaque_fragment>`)
+ }
+}
+function grapeCourt17(k,paths){
+ const {P,G,R,reserve,tuft,grove,fire,hedge,lamp}=k
+ const [cx,cz]=P(634,518)
+ const theta=-14.844
+ frame(cx,cz,theta,()=>{
+  const q=fixture17('生活园区中心花园 · 葡萄架',cx,cz,theta,.057)
+  const {B,C,O,put,rail,solid}=q,oil='#30302a',green='#384233'
+  gardenLeaf17(q)
+  gardenBrick17(q)
+  const at=(t,a,b)=>[a*cos(t),b*sin(t)]
+  const ring=(a,b,N)=>Array.from({length:N},(_,i)=>at(i*2*pi/N,a,b))
+  pavement17(ring(8.195,5.57,54),.07,'#b8a489')
+  pavement17(ring(7.415,5.223,54),.072,'#9e8a76')
+  pavement17(ring(3.615,2.606,42),.074,'#ac9e82')
+  reserve(cx,cz,6.616)
+  B(0,1.283,0,3.983,2.569,3.141,'#d9b698','smallBrick')
+  B(0,.481,0,4.017,.897,3.163,'#815449','smallBrick')
+  B(0,2.501,0,4.074,.217,3.189,'#4b4441')
+  solid(0,0,4.021,3.171)
+  houseHip17(q,0,2.71,0,4.473,3.816,.61,1.267)
+  for(let s of [-1,1]){
+   for(let j of [0,1]){
+    const face=houseFace17(q,j?2.012*s:0,j?0:1.593*s,j?-90*s:s>0?0:180)
+    if(s===1&&j===1){
+     face.b(.233,1.216,0,1.391,2.326,.122,'#59473b')
+     face.b(.233,1.177,.073,1.272,2.187,.073,'#6a5a4d')
+     face.b(-.28,1.17,.153,.026,.27,.037,'#817569','s')
+    }else{
+     const w=j?2.72:3.611
+     face.b(0,2.056,0,w,.719,.086,'#272827')
+     for(let i=-4;i<5;i++)face.b(0,2.059+i*.078,.082,w,.04,.073,'#514f47','s',0,19)
+     for(let m=-1;m<=1;m++)face.b(m*w*.487,2.057,.094,.064,.747,.061,'#3c3a36','s')
+    }
+   }
+  }
+  function spray(x,y,z,n,r){
+   for(let i=0;i<n;i++){
+    let a=i*2.397,h=.264+.172*R(),t=R()*r,flop=(i%4===0?77:33)+R()*64
+    put('vine',x+t*cos(a),y+.193*R()-.086,z+t*sin(a),h,h,h,['#689043','#728f47','#66753c','#4b7536','#4e6538','#759654'][i%6],'vine',R()*360,flop,360*R())
+   }
+  }
+  const upper=2.917
+  for(let j=0;j<16;j++){
+   let a=(j+.5)*pi/8,b=(j+1.5)*pi/8
+   let [x,z]=at(a,5.578,3.978),[u,v]=at(a,3.171,2.389)
+   // The outside ring is open at the three paths on the garden plan.
+   const gap=[7,8,15,0,3,4].includes(j)
+   for(let [p,q] of [[u,v],...gap?[]:[[x,z]]]){
+    B(p,1.524,q,.154,2.898,.163,oil,'s',a/D)
+    B(p,.171,q,.221,.191,.223,'#665950','m',a/D)
+    solid(p,q,.161,.163)
+   }
+   if(j%2===0||!gap)rail(x,upper,z,u,upper,v,.119,oil,'s',true)
+   for(let i=0;i<=5;i++){
+    const w=i/5
+    const p=at(a,3.17+2.408*w,2.389+1.589*w),r=at(b,3.17+2.408*w,2.389+1.589*w)
+    const y=upper+.067*(i%2)
+    rail(p[0],y,p[1],r[0],y,r[1],i===0||i===5?.137:.052,oil,'s',true)
+   }
+   if(!gap){
+    for(let i=1;i<=5;i++)rail(u,.287+.419*i,v,x,.287+.419*i,z,.059,oil,'s',true)
+   }
+   let last=[u,.117,v]
+   for(let i=1;i<=13;i++){
+    let p=[u+.197*sin(i*.839),.116+i*.224,v+.183*cos(i*.839)]
+    rail(...last,...p,.042-.0015*i,'#594531','m')
+    if((i+j)%3===1||i===13)spray(...p,6,.242)
+    last=p
+   }
+   for(let i=0;i<14;i++){
+    const t=a+(b-a)*R(),r=R()
+    const p=at(t,3.098+2.634*r,2.431+1.617*r)
+    if(j!==2&&j!==3&&j!==4||i<1)spray(p[0],upper+.083,p[1],12,.493)
+   }
+   if([0,2,5,8,10,13,14].includes(j)){
+    const [l,n]=at(a,4.133,3.131)
+    rail(l,2.934,n,l+.118,2.681,n,.014,'#7b8040')
+    for(let i=0;i<24;i++){
+     const r=.09*(1-i/24)
+     O(l+.119+cos(i*2.41)*r,2.695-i*.011,n+sin(i*2.41)*r,.034,.04,.033,i%4===0?'#7d7945':'#63823e')
+    }
+   }
+  }
+  // One continuous walk between the columns. A bench can be reached from
+  // either side without crossing through a vine, a tree or the service hut.
+  paths.pergola=ring(4.411,3.324,36).concat([[4.411,0]]).map(([u,v])=>xy(u,v))
+  paths.trellisWest=[xy(-7.873,0),xy(-4.411,0)]
+  paths.trellisEast=[xy(4.411,0),xy(7.96,0)]
+  for(let j of [.691,2.347,3.949,5.423]){
+   const [x,z]=at(j,7.214,5.043)
+   const r=houseFace17(q,x,z,j/D+90)
+   r.b(0,.486,0,2.286,.15,.624,'#635148')
+   r.b(0,.567,0,2.286,.063,.621,'#95826e')
+   for(let s of [-1,1])r.b(.856*s,.279,0,.221,.418,.481,'#5d5750')
+   r.solid(0,0,2.306,.663)
+  }
+  q.finish(211)
+ })
+
+ const lawn=fixture17('中心花园 · 沿路灯和石凳',cx,cz,0,.038)
+ const {C,B,solid,rail}=lawn
+ for(let [u,v] of [[495,447],[542,502],[553,492],[582,507],[596,524],[651,501],[680,510],[649,547],[620,571],[609,611],[540,535],[523,517],[575,523]]){
+  const [x,z]=P(u,v),l=x-cx,m=z-cz
+  C(l,.298,m,.068,.553,'#413f35','s')
+  C(l,.436,m,.078,.205,'#fff3b6','a')
+  C(l,.56,m,.093,.052,'#464439','s')
+  for(let a=0;a<4;a++)C(l+cos(a*pi/2)*.073,.444,m+sin(a*pi/2)*.073,.012,.202,'#44473f')
+  solid(l,m,.088,.088)
+  reserve(x,z,.375)
+  bulbs.push([x,.437,z])
+ }
+ for(let [u,v,t] of [[522,461,53],[577,531,157],[682,476,136],[635,594,109]]){
+  const [x,z]=P(u,v)
+  const g=houseFace17(lawn,x-cx,z-cz,t)
+  g.b(0,.398,0,2.087,.143,.493,'#5b5147')
+  for(let s of [-1,1])g.b(s*.787,.203,0,.164,.372,.413,'#676558')
+  g.solid(0,0,2.148,.476)
+  reserve(x,z,1.738)
+ }
+ for(let [p,q,h,r] of [[519,440,9.91,4.349],[617,474,8.219,3.483],[596,494,7.115,3.139],[584,539,7.225,3.211],[601,558,9.418,4.271],[632,459,10.776,4.225],[682,537,8.217,3.558],[659,552,7.219,2.917],[659,598,11.427,4.634],[708,612,9.579,4.621],[693,556,9.28,4.196]])grove(P(p,q),h,r)
+ for(let [x,z,h,c] of [[581,487,3.161,'#a76362'],[598,466,3.364,'#a98551'],[551,514,2.88,'#a44d42'],[629,566,3.597,'#996947'],[644,596,4.892,'#76984c'],[651,575,3.221,'#ae6f51'],[704,569,4.12,'#96a448'],[673,485,3.207,'#ab6c56'],[591,568,7.573],[607,492,5.076],[603,439,6.739],[555,425,7.538],[575,462,4.23],[571,550,3.877],[564,473,4.67]])tuft(P(x,z),h,c)
+ lawn.finish(207)
+ dryingLawn17(k)
+}
+
+function dryingLawn17(k){
+ const {G,f,reserve,grove,tuft,angle}=k,{C,B,solid,rail}=f
+ // Individual suspended fabrics follow the sag of each clothes line.
+ function cloth(x,z,w,h,tint,motif){
+  const g=new T.BufferGeometry(),pts=[],ids=[],colors=[]
+  const W=26,H=18
+  for(let j=0;j<=H;j++)for(let i=0;i<=W;i++){
+   let u=i/W,t=j/H
+   let a=u*w-w*.5,top=2.075+.086*a*a
+   let ripple=.056*cos(u*22+2*t)+.031*sin(u*53-.66*t)
+   const dy=top-t*h+.046*sin(u*7.41)*t+.033*cos(u*21)*t
+   pts.push(x-.145*t+ripple*(.366+t),dy,z+a+.064*t*t*sin(u*6.22))
+   const l=i+j*(W+1)
+   if(i*j)ids.push(l-W-2,l-1,l,l-W-2,l,l-W-1)
+   const pattern=motif===1&&t>.56
+   let c=pattern?(((i%6-3)**2+(j%5-3)**2)<1.555?'#5a5146':'#dfcdb4'):tint
+   let shade=new T.Color(c).multiplyScalar(.883+.14*cos(u*19-t)+.101*t)
+   colors.push(shade.r,shade.g,shade.b)
+  }
+  g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  g.setIndex(ids);g.computeVertexNormals()
+  const mat=f.mats.bedding||(f.mats.bedding=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}))
+  const o=new T.Mesh(g,mat);o.castShadow=o.receiveShadow=true;f.group.add(o)
+  solid(x,z,.153,w)
+  for(let s of [-1,1])B(x,2.109,z+s*w*.366,.055,.102,.038,'#c6b7a6')
+ }
+ function stand(x,z,n,items=[]){
+  for(let i=0;i<=n;i++){
+   let v=z-i*3.562
+   C(x,1.12,v,.048,2.222,'#a9aaa6','s')
+   C(x,.583,v,.074,1.126,'#aaa9a2','s')
+   C(x,2.242,v,.064,.105,'#c6c6c2')
+   C(x,1.131,v,.081,.073,'#af6c62')
+   solid(x,v,.121,.128);reserve(...G(x,v),.52)
+   if(i===n)break
+   for(let j=0;j<10;j++){
+    const H=t=>2.155-.089*(1-(t/5-1)**2)
+    rail(x,H(j),v-j*.3562,x,H(j+1),v-(j+1)*.3562,.008,'#b3a68c','m')
+   }
+   let item=items[i]
+   if(item)cloth(x,v-1.78,...item)
+  }
+ }
+ stand(-7.552,-119.885,3,[[1.321,1.27,'#ededeb'],null,[1.657,1.424,'#e2b039',1]])
+ stand(-9.887,-120.529,2,[null,[.632,1.252,'#cfcfbc']])
+ stand(-8.462,-148.019,4,[[.874,1.026,'#edeee8'],null,[1.537,1.258,'#acb2b3']])
+ stand(-6.837,-149.49,4,[null,[1.224,1.394,'#e5e4d8']])
+ for(let q of [[-8.417,-144.006,5.454,.918,.551,90],[-4.47,-101.38,5.928,.842,.699,90]])k.hedge(...q)
+ // White retaining wall, the ramp edge and the low handrail at the double P.
+ frame(...G(0,0),angle,()=>{
+  apron17(7.487,-158.051,6.916,21.746,.065,'#a59885',0,true)
+  for(let s of [-1,1]){
+   const x=7.441+s*3.115
+   let last
+   for(let j=0;j<21;j++){
+    const t=j/20,v=-148.078-j*.996,h=1.363-.765*t,c=j===20||!j?'#774541':'#d9d5cc'
+    B(x,h*.5,v,.381,h,.997,c)
+    B(x,h+.013,v,.457,.113,1.021,'#6d4b3c','m',0,-2.192)
+    if(j%2===0){
+     C(x,h+.193,v,.023,.394,'#766852','s')
+     if(last)rail(x,h+.389,v,...last,.023,'#74634a')
+     last=[x,h+.389,v]
+    }
+    B(x-s*.204,h*.394,v,.052,.264,.085,'#b9af98')
+   }
+   solid(x,-158.053,.428,20.526)
+  }
+  for(let j=0;j<29;j++)B(7.448,.079,-156.337-.331*j,5.748,.019,.068,'#746b60')
+  B(7.446,.778,-147.521,6.65,1.494,.322,'#dbd8ce')
+  B(7.446,1.578,-147.521,6.83,.086,.371,'#79554a')
+  solid(7.446,-147.521,6.58,.331)
+  for(let i=0;i<3;i++)B(7.446,.083,-165.713-i*.536,5.861,.038,.196,i===1?'#242724':'#e0ba5b')
+  for(let j of [-1,1])for(let v of [-169.366,-167.832])C(7.441+j*2.379,.56,v,.044,1.038,'#a09480','s')
+ })
+}
+
+
+// The north and west edges follow the outside of the campus plate. A lower
+// rail and masonry wall mark the public face of the two adjoining streets.
+function villageBoundary17(k,paths){
+ const {P,G,gp,pp,grove,tuft,angle,lamp,f,hedge,R,reserve}=k
+ const {B,C,solid,put,rail}=f
+ function border(arr,back=false){
+  for(let j=1;j<arr.length;j++){
+   let [x,z]=arr[j-1],[a,b]=arr[j]
+   const L=hypot(a-x,b-z),n=Math.ceil(L/(back?5.93:4.613)),pitch=L/n,A=Math.atan2(b-z,a-x)/D
+   let g=houseFace17(f,x,z,A)
+   const m=back?'#a09883':'#8e5a48',dark='#303b38',limestone='#c9bea8'
+   g.b(L*.5,.249,0,L+.029,.457,.318,m)
+   g.b(L*.5,.488,0,L+.038,.082,.402,limestone)
+   g.solid(L*.5,0,L,.271)
+   for(let i=0;i<=n;i++){
+    let u=i*pitch
+    g.b(u,1.184,0,.452,2.376,.459,m)
+    g.b(u,2.36,0,.51,.141,.539,limestone)
+    g.b(u,2.418,0,.586,.077,.587,'#87745e')
+    if(i===n)continue
+    let y=(i+.5)*pitch
+    if(back){
+     g.b(y,1.35,0,pitch-.321,1.699,.227,'#bcaa97')
+     g.b(y,2.202,0,pitch-.296,.123,.272,'#766e61')
+     continue
+    }
+    for(let h of [.619,.794,1.986,2.174])g.b(y,h,0,pitch,.053,.044,dark)
+    for(let j=1;j<=21;j++)g.b(y+(j-11)*(pitch-.366)/22,1.392,0,.041,1.803,.047,dark)
+   }
+  }
+ }
+ border([[36.444,-.095],[39.079,.689],[81.521,.483],[85.257,-3.057],[85.867,-49.318]])
+ border([[85.867,-49.318],[86.12,-213.258],[-66.886,-225.055],[-66.593,-166.706],[-62.11,-148.09]],true)
+ border([[-62.11,-148.09],[-62.322,-67.58],[-60.193,-66.828],[-57.308,-67.171]])
+ // Two cut-throughs between the drying lawns, and small entrance gardens
+ // along the ground-floor windows of the student flats.
+ for(let [u,v,w,d,h,t] of [[-59.674,-90.323,37.223,1.623,.879,90],[-59.146,-130.249,30.838,1.45,.968,90],[-27.764,-89.27,31.466,1.196,.715,90],[-27.777,-140.583,39.566,1.574,.693,90],[-31.055,-40.383,16.726,1.017,.63,90],[-27.48,-33.994,14.172,1.476,.855,90],[15.486,-8.452,10.172,1.41,.869,90],[45.144,-2.59,10.274,1.403,.778,0],[71.17,1.234,23.776,1.02,.654,-.996]])hedge(u,v,w,d,h,t)
+ // With the shop doors on the pavement, the broad tree lane on Guozheng
+ // Road runs on the outside of the street all the way round the bend.
+ const city=[[161,913],[189.72,904.57],[217.503,900.153],[241.043,900.743],[259.877,903.373],[278.673,908.431],[293.11,914.323],[329.61,933.344],[376.759,958.017],[413.344,978.44],[429.153,987.31]]
+ const p=samplePath17(city,.739)
+ function offset(i,v){
+  const [x,z]=p[i],[a,b]=p[max(0,i-1)],[c,d]=p[min(i+1,p.length-1)],l=hypot(c-a,d-b)
+  return [x-v*(d-b)/l,z+v*(c-a)/l]
+ }
+ let U=p.length-26
+ const path=(v,from=1,to=U)=>p.slice(from,to).map((_,i)=>offset(i+from,v))
+ pavement17(path(8.05).concat(path(12.491).reverse()),.041,'#c2b7aa',29.366)
+ pavement17(path(-8.04,80,U-8).concat(path(-11.062,80,U-8).reverse()),.039,'#bcae9d',29.366)
+ for(let j=1;j<U-3;j+=12){
+  let pt=offset(j,10.609)
+  if(j>225&&j%4===1)grove(pt,9.12+.81*R(),3.44)
+  else tuft(pt,6.109+3.881*R())
+  if(j%3===1)tuft(offset(j,16.528+R()*3.541),7.586+4.883*R())
+  if(j>80&&j<246)tuft(offset(j,-13.028),7.838+3.31*R())
+ }
+ finishDetail(()=>{
+  for(let j=2;j<U-6;j+=7){
+   const [x,z]=p[j],[a,b]=p[j+1]
+   if(hypot(x-364.246,z-931.69)<20.714)continue
+   frame(x,z,Math.atan2(b-z,a-x)/D,()=>{
+    box(0,.03,0,2.811,.011,.132,'#dfb454')
+    for(let s of [-1,1])box(0,.033,s*4.002,2.191,.009,.109,'#d8d6c6')
+   })
+  }
+ })
+ // The lower end of the road leaves the residential area. The frontage is
+ // screened by trees where the video does not show the facing buildings.
+ for(let [u,v,w] of [[-91,8.77,9.477],[-90,-10.448,11.39],[-81,-18.849,10.116],[-76,-87.69,9.566],[-63.2,3.627,9.142],[-61.344,-26.694,7.954],[-61.437,-37.182,9.451],[-61.99,-48.815,9.19],[-63.167,-55.592,9.506],[-63.427,-69.81,8.088],[38.462,-3.411,10.45],[49.011,-3.689,9.126],[57.441,-3.129,10.176],[67.282,-3.052,10.428],[76.688,-3.141,9.468]]){
+  if(u===-76||u===-81||u===57.441||u===67.282)continue
+  grove(G(u,v),w,w*.418)
+ }
+ for(let j=0;j<15;j++){
+  let u=-106+6.11*j
+  if(u>-93&&u<-51)continue
+  tuft(G(u,32.189+R()*2.162),8.557+3.777*R())
+ }
+ for(let i=0;i<15;i++){
+  let x=-44.537+i*5.765
+  if(abs(x)<15.02)continue
+  tuft(G(x,29.117+R()*1.028),6.876+2.737*R())
+ }
+ // Gardens alongside the hipped dormitories and the left-hand bend of the
+ // enfilade. Avoid the ground-floor doors both along and across the road.
+ for(let i=0;i<9;i++){
+  let v=-73.184-i*10.841
+  if(i===4)continue
+  for(let x of [-29.785,-38.951])tuft(G(x,v),7.438+R()*3.714)
+ }
+ for(let x of [-41.335,-42.994]){
+  for(let v of [-76.386,-99.834,-123.488,-145.717])tuft(G(x,v),x===-41.335?7.717:3.015)
+ }
+ for(let [x,v] of [[-32,-68.333],[-31.042,-94.57],[-38.334,-110.474],[-31.37,-129.279],[-38.161,-150.867],[-27.334,-59.467],[-22.849,-67.117],[-47.36,-58.475],[-52.937,-56.674],[-62.959,-65.933],[36.093,6.661],[68.275,6.885],[11.619,-54.879],[13.391,-92.317],[39.439,-113.509],[33.187,-140.388],[7.478,-182.313]])lamp(x,v,x<0?180:0)
+ for(let [u,v] of [[-55.106,-110.829],[-24.645,-115.518],[-16.185,-116.245],[-30.471,-112.342]])reserve(...G(u,v),3.247)
+ for(let [u,v,h] of [[-16.375,-68.19,6.68],[-24.976,-66.934,8.654],[-29.39,-58.678,9.652],[-39.23,-58.379,9.517],[-48.116,-56.018,8.691],[22.619,-9.26,10.619],[17.867,-15.174,9.681],[25.534,-14.31,11.387],[41.913,-9.91,12.396],[-47.09,-109.983,10.753]]){
+  if(u!==-16.375&&u!==-24.976)grove(G(u,v),h,.395*h)
+ }
+ for(let [u,v] of [[305,478],[373,448],[437,403],[493,322],[577,278],[246,551],[300,575],[691,415],[754,519],[840,442],[956,448],[1102,606]]){
+  const [x,z]=P(u,v)
+  reserve(x,z,3.556)
+ }
+ paths.guozhengSidewalk=path(8.928,82,U-6).filter((_,i)=>i%5===0)
+ paths.storeCorner=gp([[-64.158,-51.44],[-63.382,-28.13],[-63.781,-12.137],[-61.794,-6.712],[-57.432,.219],[-50.714,1.268],[-45.713,.647]])
+}
+
+
+villageSite17()
 finishCars17()
 // Field markings from the 00:37–00:43 fly-by. Surface art has a separate
 // high-resolution UV plane so lines stay sharp at eye level.
@@ -31163,10 +35380,85 @@ function margins17(){
 margins17()
 
 const sceneryCells=[],sceneryFrustum=new T.Frustum(),sceneryCamera=new T.Matrix4()
+// Distant housing. Keep the original outlines, cornices, window positions
+// and occupied rooms. Reuse instancing across buildings when even a full
+// metre occupies only a few pixels. Never use a proxy for close-up shots.
+function makeBlocks177(){
+ const builds=furnishings17.filter(([g,x,z,l])=>l===2174&&g.name.startsWith('江湾生活园区 · '))
+ if(!builds.length)return ()=>{}
+ const bins=new Map(),lower=new T.Group()
+ lower.name='江湾生活园区 · 远景立面'
+ lower.visible=false
+ world.add(lower)
+ const m=new T.Matrix4(),pos=new V(),scale=new V(),color=new T.Color()
+ const flat=new T.MeshLambertMaterial()
+ for(const [g] of builds){
+  g.updateMatrixWorld(true)
+  g.traverse(o=>{
+   if(!o.isMesh||o.material.transparent)return
+   if(!o.isInstancedMesh){
+    const copy=o.clone(false)
+    copy.matrixAutoUpdate=false;copy.matrix.copy(o.matrixWorld);copy.userData.far177=true
+    lower.add(copy)
+    return
+   }
+   const key=o.name.split(' ').pop(),id=key==='b|sash'?'sash':key==='b|render'?'render':o.geometry===boxGeo?'trim':key
+   if(!bins.has(id))bins.set(id,{list:[],geometry:o.geometry,material:id==='trim'?flat:o.material})
+   const list=bins.get(id).list
+   for(let i=0;i<o.count;i++){
+    o.getMatrixAt(i,m);o.getColorAt(i,color)
+    scale.setFromMatrixScale(m)
+    if(Math.max(scale.x,scale.y,scale.z)<.137)continue
+    // All positions are captured before projecting into the common frame.
+    pos.setFromMatrixPosition(m)
+    list.push({matrix:m.clone().premultiply(o.matrixWorld),color:color.clone(),room:pos.clone(),site:sin(g.position.x*.893+g.position.z*.319)*.384})
+   }
+  })
+ }
+ for(const [key,bin] of bins){
+  if(!bin.list.length)continue
+  let {geometry,material,list}=bin
+  if(key==='sash'){
+   const coords=[]
+   for(const r of list)coords.push(...r.room.toArray(),r.site)
+   geometry=geometry.clone()
+   geometry.setAttribute('flatRoom177',new T.InstancedBufferAttribute(new Float32Array(coords),4))
+   const win=material,prepare=win.onBeforeCompile
+   material=win.clone()
+   material.customProgramCacheKey=()=> 'far-village-pane-2'
+   material.onBeforeCompile=s=>{
+    prepare.call(win,s)
+    s.vertexShader='attribute vec4 flatRoom177;\n'+s.vertexShader.replace('dot(instanceMatrix[3].xyz,vec3(.06711056','dot(flatRoom177.xyz,vec3(.06711056')
+       .replace('rand31=fract(site31+', 'rand31=fract(flatRoom177.w+')
+   }
+  }
+  const o=new T.InstancedMesh(geometry,material,list.length)
+  o.userData.far177=true;o.name='生活园区远景 '+key
+  o.receiveShadow=o.castShadow=true
+  list.forEach((r,i)=>{o.setMatrixAt(i,r.matrix);o.setColorAt(i,r.color)})
+  o.computeBoundingSphere();o.computeBoundingBox()
+  lower.add(o)
+ }
+ let far=false
+ return ()=>{
+  let d2=Infinity
+  const p=cam.position
+  for(const [,x,z] of builds)d2=min(d2,(x-p.x)**2+(z-p.z)**2+(p.y-16)**2)
+  const focal=abs(cam.projectionMatrix.elements[5])*renderer.domElement.height*.5
+  const limit=max(210,53+focal*.28)*(far?.966:1.037)
+  far=d2>limit*limit
+  lower.visible=far&&d2<2174*2174
+  if(far)for(const [g] of builds)g.visible=false
+ }
+}
+const housingRange177=makeBlocks177()
+
 function cullScenery(){
  for(let [o,x,z,lim] of furnishings17)o.visible=cam.position.distanceToSquared(new V(x,4,z))<lim*lim
+ housingRange177()
  westVehicleLOD17.refresh?.()
  westCats17.refresh?.()
+ detail178()
  sceneryFrustum.setFromProjectionMatrix(sceneryCamera.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  for(const obj of sceneryCells){
   const b=obj.boundingBox
@@ -31187,6 +35479,46 @@ for(let map of batches.values())for(let b of map.values()){
  if(b.mat===fern16){obj.customDepthMaterial=fernDepth16;obj.frustumCulled=true}else if(b.mat===foliage15){obj.customDepthMaterial=leafDepth15;obj.frustumCulled=false}else obj.frustumCulled=true;obj.computeBoundingBox();sceneryCells.push(obj)
 }
 batches.clear()
+// Many small static pavement polygons share the very same material.
+// Batch them into spatial cells, preserving triangle order, metres and UVs.
+// Keep glazed and one-off surfaces separate, and never move a dynamic mesh.
+function batchPaving177(){
+ const parts=new Map(),frozen=[]
+ for(const o of world.children){
+  if((o.name!=='分区铺装'&&o.name!=='石板步道')||!o.visible||o.children.length||!o.isMesh||o.isInstancedMesh||
+     o.material.transparent||!o.material.depthWrite||o.renderOrder!==0||o.castShadow||!o.receiveShadow)continue
+  const g=o.geometry
+  if(!g.index||g.groups.length||Object.keys(g.attributes).sort().join(',')!=='normal,position,uv')continue
+  if(o.position.lengthSq()||o.quaternion.w!==1||o.scale.x!==1||o.scale.y!==1||o.scale.z!==1)continue
+  g.computeBoundingSphere()
+  const p=g.boundingSphere.center
+  const k=o.material.id+'|'+Math.floor(p.x/101)+'|'+Math.floor(p.z/101)
+  if(!parts.has(k))parts.set(k,[])
+  parts.get(k).push(o)
+ }
+ for(const part of parts.values()){
+  if(part.length<2){frozen.push(part[0]);continue}
+  const g=new T.BufferGeometry(),tri=[]
+  for(const attr of ['normal','position','uv']){
+   const arr=[]
+   for(const o of part)arr.push(...o.geometry.getAttribute(attr).array)
+   g.setAttribute(attr,new T.Float32BufferAttribute(arr,attr==='uv'?2:3))
+  }
+  let base=0
+  for(const o of part){
+   for(const i of o.geometry.index.array)tri.push(i+base)
+   base+=o.geometry.getAttribute('position').count
+   world.remove(o)
+  }
+  g.setIndex(tri);g.computeBoundingBox();g.computeBoundingSphere()
+  const o=new T.Mesh(g,part[0].material)
+  o.name=part[0].name;o.receiveShadow=true
+  world.add(o);frozen.push(o)
+ }
+ return frozen
+}
+const flatLots177=batchPaving177()
+
 
 oc.fillStyle='#223322';oc.beginPath();oc.arc(918,642,2.816,0,pi*2);oc.fill()
 // Carry the material and edges of each span onto the mini-map.
@@ -31205,6 +35537,231 @@ for(let [x,z,a,w,d] of bridgeData8)local(x,z,a,()=>{
  if(x===995.8426||x===942.0561||x===888.7)rect(0,0,w+3.6,d*.516,'#595958')
  for(let s of [-1,1])rect(0,s*(d*.5-.84),w,.44,'#ede4cd')
 })
+// Everything below is outside the campus. The geometry and the ground
+// material share a transformation from the map to the site's local grid.
+;(()=>{
+ const {m,trunk,protect,roads,rail,rivers,ponds,park,trails,track,lots,canopy}={"m":[0.56026702,-0.00253549,-0.00329944,0.56139914,349.3629362,156.65185643],"trunk":[[[-39.87966568,1824.45423443],[-4.329443,1758.07202487],[32.2149474,1689.82843452],[69.00787974,1621.11949897],[105.30372821,1553.34125382],[140.35686703,1487.88973466],[173.42167041,1426.16097709],[203.75251256,1369.55101671],[223.17977276,1333.25873491],[241.36033625,1299.24217592],[258.58683069,1266.99730389],[275.15188376,1236.02008302],[291.34812313,1205.80647747],[307.46817647,1175.85245141],[323.80467144,1145.65396903],[338.87024822,1118.35951294],[353.78630608,1092.0007877],[368.55582234,1066.14467103],[383.18177435,1040.35804065],[397.66713942,1014.20777427],[412.01489489,987.26074962],[426.2280181,959.0838444],[441.35607471,926.17623822],[455.31338775,892.6470813],[468.84567549,858.33963005],[482.69865621,823.09714087],[497.61804818,786.76287018],[514.34956967,749.18007436],[533.63893897,710.19200983],[565.33289282,652.71517013],[601.78774458,591.33934306],[641.68913623,527.26246228],[683.72270975,461.68246142],[726.57410711,395.79727413],[768.9289703,330.80483406],[809.47294129,267.90307485],[847.01047106,209.39604369],[884.46360495,151.60191304],[921.85536001,94.3262555],[959.20875332,37.37464365],[996.54680191,-19.44734992],[1033.89252286,-76.33415264],[1071.26893323,-133.4801919]],[[989.57216005,-64.37987416],[1014.93462058,-49.62355496],[1039.70588819,-34.98530241],[1064.28009149,-20.38640539],[1089.05135909,-5.74815283],[1114.41381962,9.00816636],[1140.76160168,23.96126327],[1168.4888339,39.189849],[1202.19026591,57.03031829],[1242.59870404,77.99114558],[1285.20196654,99.65366395],[1329.41188372,121.63704596],[1374.64028593,143.56046416],[1420.29900347,165.04309109],[1465.79986668,185.7040993],[1510.55470588,205.16266134],[1554.35359075,223.5651722],[1598.75783787,241.79295302],[1643.45145445,259.5566914],[1688.11844766,276.56707495],[1732.4428247,292.53479127],[1776.10859276,307.17052795],[1818.79975903,320.18497259],[1857.26178592,330.5087301],[1891.79774948,338.27383143],[1925.66023679,344.67688536],[1959.04166963,350.10704829],[1992.13446979,354.95347663],[2025.13105905,359.60532676],[2058.22385921,364.45175509],[2091.60529205,369.88191802]],[[1027.57036118,1841.74408892],[1037.33918647,1790.80206569],[1045.56949196,1739.05066482],[1053.41516751,1687.09691953],[1062.03010295,1635.54786306],[1072.56818815,1585.01052865],[1086.18331294,1536.09194953],[1104.02936719,1489.39915893],[1125.93197277,1446.20137301],[1151.41558659,1404.90821724],[1179.71803528,1365.10316889],[1210.07714546,1326.36970521],[1241.73074377,1288.29130346],[1273.91665683,1250.45144091],[1305.87271126,1212.4335948],[1339.53166388,1173.77638115],[1374.94672868,1136.25963159],[1411.4271325,1099.32856464],[1448.28210218,1062.42839879],[1484.82086456,1025.00435254],[1520.35264647,986.50164437],[1554.18667474,946.3654928],[1588.20000294,903.40854844],[1622.33039619,859.32606235],[1655.87268879,814.25181863],[1688.12171505,768.31960136],[1718.3723093,721.66319464],[1745.91930584,674.41638255],[1770.05753898,626.71294919],[1789.02991302,580.41194964],[1804.72604404,532.25504378],[1817.96461947,483.21268011],[1829.56432676,434.25530714],[1840.34385334,386.35337338],[1851.12188666,340.47732733],[1862.71711417,297.59761749],[1872.16014063,266.46197895],[1881.33957694,236.96174507],[1890.32731132,208.65089641],[1899.19523198,181.08341351],[1908.01522716,153.81327691],[1916.85918508,126.39446716],[1925.79899397,98.38096481]],[[-328.27675708,1345.77300512],[-320.52239612,1343.46461993],[-312.76714297,1341.06849258],[-305.01174112,1338.65774154],[-297.25693406,1336.30548528],[-289.50346527,1334.08484225],[-281.75207823,1332.06893094],[-274.09159866,1330.33246554],[-266.5219795,1328.76638669],[-258.92296508,1327.32800128],[-251.33322112,1326.04667805],[-243.79141332,1324.95178576],[-236.33620739,1324.07269315],[-229.00626902,1323.43876896],[-222.28605568,1323.09794884],[-215.73953922,1322.99686863],[-209.25853455,1323.09105391],[-202.8604841,1323.34392046],[-196.56283027,1323.71888405],[-190.38301548,1324.17936043],[-184.46044108,1324.67923153],[-179.17539156,1325.19300204],[-174.01609611,1325.78064735],[-168.94633225,1326.44917039],[-163.92987748,1327.20557413],[-158.93050931,1328.05686148],[-153.91200526,1329.01003539],[-148.80109555,1330.08230432],[-143.60318517,1331.28038789],[-138.38675879,1332.58609402],[-133.19946628,1333.98430525],[-128.08895752,1335.45990411],[-123.10288239,1336.99777317],[-118.28889077,1338.58279495],[-114.2632922,1339.98902588],[-110.51727604,1341.37663059],[-106.89456419,1342.8047196],[-103.23887853,1344.33240343],[-99.39394096,1346.01879262],[-95.20347335,1347.92299767],[-89.28624535,1350.6975334],[-80.64979672,1354.98406251],[-71.17661453,1359.88936148],[-61.0819342,1365.24162236],[-50.58099114,1370.86903721],[-39.88902077,1376.59979807],[-29.22125852,1382.262097],[-17.30850764,1388.49270331],[-4.55978492,1395.12749015],[8.52763002,1401.9334539],[21.72445791,1408.81669421],[34.80141951,1415.68331072],[47.52923554,1422.43940307],[59.4292024,1428.85529734],[70.12188221,1434.72529216],[80.8026595,1440.66857827],[91.28074158,1446.55441484],[101.36533574,1452.25206104],[110.86564929,1457.63077604],[119.59088952,1462.55981901],[125.83558745,1466.06851345],[130.50046454,1468.68990555],[134.82260623,1471.12128563],[138.92441802,1473.43051513],[142.92830541,1475.68545548],[146.95667389,1477.95396813],[151.13192898,1480.30391449]]],"protect":[[[-39.87966568,1824.45423443],[-4.329443,1758.07202487],[32.2149474,1689.82843452],[69.00787974,1621.11949897],[105.30372821,1553.34125382],[140.35686703,1487.88973466],[173.42167041,1426.16097709],[203.75251256,1369.55101671],[223.17977276,1333.25873491],[241.36033625,1299.24217592],[258.58683069,1266.99730389],[275.15188376,1236.02008302],[291.34812313,1205.80647747],[307.46817647,1175.85245141],[323.80467144,1145.65396903],[338.87024822,1118.35951294],[353.78630608,1092.0007877],[368.55582234,1066.14467103],[383.18177435,1040.35804065],[397.66713942,1014.20777427],[412.01489489,987.26074962],[426.2280181,959.0838444],[441.35607471,926.17623822],[455.31338775,892.6470813],[468.84567549,858.33963005],[482.69865621,823.09714087],[497.61804818,786.76287018],[514.34956967,749.18007436],[533.63893897,710.19200983],[565.33289282,652.71517013],[601.78774458,591.33934306],[641.68913623,527.26246228],[683.72270975,461.68246142],[726.57410711,395.79727413],[768.9289703,330.80483406],[809.47294129,267.90307485],[847.01047106,209.39604369],[884.46360495,151.60191304],[921.85536001,94.3262555],[1039.70588819,-34.98530241],[1064.28009149,-20.38640539],[1089.05135909,-5.74815283],[1114.41381962,9.00816636],[1140.76160168,23.96126327],[1168.4888339,39.189849],[1202.19026591,57.03031829],[1242.59870404,77.99114558],[1285.20196654,99.65366395],[1329.41188372,121.63704596],[1374.64028593,143.56046416],[1420.29900347,165.04309109],[1465.79986668,185.7040993],[1510.55470588,205.16266134],[1554.35359075,223.5651722],[1598.75783787,241.79295302],[1643.45145445,259.5566914],[1688.11844766,276.56707495],[1732.4428247,292.53479127],[1776.10859276,307.17052795],[1840.34385334,386.35337338],[1829.56432676,434.25530714],[1817.96461947,483.21268011],[1804.72604404,532.25504378],[1789.02991302,580.41194964],[1770.05753898,626.71294919],[1745.91930584,674.41638255],[1718.3723093,721.66319464],[1688.12171505,768.31960136],[1655.87268879,814.25181863],[1622.33039619,859.32606235],[1588.20000294,903.40854844],[1554.18667474,946.3654928],[1520.35264647,986.50164437],[1484.82086456,1025.00435254],[1448.28210218,1062.42839879],[1411.4271325,1099.32856464],[1374.94672868,1136.25963159],[1339.53166388,1173.77638115],[1305.87271126,1212.4335948],[1273.91665683,1250.45144091],[1241.73074377,1288.29130346],[1210.07714546,1326.36970521],[1179.71803528,1365.10316889],[1151.41558659,1404.90821724],[1125.93197277,1446.20137301],[1104.02936719,1489.39915893],[1086.18331294,1536.09194953],[1072.56818815,1585.01052865],[1062.03010295,1635.54786306],[1053.41516751,1687.09691953],[1045.56949196,1739.05066482],[1037.33918647,1790.80206569],[1027.57036118,1841.74408892],[1006,1778],[944,1691],[844,1734],[650,1765],[333,1744],[142,1734]],[[-302,1157],[-153,938],[-27,963],[300,1169],[201,1422],[151,1490],[142.92830541,1475.68545548],[138.92441802,1473.43051513],[134.82260623,1471.12128563],[130.50046454,1468.68990555],[125.83558745,1466.06851345],[119.59088952,1462.55981901],[110.86564929,1457.63077604],[101.36533574,1452.25206104],[91.28074158,1446.55441484],[80.8026595,1440.66857827],[70.12188221,1434.72529216],[59.4292024,1428.85529734],[47.52923554,1422.43940307],[34.80141951,1415.68331072],[21.72445791,1408.81669421],[8.52763002,1401.9334539],[-4.55978492,1395.12749015],[-17.30850764,1388.49270331],[-29.22125852,1382.262097],[-39.88902077,1376.59979807],[-50.58099114,1370.86903721],[-61.0819342,1365.24162236],[-71.17661453,1359.88936148],[-80.64979672,1354.98406251],[-89.28624535,1350.6975334],[-95.20347335,1347.92299767],[-99.39394096,1346.01879262],[-103.23887853,1344.33240343],[-106.89456419,1342.8047196],[-110.51727604,1341.37663059],[-114.2632922,1339.98902588],[-118.28889077,1338.58279495],[-123.10288239,1336.99777317],[-128.08895752,1335.45990411],[-133.19946628,1333.98430525],[-138.38675879,1332.58609402],[-143.60318517,1331.28038789],[-148.80109555,1330.08230432],[-153.91200526,1329.01003539],[-158.93050931,1328.05686148],[-163.92987748,1327.20557413],[-168.94633225,1326.44917039],[-174.01609611,1325.78064735],[-179.17539156,1325.19300204],[-184.46044108,1324.67923153],[-190.38301548,1324.17936043],[-196.56283027,1323.71888405],[-202.8604841,1323.34392046],[-209.25853455,1323.09105391],[-215.73953922,1322.99686863],[-222.28605568,1323.09794884],[-229.00626902,1323.43876896],[-236.33620739,1324.07269315],[-243.79141332,1324.95178576],[-251.33322112,1326.04667805],[-258.92296508,1327.32800128],[-266.5219795,1328.76638669],[-274.09159866,1330.33246554],[-281.75207823,1332.06893094],[-289.50346527,1334.08484225],[-297.25693406,1336.30548528],[-305.01174112,1338.65774154],[-312.76714297,1341.06849258],[-320.52239612,1343.46461993],[-328.27675708,1345.77300512]]],"roads":[[16,[[-412,599],[-346,490],[-277,346],[-79,-87],[22,-273]]],[18,[[-535,571],[-240,692],[94,803],[283,891],[453,958]]],[15,[[-355,1529],[-178,1231],[33,872],[251,569],[578,-4],[783,-425]]],[11,[[-420,819],[-185,905],[-32,956],[157,1066],[314,1142]]],[15,[[274,523],[407,602],[583,694]]],[12,[[365,339],[449,382],[613,452],[687,498]]],[14,[[489,149],[601,206],[694,250],[797,285]]],[15,[[894,128],[732,36],[549,-63],[270,-182],[-171,-329]]],[16,[[634,580],[522,514],[411,456],[221,323],[16,222]]],[19,[[240,-415],[158,-168],[59,16],[-47,223],[-240,536],[-470,804]]],[15,[[150,463],[216,381],[265,290],[342,145],[403,-21],[461,-401]]],[15,[[-379,269],[-198,355],[-17,447],[117,523]]],[14,[[-455,1250],[-356,1026],[-273,856],[-194,690],[-94,511]]],[18,[[-511,1470],[-341,1352],[-288,1332]]],[17,[[-471,1099],[-332,1179],[-273,1216]]],[16,[[-332,1340],[-249,1457],[-89,1553],[114,1650],[295,1706]]],[21,[[-76,1925],[-35,1818]]],[13,[[1045,1763],[894,1778],[695,1799],[371,1785],[201,1771]]],[13,[[1009,2207],[1110,2052],[1247,1872],[1449,1698],[1520,1572]]],[13,[[1028,1776],[1097,1807],[1232,1814],[1310,1791]]],[23,[[1153,-151],[1281,-73],[1504,27],[1698,42],[1837,10],[2110,49],[2241,134]]],[17,[[1487,191],[1519,72],[1547,-112],[1570,-398]]],[17,[[1824,322],[1845,201],[1840,52],[1884,-188],[1939,-424]]],[13,[[578,-4],[637,-120],[786,-345]]],[15,[[2155,1086],[2286,849],[2433,548],[2484,311],[2507,70],[2620,-292]]],[15,[[2121,1049],[2246,1075],[2407,1096],[2770,1073]]],[13,[[2229,686],[2386,724],[2749,796]]],[13,[[1921,387],[2161,402],[2393,438],[2674,486]]],[13,[[-742,1691],[-636,1401],[-443,1073],[-319,894]]],[13,[[-687,575],[-516,252],[-379,-61],[-227,-381]]],[17,[[-274,134],[-114,212],[98,316],[297,434]]],[16,[[1883,333],[1987,350],[2133,364],[2244,366]]],[19,[[1927,97],[1979,-86],[2145,-330]]],[21,[[1093,-105],[1049,-204],[900,-400]]],[15,[[1661,810],[1754,872],[1881,959],[2009,1009],[2156,1032],[2230,1038]]],[15,[[1293,1224],[1417,1334],[1524,1373],[1718,1402],[1935,1479],[2161,1503],[2247,1517]]],[17,[[1164,1433],[1374,1515],[1654,1602],[1842,1668],[2173,1709]]],[15,[[1854,1870],[1839,1669],[1944,1480],[2092,1288],[2198,1112]]],[14,[[1029,1822],[986,1940],[922,2265]]],[15,[[2182,1823],[1894,1801],[1573,1766],[1307,1795],[1018,1880],[701,1936],[226,1936],[-479,1769]]]],"rail":[[395,-424],[268,-118],[215,35],[139,203],[53,403],[-25,564],[-198,799],[-320,1005],[-505,1294]],"rivers":[[40,[[2012,267],[2117,282],[2350,296],[2740,325]]],[33,[[1444,949],[1529,1012],[1574,1084],[1652,1073],[1741,1110],[1841,1157],[1998,1152],[2168,1106]]],[39,[[1733,1103],[1751,1209],[1703,1267],[1592,1324],[1531,1395],[1486,1529],[1517,1664],[1480,1718],[1363,1726],[1158,1687],[1072,1670]]],[45,[[2162,1211],[2068,1239],[1980,1253],[1919,1317],[1812,1348],[1677,1265]]],[28,[[1505,1697],[1553,1773],[1545,1902],[1499,2199]]],[28,[[-463,1410],[-152,1521],[76,1633],[160,1679]]],[30,[[77,1926],[283,1902],[481,1858],[846,1855],[1175,1892],[1498,1899]]]],"ponds":[[1857,1196,110,90,9],[1723,1274,90,53,-20],[2041,1167,106,40,-9]],"park":[[1504,1008],[1665,881],[1867,1014],[2130,1060],[2222,1095],[2193,1288],[2061,1429],[1841,1431],[1609,1367],[1425,1326],[1337,1218]],"trails":[[[1424,1110],[1500,1153],[1587,1121],[1647,1146],[1606,1202],[1507,1225],[1497,1278],[1576,1303]],[[1368,1164],[1482,1245],[1610,1282],[1674,1228],[1693,1140],[1760,1093],[1812,1015]],[[1288,1198],[1482,1163],[1597,1199],[1690,1252],[1767,1313],[1887,1284],[1958,1214],[1979,1102],[2068,1032]],[[1462,1310],[1495,1274],[1586,1281],[1670,1368],[1756,1387],[1864,1267],[1970,1233],[2045,1147]],[[2096,1077],[2136,1127],[2109,1229],[2058,1294],[2024,1381],[1931,1474]],[[1638,920],[1610,1016],[1679,1044],[1731,981],[1780,1013],[1688,1064]],[[1603,1343],[1695,1368],[1812,1339],[1927,1301],[1975,1329],[1988,1399]],[[-64,1663],[217,1766],[456,1904],[842,1861],[1122,1892],[1306,1795]],[[1881,405],[2026,413],[2107,490],[2104,612],[1975,730],[1917,898],[1746,823]],[[2125,968],[1988,916],[1911,902],[1853,833],[1970,733],[2016,585],[2009,467],[1904,451]],[[979,-19],[1252,-167],[1300,-139],[1428,-84],[1636,-79],[1734,-104],[1846,-81]]],"track":[1739,56,-5],"lots":[[1692,980,38,57,86,2,1],[1766,1010,31,49,43,2,1],[1940,1054,12,50,27,2,0],[546,238,31,43,40,7,1],[359,770,-6,59,20,10,2],[288,983,24,66,22,9,2],[158,882,25,71,26,9,2],[1917,571,-11,71,25,8,2],[685,-36,31,64,46,8,1],[616,86,31,62,46,8,1],[682,126,31,62,46,7,1],[757,170,31,66,46,9,1],[577,148,31,63,46,8,1],[680,295,31,64,46,9,1],[622,355,31,53,32,6,1],[599,406,31,55,32,6,1],[512,331,31,58,40,6,1],[545,572,31,60,40,6,1],[382,544,31,56,40,5,1],[449,581,31,60,40,7,1],[785,-181,31,53,42,6,1],[853,-146,31,54,42,8,1],[914,-102,31,56,42,8,1],[744,-127,31,56,42,7,1],[813,-82,31,56,42,8,1],[878,-46,31,56,42,7,1],[778,-25,31,55,42,7,1],[845,16,31,54,42,8,1],[270,651,-9,67,21,11,2],[352,637,-9,66,21,11,2],[277,702,-9,63,21,11,2],[365,689,-9,64,21,11,2],[443,679,-9,66,21,11,2],[450,730,-9,67,21,9,2],[390,847,-9,64,21,9,2],[79,919,25,66,24,8,2],[160,963,25,67,24,9,2],[138,1009,25,64,24,10,2],[222,1045,25,66,24,10,2],[-52,864,4,54,21,7,2],[339,44,28,47,34,2,3],[436,100,28,47,34,2,3],[313,89,28,49,34,2,3],[415,140,28,48,34,2,3],[294,133,28,47,34,2,3],[394,186,28,47,34,2,3],[273,174,28,46,34,2,3],[371,227,28,48,34,2,3],[251,213,28,49,34,2,3],[349,265,28,47,34,2,3],[227,256,28,49,34,2,3],[327,311,28,49,34,2,3],[509,-40,28,56,37,3,3],[484,9,28,56,37,3,3],[463,61,28,52,37,3,3],[159,589,-60,80,36,3,3],[210,504,-60,85,36,3,3],[48,672,-60,74,34,2,3],[90,599,-60,69,34,2,3],[87,701,-60,73,34,2,3],[-84,126,26,55,28,6,0],[44,191,26,59,28,7,0],[-140,235,26,55,28,6,0],[-10,301,26,58,28,6,0],[-163,293,26,55,28,6,0],[-35,352,26,58,28,7,0],[-392,427,25,65,22,8,2],[-412,479,25,64,22,8,2],[-438,525,25,65,22,9,2],[-12,801,22,62,23,5,0],[-113,816,22,63,23,4,0],[-130,873,22,62,23,5,0],[-52,905,22,64,23,6,0],[-404,868,25,56,24,6,0],[-425,914,25,54,24,6,0],[-448,963,25,59,24,7,0],[-466,1005,25,55,24,7,0],[-489,1056,25,55,24,7,0],[-369,1293,21,60,23,6,0],[-145,1376,21,58,23,6,0],[-159,1421,21,59,23,5,0],[-180,1462,21,58,23,7,0],[-62,1432,27,58,28,8,2],[10,1470,27,61,28,7,2],[-93,1486,27,57,28,8,2],[-23,1522,27,58,28,9,2],[-147,1593,27,57,28,7,2],[-77,1625,27,59,28,7,2],[1211,-287,25,75,26,8,0],[1295,-248,25,76,26,6,0],[1380,-210,25,77,26,8,0],[1471,-163,25,75,26,7,0],[1191,-243,25,77,26,6,0],[1273,-201,25,73,26,7,0],[1359,-159,25,73,26,7,0],[1449,-117,25,76,26,8,0],[1171,-194,25,75,26,7,0],[1256,-153,25,77,26,7,0],[1339,-109,25,77,26,6,0],[1424,-76,25,76,26,8,0],[1601,-94,13,63,27,3,0],[1674,-81,13,64,27,5,0],[1589,-45,13,63,27,5,0],[1641,-243,12,75,26,4,0],[1729,-223,12,70,26,4,0],[1815,-202,12,72,26,4,0],[1627,-183,12,73,26,5,0],[1720,-165,12,74,26,5,0],[1809,-149,12,76,26,4,0],[1792,-89,12,71,26,4,0],[2000,100,15,67,28,4,0],[2088,120,15,68,28,6,0],[2173,146,15,70,28,6,0],[1984,152,15,67,28,5,0],[2077,174,15,65,28,5,0],[2162,198,15,67,28,5,0],[2048,-55,15,73,26,4,3],[2131,-29,15,72,26,4,3],[2224,-4,15,73,26,4,3],[2211,43,15,69,26,4,3],[1900,439,7,65,21,9,2],[1979,450,7,66,21,8,2],[2069,460,7,67,21,7,2],[2152,470,7,71,21,7,2],[1894,496,7,68,21,9,2],[1979,501,7,67,21,8,2],[2060,516,7,71,21,8,2],[2148,521,7,67,21,9,2],[2056,571,7,71,21,9,2],[2137,578,7,66,21,7,2],[1851,617,-11,70,22,10,2],[1865,669,-11,70,22,9,2],[1952,654,-11,65,22,9,2],[1785,744,-11,67,22,9,2],[1871,721,-11,70,22,9,2],[1957,704,-11,67,22,9,2],[1800,792,-11,69,22,10,2],[1886,780,-11,69,22,8,2],[1968,760,-11,68,22,10,2],[2006,596,9,67,23,11,2],[2096,610,9,65,23,10,2],[2188,624,9,68,23,11,2],[2091,665,9,68,23,11,2],[2180,674,9,69,23,12,2],[2081,716,9,67,23,12,2],[2176,735,9,70,23,12,2],[2069,771,9,69,23,12,2],[2161,785,9,67,23,12,2],[1968,815,9,66,23,12,2],[2062,831,9,67,23,12,2],[2157,841,9,65,23,12,2],[1978,862,25,71,23,7,2],[1876,870,25,71,23,7,2],[1955,910,25,69,23,7,2],[2096,897,11,73,23,9,2],[2188,910,11,69,23,8,2],[2088,952,11,72,23,8,2],[1336,1360,22,66,24,8,2],[1414,1391,22,67,24,7,2],[1315,1413,22,67,24,9,2],[1394,1449,22,67,24,7,2],[1149,1539,10,63,24,10,2],[1233,1552,10,65,24,10,2],[1313,1565,10,64,24,11,2],[1398,1579,10,60,24,9,2],[1139,1596,10,63,24,9,2],[1224,1605,10,64,24,10,2],[1305,1621,10,64,24,10,2],[1385,1640,10,62,24,11,2],[1635,1450,21,64,22,8,2],[1721,1485,21,64,22,9,2],[1796,1510,21,62,22,10,2],[1613,1504,21,64,22,9,2],[1696,1531,21,63,22,8,2],[1778,1568,21,63,22,10,2],[1597,1544,24,64,21,7,2],[1677,1579,24,63,21,9,2],[1635,1677,24,65,21,7,2],[1715,1714,24,63,21,8,2],[2096,1437,3,64,22,5,2],[2174,1443,3,60,22,6,2],[2005,1526,3,65,22,4,2],[2087,1530,3,60,22,4,2],[2166,1535,3,62,22,5,2],[2005,1571,3,61,22,5,2],[2086,1573,3,64,22,4,2],[2161,1577,3,63,22,4,2],[1926,1608,3,63,22,6,2],[2002,1616,3,62,22,6,2],[2080,1620,3,60,22,5,2],[2160,1623,3,63,22,5,2],[2003,1661,3,63,22,6,2],[2082,1669,3,61,22,5,2],[2162,1673,3,62,22,6,2],[2249,1281,10,63,26,7,2],[2159,1317,10,63,26,6,2],[2244,1331,10,64,26,6,2],[2150,1370,10,61,26,5,2],[2235,1379,10,64,26,5,2],[2284,475,7,65,21,8,2],[2369,482,7,67,21,7,2],[2277,532,7,64,21,8,2],[2358,544,7,69,21,8,2],[2265,595,7,64,21,7,2],[2351,611,7,67,21,8,2],[2434,683,7,68,21,6,2],[2238,800,11,70,24,7,2],[2416,833,11,72,24,6,2],[2502,854,11,68,24,7,2],[2595,872,11,73,24,7,2],[2406,891,11,69,24,6,2],[2497,909,11,69,24,5,2],[2584,927,11,73,24,7,2],[2309,931,11,71,24,7,2],[2398,950,11,69,24,5,2],[2486,969,11,71,24,7,2],[2577,983,11,73,24,6,2],[2292,989,11,73,24,7,2],[2384,1001,11,70,24,7,2],[2475,1022,11,73,24,5,2],[2562,1041,11,68,24,7,2],[-432,242,26,65,26,5,0],[-462,295,26,67,26,7,0],[-383,335,26,69,26,7,0],[-223,411,26,66,26,5,0],[-490,352,26,67,26,5,0],[-516,409,26,69,26,7,0],[-547,465,26,65,26,6,0],[-576,522,26,66,26,7,0],[-299,-93,27,66,24,7,0],[-224,-54,27,63,24,5,0],[-68,26,27,66,24,7,0],[-328,-40,27,66,24,6,0],[-247,5,27,65,24,6,0],[-355,18,27,62,24,7,0],[-277,55,27,63,24,7,0],[-377,69,27,62,24,6,0],[-329,163,27,67,24,6,0],[-622,646,25,65,23,4,2],[-538,682,25,62,23,5,2],[-645,696,25,62,23,6,2],[-567,736,25,66,23,6,2],[-674,756,25,61,23,4,2],[-586,793,25,64,23,4,2],[-504,828,25,64,23,4,2],[-699,810,25,63,23,4,2],[-614,845,25,62,23,6,2],[-532,887,25,62,23,4,2],[-723,859,25,61,23,5,2],[-641,902,25,63,23,5,2],[-558,940,25,63,23,5,2]],"canopy":[[-67,1810,7],[-57,1791,6],[-42,1776,4],[-35,1762,6],[-30,1745,4],[-18,1728,7],[-12,1708,4],[2,1695,6],[10,1676,7],[15,1658,6],[27,1643,6],[54,1595,5],[58,1578,4],[69,1559,7],[81,1546,6],[88,1528,7],[98,1510,6],[102,1494,5],[302,1123,5],[314,1106,7],[326,1091,6],[333,1072,6],[341,1057,7],[354,1041,5],[361,1024,5],[367,1007,6],[376,995,5],[381,980,5],[390,966,5],[398,952,6],[413,923,7],[421,905,7],[431,889,5],[434,870,6],[443,853,6],[446,834,6],[454,818,4],[459,799,6],[468,782,6],[480,765,6],[485,744,4],[497,727,4],[506,709,4],[515,692,5],[522,678,6],[536,650,5],[542,635,4],[552,621,6],[604,531,4],[618,520,4],[621,503,5],[633,486,4],[654,455,4],[666,443,4],[673,427,7],[683,412,7],[697,397,5],[705,381,7],[717,365,5],[727,347,7],[737,329,6],[747,315,7],[759,300,6],[781,268,7],[792,251,4],[798,236,5],[810,219,5],[816,205,7],[829,192,6],[837,174,6],[845,156,5],[859,143,4],[868,126,6],[887,94,6],[901,81,4],[909,69,7],[919,55,7],[925,35,6],[935,21,6],[949,5,7],[958,-15,6],[970,-32,4],[978,-46,7],[1016,-94,7],[1022,-110,7],[1034,-122,4],[1041,-137,5],[-16,1837,7],[-5,1825,5],[1061,-69,6],[1070,-81,4],[1005,-90,4],[1890,308,4],[1908,311,6],[1929,315,5],[1950,318,7],[1964,321,4],[1982,323,6],[2000,329,6],[2019,332,6],[2039,334,5],[2060,335,6],[2075,340,7],[1871,360,5],[1889,362,4],[1906,370,5],[1923,374,6],[1942,374,6],[1977,377,7],[1994,380,7],[1002,1837,6],[1001,1815,6],[1865,207,6],[1870,192,7],[1874,174,6],[1881,154,6],[1888,134,5],[1888,118,4],[1899,99,5],[1054,1847,4],[1058,1830,6],[1058,1808,6],[1068,1771,6],[1073,1757,5],[1076,1737,5],[1080,1717,5],[1076,1700,7],[1094,1628,7],[1093,1611,5],[1109,1564,5],[1129,1500,7],[1137,1486,5],[1145,1471,6],[1154,1455,6],[1182,1412,5],[1190,1396,7],[1198,1383,5],[1211,1372,5],[1223,1354,4],[1234,1341,7],[1246,1323,7],[1260,1307,4],[1275,1296,7],[1286,1283,6],[1296,1271,6],[1302,1256,7],[1332,1228,7],[1342,1210,4],[1356,1195,6],[1373,1183,6],[1383,1167,4],[1396,1156,5],[1410,1141,7],[1422,1128,7],[1433,1114,5],[1448,1104,6],[1461,1088,4],[1477,1075,4],[1489,1063,7],[1497,1048,4],[1512,1036,5],[1554,995,5],[1567,978,7],[1575,962,7],[1587,947,6],[1602,931,5],[1612,915,6],[1623,899,4],[1636,887,4],[1646,869,7],[1658,852,6],[1674,838,4],[1692,807,4],[1702,794,5],[1713,777,5],[1725,764,5],[1734,749,7],[1754,712,6],[1766,699,6],[1774,677,5],[1786,663,4],[1790,642,7],[1799,621,7],[1808,601,6],[1814,585,6],[1819,567,5],[1828,553,7],[1835,533,4],[1836,517,6],[1842,502,7],[1848,482,5],[1853,462,6],[1856,446,5],[1866,410,5],[1869,395,7],[1873,376,7],[1920,207,4],[1927,193,6],[1932,178,6],[1934,159,7],[1942,139,7],[1948,118,6],[-336,1319,4],[-289,1364,5],[-274,1361,5],[-233,1353,6],[-219,1354,4],[-204,1353,7],[-190,1349,7],[-90,1379,6],[-75,1391,5],[-56,1396,5],[-39,1404,5],[-24,1419,6],[-9,1422,5],[2,1433,5],[24,1438,6],[38,1446,7],[52,1459,7],[69,1468,6],[85,1477,7],[102,1481,5],[2054,238,5],[2070,246,7],[2085,245,6],[2105,249,7],[2120,251,5],[2137,249,7],[2155,252,5],[2173,257,7],[2190,257,5],[2210,259,5],[2226,254,6],[2243,260,7],[2260,260,5],[2276,259,4],[2292,261,4],[2310,258,5],[2326,260,5],[2345,267,4],[2366,263,5],[2381,267,5],[2399,266,6],[2419,266,4],[2437,268,7],[2455,272,6],[2476,273,4],[2516,277,5],[2532,274,4],[2547,277,5],[2566,277,5],[2586,277,7],[2602,280,4],[2620,282,7],[2641,286,6],[2656,286,5],[2677,288,4],[2698,292,7],[2718,292,4],[2043,305,7],[2062,305,5],[2082,311,7],[2099,316,7],[2118,312,6],[2137,314,7],[2155,319,5],[2177,319,7],[2192,323,5],[2212,319,6],[2234,322,6],[2255,321,5],[2276,326,7],[2297,323,5],[2317,326,5],[2332,330,7],[2349,325,5],[2366,328,5],[2385,329,4],[2404,334,5],[2420,331,5],[2438,332,5],[2460,333,5],[2496,340,5],[2514,338,7],[2532,342,5],[2550,346,7],[2567,346,5],[2582,347,5],[2598,347,6],[2617,345,6],[2637,349,5],[2658,348,4],[2676,355,5],[2694,351,5],[2711,354,7],[1567,1013,6],[1572,1034,7],[1582,1048,5],[1586,1061,5],[1593,1056,4],[1609,1050,7],[1634,1046,7],[1657,1043,5],[1677,1048,5],[1697,1055,6],[1714,1066,6],[1731,1070,5],[1750,1079,6],[1763,1091,5],[1781,1096,4],[1797,1110,7],[1958,1126,7],[1973,1126,6],[1990,1120,6],[2027,1115,4],[2047,1113,4],[2063,1107,6],[2080,1100,5],[2095,1100,6],[2114,1094,7],[2134,1086,5],[1524,1056,6],[1530,1080,5],[1542,1097,7],[1579,1117,6],[1610,1110,5],[1625,1103,7],[1640,1100,6],[1661,1108,7],[1678,1113,6],[1695,1122,6],[2156,1143,6],[1662,1322,4],[1647,1332,6],[1634,1336,5],[1620,1343,5],[1612,1351,7],[1604,1359,5],[1591,1369,7],[1567,1392,5],[1563,1407,7],[1554,1423,7],[1544,1439,6],[1538,1457,5],[1533,1474,4],[1523,1487,4],[1525,1502,5],[1517,1516,5],[1517,1530,6],[1522,1542,7],[1533,1588,6],[1538,1611,4],[1548,1625,7],[1552,1660,4],[1548,1684,7],[1506,1742,5],[1486,1748,6],[1466,1753,6],[1447,1762,4],[1428,1761,4],[1408,1758,6],[1347,1758,4],[1332,1753,7],[1313,1749,6],[1297,1753,7],[1277,1742,7],[1257,1739,6],[1235,1733,6],[1218,1732,6],[1202,1731,7],[1183,1723,5],[1165,1722,6],[1146,1717,7],[1129,1717,5],[1109,1707,6],[1088,1704,4],[1707,1124,4],[1711,1145,5],[1718,1163,4],[1718,1178,6],[1718,1190,4],[1719,1199,5],[1613,1274,4],[1596,1281,4],[1578,1298,7],[1561,1307,4],[1548,1319,5],[1536,1338,4],[1522,1353,6],[1499,1385,5],[1488,1406,4],[1484,1425,6],[1472,1443,4],[1468,1466,6],[1458,1482,7],[1460,1498,7],[1458,1518,7],[1457,1571,4],[1466,1590,7],[1470,1610,7],[1476,1624,6],[1486,1661,4],[1473,1684,6],[1421,1697,7],[1403,1699,7],[1384,1696,5],[1369,1694,7],[1349,1692,4],[1331,1693,7],[1315,1684,4],[1296,1686,4],[1277,1678,7],[1260,1680,4],[1241,1673,4],[1221,1670,7],[1204,1664,7],[1182,1660,7],[1162,1658,5],[1145,1651,7],[1130,1651,6],[1111,1648,6],[1095,1643,6],[2171,1241,7],[2153,1249,7],[2134,1255,5],[2076,1270,4],[2057,1277,5],[2039,1278,5],[2022,1278,7],[2004,1279,7],[1988,1290,6],[1980,1301,5],[1969,1314,5],[1957,1334,4],[1934,1346,7],[1918,1355,4],[1905,1366,4],[1887,1375,7],[1866,1377,5],[1839,1382,5],[1816,1384,6],[1789,1381,7],[1767,1370,7],[1745,1358,7],[1732,1345,6],[1982,1218,6],[1882,1298,5],[1865,1307,4],[1846,1309,6],[1835,1314,6],[1823,1311,5],[1809,1312,7],[1534,1697,5],[1547,1712,7],[1562,1731,4],[1572,1746,4],[1581,1789,6],[1586,1807,5],[1579,1823,5],[1577,1840,5],[1577,1859,4],[1573,1879,6],[1571,1900,5],[1572,1915,7],[1565,1935,5],[1567,1953,5],[1564,1974,6],[1560,1991,7],[1558,2007,6],[1557,2022,6],[1555,2040,5],[1552,2059,6],[1548,2074,6],[1541,2088,5],[1539,2107,7],[1540,2129,4],[1536,2145,5],[1531,2160,4],[1530,2175,5],[1530,2190,6],[1517,1756,6],[1529,1779,8],[1528,1798,7],[1530,1812,4],[1532,1827,6],[1525,1845,6],[1520,1863,7],[1522,1884,7],[1516,1922,6],[1517,1937,4],[1515,1956,7],[1506,1972,7],[1505,1992,5],[1501,2008,7],[1502,2024,7],[1498,2044,5],[1492,2065,4],[1493,2084,4],[1487,2098,5],[1486,2116,6],[1484,2136,6],[1481,2156,5],[1473,2170,6],[1473,2190,5],[-454,1384,7],[-439,1393,5],[-386,1410,6],[-371,1414,7],[-351,1418,4],[-335,1429,4],[-320,1434,7],[-288,1439,6],[-135,1500,6],[-117,1511,4],[-102,1517,4],[-84,1525,7],[-65,1533,8],[-47,1537,7],[-32,1547,6],[-15,1558,4],[5,1562,7],[21,1577,5],[38,1585,7],[-437,1448,7],[-420,1456,4],[-399,1459,4],[-380,1465,6],[-363,1472,7],[-345,1479,5],[-310,1488,7],[-293,1499,7],[-274,1503,4],[-254,1511,5],[-238,1518,4],[-220,1519,7],[-202,1529,5],[-188,1537,6],[-167,1541,6],[-152,1553,6],[-135,1560,6],[-117,1566,6],[-101,1571,5],[-88,1579,5],[-69,1589,5],[-53,1598,6],[-34,1604,6],[-14,1613,6],[1,1622,6],[17,1632,5],[161,1886,6],[178,1885,5],[193,1886,7],[208,1882,5],[223,1885,6],[244,1879,6],[261,1880,4],[279,1872,7],[300,1873,7],[314,1868,6],[331,1862,5],[349,1860,6],[363,1856,5],[379,1850,5],[397,1849,5],[414,1842,6],[430,1839,5],[449,1836,5],[472,1832,6],[487,1832,4],[503,1829,5],[525,1829,4],[540,1825,4],[558,1822,4],[573,1826,7],[592,1822,6],[612,1820,7],[633,1820,7],[652,1820,6],[669,1825,6],[688,1824,5],[704,1824,6],[724,1823,6],[742,1826,4],[760,1825,4],[778,1828,5],[795,1823,5],[816,1823,6],[832,1827,5],[853,1831,6],[874,1830,7],[895,1829,4],[911,1834,7],[927,1834,5],[944,1838,7],[966,1840,5],[987,1840,6],[1137,1864,7],[1155,1860,5],[1172,1867,5],[1186,1868,5],[1201,1868,5],[1218,1870,6],[1274,1865,6],[1291,1870,5],[1309,1866,5],[1330,1873,5],[1348,1872,4],[1366,1868,6],[1384,1872,6],[1401,1873,4],[1417,1873,4],[1435,1868,5],[1454,1873,6],[1473,1869,4],[1490,1872,5],[148,1943,7],[169,1941,5],[295,1926,6],[318,1926,6],[336,1919,5],[354,1916,6],[371,1909,7],[385,1903,4],[401,1900,6],[417,1897,7],[435,1897,6],[449,1887,7],[465,1886,4],[484,1888,7],[501,1887,7],[520,1881,7],[541,1882,4],[558,1879,4],[577,1880,5],[597,1876,5],[613,1879,6],[632,1876,4],[650,1877,7],[665,1875,4],[687,1879,7],[703,1881,7],[719,1879,5],[734,1879,5],[753,1878,5],[774,1876,7],[794,1880,5],[809,1882,6],[828,1878,4],[848,1880,5],[867,1887,7],[888,1889,7],[904,1885,6],[921,1889,7],[1018,1904,6],[1040,1901,6],[1056,1904,5],[1072,1907,6],[1088,1910,4],[1105,1913,5],[1121,1915,6],[1143,1920,6],[1164,1917,6],[1181,1917,6],[1218,1924,5],[1239,1924,4],[1259,1922,7],[1277,1921,7],[1293,1922,7],[1308,1927,6],[1330,1923,4],[1345,1922,7],[1363,1927,5],[1379,1923,5],[1396,1924,6],[1414,1928,6],[1433,1923,7],[1453,1929,7],[1475,1928,6],[1495,1925,5],[-431,588,4],[-412,566,4],[-396,538,5],[-368,485,5],[-351,464,7],[-339,430,5],[-325,401,7],[-313,377,7],[-295,346,7],[-271,292,5],[-258,259,4],[-243,227,6],[-229,196,5],[-197,132,4],[-186,102,4],[-176,76,7],[-163,47,6],[-153,22,5],[-139,-3,7],[-127,-35,6],[-111,-67,4],[-93,-95,7],[-79,-124,8],[-62,-158,6],[-49,-189,7],[-32,-213,7],[-14,-240,6],[-394,610,4],[-377,581,4],[-363,550,6],[-340,523,6],[-326,489,5],[-309,456,7],[-297,429,7],[-278,399,6],[-265,364,6],[-235,302,7],[-220,272,4],[-212,243,6],[-194,212,5],[-169,147,5],[-152,121,5],[-140,88,6],[-127,61,5],[-109,28,5],[-78,-38,7],[-68,-66,5],[-54,-94,4],[-40,-126,5],[-23,-158,5],[-10,-181,5],[4,-206,4],[17,-229,6],[-528,555,4],[-497,569,4],[-460,579,7],[-427,595,5],[-366,617,5],[-339,635,6],[-306,648,6],[-271,657,6],[-240,668,4],[-209,686,5],[-177,696,5],[-80,722,4],[-53,730,7],[-24,743,6],[8,751,6],[41,765,4],[67,774,5],[127,797,7],[159,808,7],[191,827,5],[224,845,5],[258,857,7],[291,870,6],[324,886,6],[349,898,5],[383,909,7],[-544,592,5],[-511,602,6],[-485,615,7],[-452,627,6],[-426,637,7],[-398,651,5],[-365,664,5],[-331,676,7],[-300,692,4],[-275,700,6],[-247,707,6],[-102,761,7],[-74,763,6],[38,803,7],[100,823,7],[129,838,7],[153,847,6],[175,860,5],[200,874,6],[226,884,6],[253,899,4],[285,913,4],[319,928,5],[345,935,6],[370,943,6],[-373,1518,5],[-349,1489,5],[-306,1405,5],[-288,1384,7],[6,880,6],[24,849,7],[39,826,4],[55,804,6],[79,780,7],[100,749,4],[122,720,7],[138,692,4],[159,674,4],[173,653,6],[189,624,7],[205,603,5],[225,578,6],[242,546,6],[260,526,6],[273,494,5],[288,472,6],[306,447,5],[321,422,6],[353,373,6],[379,314,6],[398,288,7],[414,258,4],[429,230,4],[443,206,5],[464,175,5],[473,150,7],[490,123,6],[501,100,5],[517,73,4],[530,50,5],[544,27,4],[560,-4,5],[570,-35,4],[589,-60,5],[606,-92,7],[618,-127,6],[630,-150,4],[642,-178,4],[660,-210,6],[676,-235,5],[686,-268,7],[704,-295,4],[716,-326,5],[731,-359,4],[744,-381,6],[758,-407,6],[-341,1538,5],[-324,1506,7],[-258,1400,4],[-237,1369,5],[4,948,5],[21,922,5],[38,897,7],[61,867,7],[71,843,5],[115,789,5],[135,764,7],[151,736,5],[171,709,5],[195,686,5],[208,660,5],[225,634,7],[244,606,5],[263,588,4],[280,560,5],[309,512,5],[321,489,5],[335,461,5],[350,436,5],[386,383,4],[414,327,7],[432,298,4],[450,275,7],[468,243,5],[483,214,5],[497,183,7],[529,123,7],[540,100,7],[556,69,6],[576,38,7],[591,9,4],[626,-53,5],[642,-82,5],[658,-116,4],[667,-147,5],[684,-171,5],[750,-315,5],[761,-339,6],[770,-363,7],[785,-385,4],[799,-412,7],[-414,802,4],[-380,818,5],[-350,830,4],[-323,840,6],[-298,851,5],[-211,879,7],[-184,889,7],[-152,901,6],[-126,904,5],[-103,914,5],[-77,921,7],[-49,934,5],[12,959,7],[44,980,6],[78,998,7],[127,1030,4],[156,1045,5],[187,1063,4],[214,1078,6],[242,1090,4],[276,1102,7],[-426,834,7],[-396,846,5],[-369,852,5],[-336,870,4],[-307,879,6],[-221,907,6],[-188,919,5],[-159,928,6],[311,522,5],[334,534,7],[492,630,7],[519,639,5],[297,557,5],[329,574,4],[348,592,5],[382,605,5],[410,621,4],[440,643,5],[501,672,4],[372,326,4],[424,350,5],[456,365,7],[487,377,5],[514,392,6],[546,402,4],[631,443,5],[358,352,5],[387,373,7],[413,381,7],[446,396,7],[474,413,5],[510,424,4],[538,437,5],[572,450,7],[606,464,6],[524,148,7],[611,194,6],[638,207,6],[662,220,6],[690,228,4],[719,238,6],[745,248,7],[514,180,6],[540,191,4],[565,205,7],[594,221,5],[622,234,7],[652,251,5],[738,283,6],[835,114,7],[804,95,5],[777,84,4],[754,65,5],[724,52,5],[693,38,4],[667,18,6],[642,6,6],[613,-9,6],[555,-44,6],[473,-82,5],[448,-89,4],[394,-113,6],[358,-124,4],[333,-137,7],[253,-173,6],[218,-180,5],[187,-194,4],[129,-211,5],[103,-220,4],[77,-231,6],[43,-242,7],[-13,-256,6],[-38,-264,6],[-72,-278,5],[-103,-286,4],[-132,-296,6],[-163,-310,7],[875,94,7],[850,82,5],[820,61,5],[791,50,5],[762,31,4],[732,13,5],[620,-45,6],[573,-72,7],[549,-81,5],[528,-97,6],[499,-109,6],[468,-121,6],[436,-132,5],[405,-148,5],[370,-159,6],[344,-175,6],[246,-212,4],[217,-220,6],[161,-239,6],[134,-250,7],[105,-256,6],[79,-269,7],[45,-275,5],[21,-288,5],[-7,-296,6],[-32,-304,5],[-66,-311,5],[-92,-318,7],[-116,-330,5],[-151,-342,5],[522,532,5],[493,516,7],[466,503,7],[443,491,5],[408,476,5],[376,457,5],[305,400,4],[274,383,7],[251,363,4],[194,330,5],[172,317,4],[144,301,7],[52,262,4],[26,248,4],[592,530,5],[558,517,5],[532,501,7],[511,483,6],[476,471,5],[446,452,7],[422,440,6],[394,422,7],[374,407,5],[345,385,6],[319,369,5],[299,350,5],[271,330,7],[219,304,5],[189,285,7],[156,270,4],[90,240,7],[59,223,4],[259,-409,7],[249,-378,5],[239,-354,5],[233,-319,7],[221,-293,8],[212,-260,6],[204,-229,6],[178,-162,5],[162,-130,5],[146,-102,5],[132,-76,5],[119,-52,6],[100,-22,7],[88,7,5],[72,33,8],[53,66,5],[43,98,5],[28,120,7],[16,150,7],[-1,182,5],[-13,207,5],[-31,230,7],[-56,284,4],[-79,313,7],[-93,345,6],[-112,375,5],[-132,404,7],[-148,437,5],[-166,458,7],[-180,484,6],[-194,510,7],[-215,536,5],[-234,558,4],[-253,584,6],[-269,607,5],[-289,635,5],[-338,690,6],[-358,710,4],[-379,737,7],[-398,758,5],[-423,786,5],[-448,805,6],[218,-422,6],[211,-389,6],[201,-356,7],[191,-328,4],[185,-294,5],[171,-261,5],[148,-202,6],[139,-168,6],[121,-144,5],[112,-118,5],[95,-86,5],[78,-64,5],[68,-41,7],[54,-18,5],[40,8,7],[27,41,5],[7,74,7],[-6,97,7],[-16,124,6],[-29,149,4],[-42,173,4],[-56,202,4],[-93,257,4],[-102,285,4],[-119,309,6],[-136,336,7],[-147,360,5],[-166,388,5],[-207,447,7],[-219,476,4],[-235,496,6],[-253,520,7],[-266,542,5],[-292,566,6],[-315,594,5],[-329,619,6],[-374,667,6],[-392,687,6],[-412,707,7],[-436,733,6],[-453,753,5],[-476,776,7],[138,453,7],[156,426,6],[173,405,4],[207,359,5],[220,336,5],[237,311,7],[284,219,4],[299,196,6],[311,171,4],[340,112,7],[368,24,7],[384,-6,7],[385,-32,7],[395,-59,4],[401,-84,7],[416,-181,5],[419,-217,5],[421,-250,7],[425,-278,4],[427,-306,6],[432,-339,6],[438,-372,5],[164,475,7],[182,456,7],[199,436,5],[215,413,5],[281,303,5],[291,278,7],[305,250,5],[325,223,4],[341,190,7],[357,158,6],[374,124,7],[381,98,5],[391,71,4],[405,45,6],[414,11,6],[418,-19,6],[430,-49,4],[434,-81,4],[442,-144,5],[445,-175,7],[450,-200,4],[454,-236,6],[464,-267,7],[465,-295,4],[470,-322,6],[474,-349,5],[474,-387,4],[-372,254,7],[-343,262,4],[-310,278,7],[-278,297,4],[-219,327,6],[-190,339,7],[-163,355,5],[-103,382,6],[-77,392,5],[-55,407,6],[-22,422,7],[3,440,5],[74,475,4],[105,496,4],[-388,287,7],[-359,298,5],[-325,311,5],[-302,323,4],[-243,355,6],[-215,370,5],[-189,382,5],[-100,427,6],[-67,441,7],[-38,460,7],[-11,468,6],[67,515,6],[90,530,4],[-382,1047,7],[-370,1018,7],[-356,985,6],[-339,955,7],[-328,926,7],[-283,839,4],[-265,806,7],[-258,775,5],[-242,745,4],[-227,714,4],[-201,659,5],[-180,632,4],[-166,602,7],[-153,577,4],[-136,556,5],[-121,524,6],[-440,1257,6],[-206,755,5],[-191,726,6],[-163,673,7],[-149,647,6],[-138,618,4],[-122,593,4],[-107,571,6],[-90,540,4],[-524,1451,7],[-500,1441,6],[-427,1387,7],[-404,1365,7],[-369,1350,5],[-346,1333,5],[-499,1488,7],[-470,1464,7],[-367,1395,7],[-344,1373,7],[-461,1081,4],[-431,1099,6],[-347,1148,5],[-324,1164,7],[-454,1129,6],[-377,1173,6],[-345,1190,7],[-323,1207,4],[-300,1361,4],[-266,1412,5],[-243,1437,4],[-226,1456,7],[-176,1490,5],[-328,1380,5],[-96,1917,7],[-74,1855,4],[-53,1934,5],[-43,1906,5],[-30,1871,5],[983,1787,7],[946,1790,6],[915,1796,7],[885,1793,5],[860,1798,7],[835,1804,7],[802,1806,4],[765,1808,7],[738,1813,4],[711,1814,7],[682,1819,4],[591,1811,5],[523,1815,6],[497,1813,6],[470,1810,4],[436,1809,5],[406,1803,4],[379,1804,7],[344,1801,7],[310,1795,4],[274,1795,7],[242,1792,7],[210,1785,6],[943,1755,7],[912,1758,7],[884,1761,7],[855,1762,4],[828,1768,5],[802,1769,5],[767,1774,6],[730,1780,4],[698,1781,5],[661,1780,4],[630,1782,7],[596,1780,5],[569,1778,7],[532,1780,7],[499,1779,5],[463,1771,6],[428,1775,4],[398,1771,5],[368,1768,7],[339,1769,5],[311,1762,7],[278,1758,5],[246,1756,5],[219,1756,5],[992,2196,4],[1007,2175,6],[1023,2151,6],[1045,2122,6],[1061,2098,5],[1074,2070,5],[1094,2048,4],[1113,2021,6],[1127,1993,5],[1151,1968,7],[1168,1945,6],[1229,1871,6],[1254,1841,4],[1274,1819,5],[1328,1779,7],[1447,1672,7],[1465,1645,5],[1024,2217,4],[1041,2194,7],[1057,2165,5],[1070,2136,5],[1092,2112,5],[1109,2086,7],[1125,2060,6],[1138,2037,4],[1161,2008,7],[1181,1981,5],[1197,1961,7],[1220,1934,7],[1284,1860,7],[1311,1838,4],[1336,1814,4],[1367,1796,4],[1090,1789,7],[1117,1791,7],[1152,1795,5],[1182,1801,6],[1209,1797,7],[1237,1794,5],[1259,1787,4],[1287,1778,5],[1078,1818,4],[1117,1828,5],[1214,1834,6],[1252,1829,6],[1165,-171,5],[1193,-153,5],[1219,-132,4],[1250,-117,5],[1277,-101,5],[1306,-87,7],[1330,-73,7],[1353,-63,6],[1379,-48,4],[1404,-38,4],[1430,-21,6],[1462,-8,7],[1495,2,5],[1560,18,4],[1592,17,7],[1626,21,6],[1656,19,6],[1874,-15,6],[1906,-14,6],[1937,-10,6],[1964,-3,5],[1991,-2,4],[2027,7,7],[2062,11,7],[2100,19,6],[2130,33,7],[2159,46,5],[2180,65,4],[2204,79,7],[2234,99,7],[1141,-132,7],[1275,-50,6],[1302,-41,5],[1330,-25,4],[1364,-8,4],[1391,10,7],[1423,21,4],[1456,37,7],[1490,46,7],[1554,61,7],[1583,64,6],[1614,68,7],[1643,64,4],[1857,33,6],[1882,30,4],[1911,31,6],[1971,37,6],[2005,48,7],[2032,48,7],[2063,57,4],[2093,69,5],[2122,78,6],[2147,94,6],[2171,105,6],[2221,148,6],[1499,71,6],[1504,44,6],[1515,-22,5],[1524,-57,7],[1528,-86,7],[1526,-120,5],[1530,-145,7],[1536,-177,6],[1536,-214,6],[1539,-241,6],[1540,-267,5],[1546,-293,5],[1545,-323,7],[1546,-352,5],[1549,-386,6],[1534,100,5],[1539,66,4],[1551,13,4],[1553,-24,5],[1570,-130,6],[1568,-168,7],[1573,-203,7],[1576,-238,4],[1582,-270,4],[1586,-307,4],[1585,-339,5],[1589,-371,7],[1825,200,6],[1829,173,7],[1822,138,4],[1818,68,4],[1825,41,6],[1830,-16,6],[1833,-52,5],[1845,-86,5],[1849,-119,4],[1862,-181,6],[1873,-211,6],[1881,-247,5],[1888,-278,6],[1890,-311,7],[1900,-346,7],[1909,-381,6],[1917,-415,7],[1861,137,7],[1858,112,6],[1857,77,5],[1857,50,4],[1869,-34,6],[1878,-68,6],[1885,-95,4],[1892,-129,6],[1900,-163,4],[1902,-191,6],[1912,-216,4],[1914,-250,6],[1923,-284,4],[1934,-314,5],[1935,-340,5],[1945,-364,6],[1952,-399,7],[561,-13,5],[651,-175,7],[742,-305,6],[686,-162,4],[704,-196,6],[722,-225,5],[746,-251,5],[760,-277,4],[784,-306,4],[798,-327,5],[2138,1077,6],[2183,996,6],[2204,965,4],[2219,940,4],[2250,879,7],[2266,849,6],[2278,821,5],[2292,796,6],[2307,768,6],[2323,739,6],[2360,677,7],[2371,648,5],[2394,596,5],[2402,569,4],[2415,546,4],[2428,516,7],[2432,479,5],[2450,416,4],[2453,379,5],[2458,353,4],[2472,253,7],[2471,220,5],[2478,193,7],[2479,167,5],[2476,139,6],[2481,102,6],[2485,73,4],[2496,38,5],[2502,7,7],[2514,-19,4],[2523,-54,6],[2535,-88,4],[2541,-113,5],[2555,-148,5],[2563,-180,4],[2574,-212,6],[2583,-238,6],[2596,-272,4],[2223,1007,6],[2232,981,4],[2248,960,6],[2261,937,7],[2294,877,8],[2307,847,5],[2319,821,5],[2330,798,6],[2345,773,7],[2361,743,6],[2390,692,5],[2417,638,7],[2430,608,5],[2442,576,4],[2451,540,7],[2461,515,6],[2472,489,5],[2481,433,6],[2489,405,6],[2494,370,4],[2508,272,5],[2507,243,4],[2514,213,4],[2515,179,6],[2512,147,5],[2517,112,5],[2520,85,4],[2533,51,6],[2538,23,5],[2546,-12,5],[2558,-46,7],[2566,-80,5],[2578,-108,7],[2589,-141,6],[2600,-170,5],[2610,-205,5],[2619,-241,5],[2630,-267,7],[2193,1048,7],[2220,1049,5],[2251,1060,5],[2286,1067,4],[2319,1070,5],[2349,1073,4],[2378,1074,4],[2404,1075,6],[2431,1079,5],[2459,1076,5],[2495,1079,5],[2525,1073,5],[2558,1075,4],[2584,1073,7],[2615,1069,5],[2642,1069,7],[2677,1062,5],[2705,1059,7],[2117,1066,5],[2174,1078,7],[2209,1089,6],[2241,1096,5],[2275,1100,5],[2307,1105,7],[2334,1106,6],[2368,1111,4],[2398,1112,4],[2430,1111,7],[2468,1114,5],[2504,1113,4],[2539,1106,5],[2566,1111,4],[2600,1107,7],[2636,1099,7],[2667,1099,6],[2693,1100,7],[2728,1095,4],[2233,671,4],[2262,676,4],[2287,682,7],[2313,690,7],[2344,699,7],[2378,703,7],[2407,709,7],[2441,721,7],[2475,724,7],[2509,732,7],[2545,740,5],[2575,748,7],[2607,750,6],[2639,760,6],[2676,765,7],[2709,768,6],[2224,705,5],[2251,708,5],[2279,715,6],[2309,724,5],[2377,738,7],[2403,744,7],[2430,749,7],[2457,757,4],[2494,763,7],[2526,767,6],[2551,773,7],[2582,781,4],[2608,782,6],[2635,788,5],[2662,795,6],[2697,802,7],[2726,808,7],[2114,381,5],[2147,386,7],[2181,385,6],[2213,394,4],[2247,395,7],[2281,404,4],[2309,408,5],[2344,411,4],[2374,419,8],[2408,424,7],[2437,425,5],[2501,437,7],[2535,446,7],[2566,453,6],[2604,457,6],[2634,459,6],[2671,466,6],[1920,405,4],[1957,408,5],[1990,409,4],[2027,411,6],[2058,413,7],[2089,415,4],[2116,415,6],[2152,415,6],[2178,422,7],[2213,429,7],[2245,430,5],[2273,435,7],[2301,441,6],[2332,447,6],[2361,451,6],[2389,455,7],[2418,457,7],[2485,471,4],[2518,478,5],[2555,481,4],[2591,490,6],[2627,493,7],[2660,504,4],[-756,1686,5],[-750,1656,5],[-738,1631,6],[-732,1605,4],[-716,1571,4],[-710,1545,5],[-698,1519,7],[-691,1492,4],[-681,1457,4],[-666,1428,7],[-657,1398,4],[-641,1368,7],[-625,1336,7],[-610,1314,5],[-594,1284,7],[-578,1257,6],[-563,1228,6],[-546,1202,5],[-529,1179,5],[-513,1151,7],[-494,1123,6],[-440,1042,7],[-426,1015,5],[-403,985,6],[-388,962,7],[-369,932,4],[-351,907,5],[-337,885,7],[-723,1698,4],[-712,1665,6],[-704,1632,7],[-689,1598,4],[-680,1563,7],[-670,1538,5],[-660,1510,4],[-655,1482,5],[-639,1451,6],[-629,1420,5],[-613,1390,5],[-593,1359,6],[-581,1333,5],[-567,1305,5],[-549,1272,5],[-531,1244,6],[-515,1216,6],[-494,1191,5],[-477,1160,7],[-460,1137,5],[-425,1077,5],[-406,1052,7],[-392,1027,5],[-375,1003,6],[-704,566,5],[-684,535,5],[-670,513,6],[-656,481,6],[-640,456,5],[-627,431,6],[-612,401,4],[-599,375,7],[-580,346,5],[-567,318,5],[-559,294,5],[-544,267,6],[-530,240,6],[-515,215,5],[-506,189,4],[-497,162,4],[-478,129,6],[-466,104,7],[-457,74,5],[-444,50,7],[-432,15,5],[-419,-14,7],[-407,-45,7],[-393,-71,4],[-379,-96,5],[-370,-121,5],[-361,-147,6],[-341,-175,6],[-329,-203,4],[-314,-232,7],[-300,-263,5],[-288,-291,5],[-273,-323,6],[-259,-346,6],[-247,-370,5],[-669,585,7],[-654,552,7],[-644,525,7],[-627,504,6],[-619,479,4],[-602,450,6],[-581,420,7],[-570,390,7],[-549,361,5],[-539,330,7],[-518,299,6],[-511,273,6],[-494,244,7],[-479,211,6],[-470,185,5],[-458,158,7],[-448,133,7],[-431,104,7],[-424,79,6],[-397,22,4],[-390,-3,6],[-373,-36,7],[-363,-63,5],[-347,-89,4],[-320,-155,5],[-305,-177,5],[-293,-203,6],[-284,-228,6],[-273,-252,4],[-254,-284,6],[-242,-309,4],[-227,-342,6],[-211,-369,5],[-266,118,5],[-241,125,5],[-221,142,6],[-164,165,6],[-134,184,5],[-100,199,5],[-70,214,4],[-3,245,6],[27,262,6],[60,277,5],[139,319,6],[171,337,7],[195,350,6],[243,381,4],[269,398,6],[303,412,6],[-283,152,7],[-247,164,7],[-227,181,6],[-45,268,7],[34,303,5],[121,350,4],[148,364,6],[175,385,6],[223,416,5],[250,425,6],[277,442,4],[2049,336,6],[2085,339,4],[2118,341,4],[2147,349,5],[2172,345,7],[2198,346,4],[2231,349,6],[2133,382,7],[2166,381,7],[2204,381,5],[2230,387,4],[1905,91,7],[1919,62,5],[1920,29,5],[1936,-28,5],[1943,-55,6],[1958,-88,4],[1976,-123,7],[1990,-149,5],[2008,-176,5],[2032,-205,7],[2051,-236,6],[2068,-257,5],[2086,-288,4],[2105,-306,4],[2122,-327,6],[1952,64,6],[1983,-35,7],[1990,-64,5],[2004,-90,6],[2016,-114,5],[2030,-137,5],[2045,-159,7],[2062,-185,6],[2079,-212,7],[2094,-232,7],[2117,-255,7],[2133,-276,7],[2149,-298,5],[1074,-97,7],[1048,-151,7],[1035,-181,5],[1026,-206,4],[1009,-229,7],[987,-251,5],[967,-281,7],[947,-303,6],[925,-332,5],[905,-356,8],[883,-382,7],[1114,-114,5],[1100,-146,6],[1083,-180,7],[1072,-207,7],[1049,-237,6],[1031,-265,5],[1017,-292,5],[997,-310,6],[980,-337,4],[958,-365,7],[939,-384,4],[919,-412,4],[1702,813,4],[1727,830,5],[1751,847,7],[1777,863,5],[1805,886,4],[1828,901,6],[1852,920,6],[1881,938,4],[1902,950,4],[1932,960,6],[1964,977,4],[1997,984,7],[2031,996,6],[2065,1000,4],[2091,1003,4],[2126,1013,5],[2152,1016,5],[2181,1015,4],[2208,1016,7],[1705,860,6],[1729,877,6],[1750,893,6],[1782,912,5],[1811,931,7],[1841,952,7],[1867,972,6],[1895,986,4],[1930,999,5],[1960,1012,4],[1988,1018,7],[2023,1034,7],[2056,1037,7],[2083,1044,6],[1351,1254,6],[1378,1276,5],[1397,1294,4],[1417,1315,4],[1440,1327,7],[1463,1339,4],[1492,1348,6],[1637,1368,7],[1667,1376,5],[1699,1379,4],[1733,1385,6],[1762,1399,6],[1791,1405,7],[1815,1420,5],[1844,1429,6],[1873,1440,6],[1905,1448,4],[1935,1457,7],[1991,1469,4],[2025,1474,5],[2062,1475,7],[2092,1478,5],[2118,1483,4],[2156,1482,7],[2187,1492,5],[2223,1492,7],[1322,1275,6],[1348,1297,7],[1373,1326,6],[1401,1347,7],[1428,1361,4],[1461,1374,6],[1588,1402,4],[1624,1406,6],[1660,1411,5],[1690,1417,5],[1721,1423,7],[1746,1429,6],[1778,1444,5],[1809,1457,7],[1836,1462,5],[1870,1478,6],[1900,1486,4],[1962,1499,7],[2060,1511,4],[2220,1528,4],[1170,1418,6],[1195,1428,5],[1223,1436,5],[1250,1449,6],[1279,1460,5],[1312,1475,7],[1349,1484,4],[1375,1495,7],[1403,1503,4],[1434,1514,7],[1559,1550,7],[1583,1562,4],[1720,1604,5],[1748,1620,7],[1775,1631,4],[1801,1638,7],[1827,1646,6],[1860,1652,5],[1890,1656,5],[1922,1661,7],[1957,1669,5],[1189,1466,6],[1214,1477,6],[1248,1487,6],[1282,1499,4],[1312,1510,6],[1347,1524,7],[1381,1540,7],[1417,1547,7],[1443,1555,4],[1552,1592,7],[1588,1603,7],[1615,1606,4],[1645,1616,6],[1674,1629,5],[1700,1642,7],[1735,1655,5],[1766,1664,4],[1793,1676,7],[1820,1680,6],[1854,1690,5],[1885,1697,6],[1914,1704,5],[1951,1708,5],[1987,1707,7],[2018,1714,6],[2049,1716,6],[2078,1719,5],[2109,1723,4],[2136,1723,7],[1833,1872,7],[1829,1836,4],[1826,1809,6],[1823,1776,5],[1819,1750,4],[1814,1722,4],[1838,1613,4],[1857,1585,7],[1875,1555,4],[1895,1526,5],[1910,1501,4],[1945,1449,5],[1964,1417,6],[1984,1391,4],[2003,1374,5],[2022,1345,4],[2041,1321,5],[2067,1299,6],[1875,1868,6],[1865,1836,7],[1856,1777,7],[1857,1747,5],[1855,1716,5],[1870,1629,6],[1884,1600,6],[1904,1577,7],[1918,1544,7],[1937,1520,7],[1978,1467,7],[1996,1444,6],[2008,1419,6],[2032,1398,6],[2045,1373,5],[2068,1352,7],[2084,1328,7],[2100,1306,4],[2116,1281,4],[2186,1170,5],[2200,1142,7],[1006,1939,5],[998,1963,5],[995,1988,7],[988,2021,5],[977,2049,7],[974,2081,4],[970,2109,6],[963,2137,6],[960,2168,7],[954,2205,5],[945,2230,7],[944,2257,6],[1001,1850,6],[977,1917,7],[963,1953,4],[958,1982,7],[950,2019,6],[941,2045,7],[939,2080,5],[929,2115,7],[930,2143,7],[921,2175,7],[916,2206,5],[911,2237,5],[2181,1842,6],[2153,1841,4],[2123,1835,7],[2088,1835,5],[2059,1834,5],[2023,1831,5],[1997,1825,7],[1967,1823,6],[1938,1820,6],[1904,1821,4],[1875,1819,5],[1815,1808,5],[1781,1802,5],[1744,1797,6],[1713,1793,5],[1685,1791,6],[1650,1791,6],[1618,1783,5],[1516,1784,4],[1489,1789,5],[1453,1794,5],[1420,1795,7],[1390,1802,7],[1360,1804,6],[1242,1828,6],[1186,1847,4],[967,1907,6],[939,1913,8],[903,1927,6],[867,1928,5],[830,1937,5],[796,1944,5],[766,1944,6],[735,1951,6],[697,1955,7],[662,1954,5],[635,1961,7],[607,1963,5],[570,1961,7],[536,1966,6],[508,1965,5],[471,1968,6],[440,1965,4],[412,1967,7],[380,1965,6],[344,1961,7],[312,1962,4],[282,1958,7],[253,1959,6],[224,1952,7],[196,1950,4],[9,1911,5],[-23,1907,7],[-93,1892,4],[-127,1883,5],[-154,1870,6],[-182,1866,6],[-214,1854,6],[-241,1850,5],[-273,1842,4],[-307,1830,4],[-336,1822,5],[-365,1817,4],[-398,1808,4],[-424,1798,5],[-459,1795,4],[2183,1808,6],[2146,1805,4],[2119,1800,6],[2090,1801,6],[2056,1798,7],[2029,1796,4],[1998,1795,5],[1972,1788,6],[1937,1785,5],[1901,1781,4],[1875,1783,4],[1793,1768,5],[1766,1763,4],[1729,1760,7],[1701,1759,7],[1673,1752,7],[1638,1749,4],[1605,1750,5],[1448,1752,7],[1348,1771,7],[1316,1777,7],[1231,1799,4],[1198,1802,4],[1137,1828,7],[1107,1838,6],[1079,1845,5],[858,1895,5],[827,1899,7],[794,1908,7],[766,1913,4],[730,1914,4],[701,1919,7],[665,1924,5],[639,1921,7],[605,1928,6],[580,1926,7],[550,1931,7],[518,1932,4],[491,1929,4],[460,1927,5],[426,1927,4],[398,1933,7],[369,1927,6],[340,1927,5],[306,1928,5],[277,1926,5],[49,1884,4],[20,1880,6],[-13,1871,4],[-97,1854,5],[-124,1846,5],[-151,1837,7],[-184,1831,6],[-210,1822,4],[-240,1816,7],[-265,1805,4],[-292,1795,6],[-318,1789,4],[-349,1781,5],[-381,1776,6],[-414,1768,7],[-450,1760,4],[1706,922,4],[1718,931,4],[1735,941,6],[1748,954,3],[1635,1008,5],[1653,1019,4],[1666,1029,6],[1767,968,6],[1780,980,3],[1794,989,5],[1730,1027,4],[1743,1037,3],[1759,1046,6],[1923,1021,6],[1939,1026,6],[1960,1033,5],[1911,1074,5],[1930,1079,6],[1948,1083,5],[547,198,5],[576,217,6],[512,257,6],[529,264,6],[546,276,6],[328,750,5],[345,747,6],[363,745,6],[381,743,5],[334,797,4],[351,796,5],[370,793,5],[388,790,6],[269,948,4],[285,954,3],[304,962,6],[318,969,4],[249,993,5],[266,1000,4],[284,1007,5],[299,1013,5],[140,843,5],[186,866,6],[116,890,4],[132,900,6],[151,906,6],[165,913,4],[1881,553,5],[1897,547,5],[1914,546,5],[1935,540,4],[1890,601,3],[1907,599,4],[1926,594,5],[1943,591,5],[677,-83,6],[693,-74,4],[707,-65,3],[723,-55,5],[608,41,6],[625,47,3],[642,58,4],[654,69,4],[572,103,4],[588,109,3],[604,122,3],[620,129,5],[676,82,6],[690,89,5],[708,98,5],[723,107,5],[637,143,5],[656,154,4],[670,161,4],[685,168,4],[750,122,4],[763,133,4],[782,141,6],[796,154,5],[712,186,4],[729,196,5],[741,204,4],[757,214,5],[705,270,4],[720,275,5],[636,309,4],[651,320,6],[667,331,6],[683,337,6],[616,319,4],[633,327,6],[647,337,5],[587,368,4],[599,377,5],[617,384,6],[641,395,4],[561,417,6],[507,289,6],[520,296,4],[537,308,4],[551,318,5],[473,348,5],[486,353,4],[503,365,4],[517,374,5],[504,588,6],[519,593,5],[534,603,4],[376,502,5],[393,511,5],[409,520,3],[424,530,6],[442,537,5],[457,546,4],[472,557,4],[491,566,5],[782,-222,5],[798,-214,3],[812,-206,5],[745,-165,3],[763,-153,3],[778,-144,5],[851,-187,4],[866,-179,5],[881,-169,5],[814,-129,6],[829,-122,6],[844,-113,3],[910,-145,3],[923,-135,3],[938,-125,5],[955,-115,4],[875,-87,5],[891,-75,6],[909,-68,6],[920,-61,5],[757,-159,5],[772,-150,5],[703,-110,5],[721,-103,5],[735,-94,4],[749,-84,6],[823,-114,5],[838,-107,4],[855,-94,6],[773,-64,5],[789,-55,6],[804,-46,6],[821,-37,4],[840,-30,6],[854,-22,5],[872,-12,5],[887,-2,4],[741,-7,4],[752,1,6],[772,9,5],[783,19,5],[860,-16,4],[808,34,5],[819,42,6],[837,53,6],[238,634,5],[253,630,4],[269,627,4],[291,624,5],[244,679,6],[262,676,5],[276,674,5],[295,671,3],[316,617,3],[335,616,4],[354,614,6],[372,609,5],[325,665,5],[344,663,5],[361,661,6],[379,658,6],[300,676,5],[250,730,6],[268,727,6],[287,724,6],[304,722,5],[332,671,4],[350,668,4],[367,667,3],[340,716,4],[356,716,3],[375,711,6],[394,709,5],[411,658,6],[428,656,6],[443,654,6],[463,654,6],[417,708,5],[434,705,4],[453,701,6],[472,700,6],[422,759,4],[438,754,3],[460,751,5],[477,752,4],[359,830,5],[373,827,6],[393,824,4],[409,822,5],[363,873,6],[380,871,5],[400,869,6],[417,866,5],[64,884,4],[78,890,4],[94,898,4],[111,908,6],[39,927,6],[57,938,6],[75,943,5],[89,952,5],[142,928,5],[158,934,4],[174,941,5],[192,950,5],[119,973,5],[137,981,5],[154,988,5],[169,995,4],[100,1019,4],[116,1027,5],[134,1036,4],[149,1040,4],[204,1011,3],[222,1019,4],[238,1026,4],[253,1030,5],[183,1054,5],[200,1061,3],[234,1078,6],[-74,839,6],[-57,838,5],[-40,840,4],[-45,887,3],[337,7,4],[349,16,4],[306,59,3],[334,289,3],[193,274,3],[212,280,6],[228,288,5],[294,327,5],[310,338,5],[325,345,6],[445,22,6],[122,591,4],[133,574,6],[141,561,5],[150,542,3],[168,640,6],[174,621,4],[184,607,6],[196,591,6],[202,577,5],[165,523,3],[172,506,4],[181,493,4],[192,477,6],[201,460,6],[215,555,6],[225,539,5],[236,523,5],[242,506,6],[255,492,4],[3,686,6],[13,671,6],[22,656,4],[33,640,5],[43,624,6],[47,614,5],[57,594,6],[66,583,5],[72,566,5],[99,643,5],[110,625,4],[94,746,4],[103,730,3],[113,713,6],[121,700,6],[131,685,4],[-96,90,6],[-77,99,6],[-60,106,5],[-47,115,5],[-121,139,5],[-99,146,4],[-86,156,6],[-70,164,4],[33,155,6],[49,165,6],[61,171,4],[78,180,5],[6,202,6],[41,219,4],[-175,247,3],[-156,256,5],[-143,262,4],[-125,272,4],[-45,315,6],[-29,320,3],[-13,329,5],[3,340,4],[-174,260,3],[-157,266,6],[-141,273,4],[-198,304,4],[-181,315,4],[-164,321,6],[-150,330,6],[-72,362,4],[-54,372,4],[-41,379,4],[-21,389,4],[-409,391,4],[-392,401,4],[-377,408,4],[-359,418,5],[-431,436,5],[-413,444,6],[-395,454,6],[-379,461,5],[-449,489,5],[-432,496,6],[-414,503,5],[-399,511,5],[-408,514,6],[-478,535,6],[-458,542,6],[-445,549,4],[-427,556,4],[-48,815,6],[-33,819,5],[-15,825,6],[5,834,4],[-129,785,5],[-113,789,5],[-97,796,4],[-79,802,5],[-147,829,5],[-130,834,5],[-116,842,4],[-98,849,6],[-146,842,6],[-131,847,6],[-113,855,4],[-95,860,6],[-166,884,3],[-149,890,3],[-117,906,5],[-35,887,5],[-19,891,6],[-89,916,5],[-55,928,4],[-40,936,5],[-385,847,4],[-436,879,6],[-421,887,5],[-404,896,5],[-389,901,6],[-458,924,6],[-443,933,5],[-427,939,6],[-415,950,3],[-482,974,6],[-464,982,6],[-449,988,3],[-430,996,5],[-501,1015,6],[-484,1024,6],[-468,1030,5],[-452,1039,5],[-524,1069,5],[-508,1076,5],[-491,1082,5],[-386,1260,4],[-372,1268,6],[-355,1274,6],[-336,1280,4],[-406,1307,6],[-386,1314,6],[-369,1317,5],[-181,1389,3],[-162,1398,4],[-143,1403,6],[-129,1409,4],[-194,1434,5],[-175,1443,5],[-161,1446,4],[-143,1451,4],[-181,1436,6],[-164,1493,3],[-41,1414,4],[-98,1444,4],[-83,1451,4],[-65,1462,5],[-51,1468,4],[15,1440,5],[-27,1482,6],[-12,1490,5],[2,1498,5],[20,1507,6],[-105,1451,3],[-72,1468,5],[-57,1474,3],[-96,1514,3],[-34,1487,4],[-144,1566,4],[-129,1574,4],[-108,1583,4],[-180,1605,5],[-167,1613,4],[-150,1621,6],[-133,1629,4],[-88,1589,6],[-74,1595,4],[-55,1607,5],[-41,1612,4],[-113,1638,5],[-99,1643,6],[-80,1656,5],[-64,1661,4],[1189,-325,6],[1204,-318,4],[1226,-311,6],[1241,-301,4],[1257,-294,4],[1167,-279,5],[1184,-271,4],[1201,-262,5],[1219,-256,5],[1275,-288,4],[1291,-278,4],[1306,-271,5],[1324,-264,6],[1337,-256,6],[1252,-239,4],[1269,-232,6],[1287,-223,5],[1302,-216,3],[1319,-207,5],[1358,-248,5],[1373,-241,6],[1392,-232,5],[1408,-225,6],[1425,-219,3],[1335,-204,5],[1354,-194,4],[1369,-185,5],[1384,-181,6],[1403,-171,5],[1452,-201,5],[1467,-194,6],[1480,-186,3],[1498,-180,3],[1515,-172,6],[1426,-155,5],[1447,-146,6],[1459,-140,4],[1477,-131,4],[1495,-122,6],[1235,-252,5],[1147,-236,3],[1163,-229,5],[1181,-220,6],[1195,-213,5],[1213,-204,5],[1231,-194,4],[1249,-183,6],[1264,-178,5],[1279,-168,5],[1296,-162,5],[1339,-195,6],[1319,-150,4],[1332,-142,5],[1350,-134,4],[1367,-125,6],[1383,-117,6],[1406,-110,4],[1438,-95,5],[1471,-77,4],[1151,-230,4],[1126,-185,4],[1144,-179,5],[1178,-163,3],[1215,-144,6],[1226,-137,5],[1246,-128,4],[1259,-123,5],[1279,-114,6],[1296,-101,6],[1326,-87,6],[1346,-78,4],[1361,-68,5],[1451,-93,4],[1380,-66,5],[1399,-61,4],[1414,-51,6],[1429,-46,5],[1446,-38,5],[1579,-125,4],[1596,-123,6],[1614,-117,5],[1629,-115,5],[1567,-74,4],[1586,-71,6],[1600,-69,3],[1620,-64,6],[1650,-112,5],[1670,-110,3],[1684,-107,3],[1706,-102,4],[1638,-64,5],[1571,-23,6],[1590,-16,4],[1605,-12,3],[1614,-276,4],[1629,-272,6],[1646,-267,3],[1665,-263,4],[1683,-261,5],[1603,-223,4],[1621,-223,4],[1636,-219,4],[1656,-212,4],[1673,-210,5],[1703,-256,4],[1720,-250,6],[1737,-248,6],[1755,-244,5],[1690,-206,5],[1707,-201,4],[1725,-196,6],[1745,-195,5],[1789,-234,4],[1804,-232,5],[1822,-229,4],[1839,-225,6],[1778,-183,6],[1795,-178,4],[1812,-175,5],[1829,-173,4],[1600,-214,5],[1616,-214,6],[1633,-208,3],[1650,-205,6],[1667,-200,5],[1588,-164,4],[1608,-160,6],[1621,-157,4],[1642,-153,4],[1660,-151,4],[1691,-197,5],[1710,-194,5],[1743,-187,4],[1760,-185,4],[1678,-145,4],[1698,-143,5],[1714,-140,5],[1735,-135,4],[1750,-131,5],[1848,-166,4],[1767,-130,5],[1786,-126,5],[1802,-124,4],[1822,-121,6],[1840,-117,5],[1767,-122,4],[1802,-113,5],[1818,-111,5],[1809,-58,6],[1975,65,6],[1994,72,5],[2011,73,5],[2027,79,4],[1962,116,5],[1979,121,6],[1999,128,6],[2016,133,4],[2067,85,5],[2080,89,5],[2100,94,4],[2115,99,4],[2049,137,6],[2069,144,5],[2084,148,4],[2101,152,6],[2149,113,5],[2167,118,5],[2183,119,3],[2200,127,4],[2134,164,5],[2154,167,6],[2168,171,4],[2185,178,4],[1944,171,4],[1963,173,4],[1982,179,6],[1997,183,4],[2043,193,6],[2056,196,5],[2073,201,6],[2095,207,6],[2176,172,4],[2124,217,4],[2140,222,6],[2160,227,4],[2178,230,4],[2023,-90,6],[2038,-84,6],[2057,-78,4],[2072,-75,3],[2093,-70,5],[2010,-39,6],[2026,-33,6],[2043,-30,6],[2060,-27,6],[2077,-19,4],[2107,-63,4],[2122,-57,6],[2138,-53,6],[2158,-50,4],[2093,-12,5],[2109,-9,5],[2128,-1,3],[2142,3,6],[2200,-39,5],[2217,-33,4],[2234,-27,3],[2252,-25,4],[2265,-18,6],[2187,11,3],[2201,18,4],[2237,28,4],[2254,33,4],[2224,21,4],[2174,62,4],[2190,64,5],[2226,75,6],[1890,413,5],[1907,417,4],[1925,417,5],[1869,461,5],[1885,462,6],[1902,461,5],[1920,464,6],[1952,424,5],[1969,426,6],[1990,428,4],[2003,430,3],[1948,471,3],[1963,474,6],[1983,476,4],[1999,476,6],[2042,434,5],[2057,436,4],[2075,438,6],[2095,441,4],[2037,479,4],[2054,482,4],[2070,483,6],[2089,485,6],[2121,444,6],[2141,444,6],[2157,449,4],[2175,447,4],[2119,489,6],[2135,493,5],[2151,493,6],[2168,497,5],[1867,469,3],[1902,474,6],[1919,476,5],[1860,515,3],[1879,518,4],[1896,519,4],[1912,521,4],[1947,520,4],[1961,525,6],[1982,525,6],[1996,528,6],[2031,487,5],[2047,492,4],[2068,493,4],[2084,496,3],[2023,535,4],[2043,539,5],[2062,542,5],[2079,544,4],[2116,541,6],[2133,542,6],[2149,544,5],[2169,545,4],[2111,551,4],[2126,552,4],[2148,557,4],[2165,557,4],[2141,602,4],[1833,596,6],[1849,594,6],[1867,589,3],[1826,647,6],[1844,644,5],[1858,638,4],[1878,636,5],[1864,643,4],[1839,699,3],[1854,695,5],[1871,691,6],[1893,689,6],[1920,637,3],[1937,631,6],[1952,629,3],[1972,624,6],[1925,684,5],[1945,678,6],[1964,677,4],[1980,671,6],[1748,726,4],[1765,725,4],[1783,719,6],[1803,717,6],[1760,773,5],[1776,769,4],[1793,766,6],[1811,765,3],[1834,705,4],[1845,750,4],[1861,747,5],[1878,745,6],[1895,741,3],[1938,684,3],[1958,680,4],[1929,733,6],[1948,729,5],[1965,728,4],[1982,723,6],[1774,821,4],[1789,817,5],[1808,817,6],[1826,811,5],[1850,761,6],[1867,760,6],[1885,754,3],[1903,752,4],[1860,809,6],[1876,806,4],[1897,802,6],[1914,800,5],[1934,742,5],[1952,737,4],[1966,737,3],[1942,791,3],[1958,787,6],[1979,784,6],[1993,780,5],[1980,568,5],[1997,571,4],[1971,613,4],[1989,619,4],[2007,620,6],[2023,624,6],[2061,628,6],[2080,630,6],[2097,637,6],[2116,639,4],[2176,598,4],[2195,599,5],[2215,602,6],[2155,645,4],[2169,645,5],[2189,648,5],[2205,653,3],[2081,638,3],[2055,683,4],[2074,688,4],[2092,690,6],[2112,692,6],[2144,693,4],[2164,695,4],[2179,700,5],[2197,702,3],[2044,735,4],[2065,737,4],[2082,739,4],[2098,743,3],[2146,707,6],[2167,710,6],[2184,713,6],[2199,716,4],[2139,755,4],[2156,757,4],[2176,758,3],[2195,765,5],[2043,743,4],[2061,745,5],[2079,750,3],[2094,752,6],[2032,792,4],[2049,794,5],[2067,796,5],[2088,800,5],[2127,803,4],[2146,809,4],[2161,808,5],[2181,812,5],[1996,796,4],[1934,835,6],[1989,843,5],[2033,802,4],[2054,805,4],[2073,806,4],[2090,809,6],[2029,850,6],[2046,853,6],[2065,855,6],[2083,859,4],[2133,814,5],[2165,819,4],[2187,819,3],[2123,860,4],[2141,865,6],[2157,864,6],[2179,868,5],[1976,834,3],[2007,848,4],[1939,870,5],[1956,878,4],[1969,885,6],[1987,895,4],[1856,833,6],[1875,842,4],[1889,848,3],[1903,856,5],[1835,876,5],[1854,885,6],[1868,891,4],[1882,901,4],[1916,917,6],[1932,927,6],[1948,936,6],[1967,941,6],[2070,867,6],[2087,870,6],[2101,873,6],[2122,876,6],[2139,882,4],[2059,913,3],[2073,918,6],[2094,923,6],[2110,926,6],[2127,927,4],[2162,880,3],[2177,883,4],[2198,886,5],[2213,892,5],[2154,930,5],[2169,930,5],[2186,935,5],[2206,939,6],[2060,924,5],[2050,968,4],[2069,973,6],[2084,976,4],[2102,981,6],[1316,1325,4],[1335,1333,4],[1349,1337,5],[1368,1346,6],[1298,1372,6],[1316,1381,4],[1331,1383,5],[1348,1392,5],[1395,1356,5],[1412,1362,4],[1446,1376,5],[1374,1403,4],[1394,1410,4],[1411,1418,4],[1426,1423,6],[1328,1391,5],[1275,1425,6],[1294,1432,4],[1310,1439,6],[1327,1446,5],[1374,1414,5],[1393,1422,4],[1409,1430,5],[1423,1436,6],[1355,1460,4],[1372,1469,4],[1391,1474,5],[1406,1482,3],[1123,1510,5],[1143,1512,5],[1158,1517,5],[1177,1519,3],[1119,1558,6],[1135,1561,4],[1152,1566,4],[1168,1568,4],[1209,1521,4],[1225,1523,4],[1243,1529,3],[1259,1532,6],[1200,1572,5],[1218,1576,5],[1237,1577,4],[1253,1582,4],[1289,1534,5],[1306,1539,6],[1326,1540,6],[1340,1543,5],[1278,1586,3],[1297,1588,4],[1316,1593,5],[1331,1592,6],[1375,1551,4],[1395,1555,5],[1426,1558,6],[1369,1597,6],[1383,1601,3],[1402,1604,3],[1420,1608,5],[1135,1572,4],[1105,1617,5],[1123,1620,4],[1142,1622,5],[1159,1625,5],[1192,1626,5],[1207,1626,6],[1228,1632,4],[1243,1634,5],[1269,1642,5],[1291,1646,5],[1308,1648,4],[1323,1651,4],[1362,1612,6],[1379,1615,3],[1396,1616,5],[1416,1619,5],[1352,1661,4],[1368,1662,4],[1387,1666,4],[1404,1668,5],[1615,1415,5],[1631,1423,6],[1649,1430,4],[1668,1439,3],[1598,1463,4],[1615,1466,4],[1633,1477,4],[1649,1483,6],[1701,1450,4],[1719,1460,5],[1735,1464,4],[1750,1471,5],[1685,1498,4],[1703,1503,6],[1718,1510,6],[1734,1514,6],[1778,1476,4],[1796,1484,3],[1814,1490,3],[1829,1499,5],[1763,1523,5],[1778,1528,5],[1793,1534,5],[1810,1543,6],[1596,1472,5],[1613,1478,4],[1628,1485,6],[1594,1523,4],[1611,1528,4],[1627,1533,5],[1693,1506,4],[1659,1541,3],[1677,1548,4],[1692,1557,5],[1713,1562,6],[1761,1534,5],[1778,1541,5],[1795,1547,6],[1808,1555,4],[1745,1580,4],[1759,1585,3],[1776,1593,4],[1792,1597,5],[1578,1511,5],[1595,1568,5],[1609,1574,4],[1661,1548,3],[1619,1645,5],[1635,1653,5],[1650,1657,5],[1665,1666,4],[1600,1688,5],[1612,1694,5],[1629,1700,6],[1649,1711,6],[1696,1682,6],[1715,1690,5],[1734,1695,3],[1745,1703,5],[1676,1724,4],[1697,1731,3],[1713,1740,4],[1729,1744,3],[2068,1410,6],[2088,1411,4],[2104,1412,6],[2123,1414,5],[2063,1460,5],[2081,1458,3],[2103,1460,4],[2118,1460,3],[2149,1418,6],[2166,1418,4],[2183,1420,6],[2200,1419,4],[2147,1467,3],[2162,1466,5],[2181,1466,4],[2201,1468,4],[1978,1502,6],[1997,1502,6],[1972,1547,6],[1994,1549,6],[2008,1549,4],[2028,1551,4],[2059,1554,4],[2078,1553,4],[2095,1554,5],[2135,1557,4],[2171,1559,4],[1974,1594,6],[1994,1596,5],[2010,1596,3],[2031,1596,3],[2056,1548,4],[2110,1550,3],[2053,1597,5],[2076,1595,4],[2090,1597,5],[2109,1599,6],[2130,1601,4],[2151,1599,5],[2165,1601,6],[2184,1603,6],[1914,1582,5],[1936,1583,3],[1954,1584,4],[1895,1629,5],[1912,1630,4],[1932,1632,4],[1951,1635,4],[1973,1638,4],[1990,1639,4],[2010,1641,4],[2026,1642,6],[2049,1642,6],[2067,1642,4],[2088,1646,4],[2104,1647,4],[2130,1644,5],[2149,1646,4],[2167,1648,4],[2185,1646,6],[2057,1645,4],[2111,1648,4],[2186,1699,6],[2223,1249,6],[2243,1253,4],[2260,1258,5],[2280,1261,5],[2215,1300,4],[2235,1306,6],[2253,1308,6],[2269,1310,4],[2137,1285,4],[2155,1291,3],[2169,1291,6],[2188,1296,4],[2124,1338,5],[2142,1338,5],[2161,1345,5],[2181,1349,3],[2210,1351,4],[2228,1356,4],[2248,1356,5],[2264,1363,5],[2117,1391,6],[2136,1395,6],[2154,1398,3],[2173,1401,3],[2200,1398,5],[2219,1401,6],[2236,1405,4],[2257,1408,6],[2259,450,4],[2276,450,6],[2291,452,5],[2311,456,3],[2251,496,4],[2267,498,4],[2287,499,6],[2303,501,6],[2339,455,6],[2379,460,5],[2336,503,5],[2353,506,5],[2371,504,5],[2391,509,5],[2250,506,4],[2270,507,3],[2288,511,3],[2306,511,5],[2247,553,4],[2262,555,5],[2279,554,3],[2300,559,5],[2330,519,6],[2347,521,4],[2365,522,5],[2382,524,6],[2322,562,6],[2341,565,4],[2359,569,4],[2376,568,3],[2240,567,6],[2256,570,5],[2273,574,5],[2294,574,5],[2232,613,3],[2250,616,4],[2267,618,5],[2287,619,4],[2322,584,5],[2341,588,6],[2359,590,6],[2377,590,6],[2319,631,6],[2334,634,4],[2353,635,6],[2371,636,6],[2407,657,5],[2425,660,4],[2440,660,4],[2459,663,5],[2417,703,6],[2438,706,5],[2455,711,4],[2212,770,5],[2231,772,6],[2248,777,6],[2266,780,4],[2202,820,5],[2221,821,4],[2238,825,6],[2253,829,6],[2386,802,4],[2403,805,4],[2423,808,6],[2443,813,6],[2377,852,4],[2395,855,4],[2412,860,4],[2431,862,4],[2475,825,3],[2496,825,6],[2510,831,5],[2529,832,4],[2466,874,3],[2484,876,4],[2500,878,6],[2522,882,6],[2568,840,4],[2582,845,4],[2604,849,6],[2621,854,5],[2638,854,5],[2557,891,4],[2576,894,4],[2591,898,4],[2609,899,5],[2630,906,5],[2398,863,4],[2416,869,5],[2434,871,5],[2371,910,4],[2389,911,6],[2404,918,6],[2421,917,6],[2472,877,5],[2489,884,5],[2463,930,5],[2476,929,5],[2498,935,5],[2515,940,4],[2593,905,4],[2606,908,5],[2544,946,4],[2564,947,3],[2582,952,5],[2597,955,6],[2615,959,4],[2284,899,6],[2301,905,5],[2318,906,4],[2335,910,5],[2271,949,5],[2290,953,6],[2307,957,6],[2324,958,3],[2370,920,4],[2388,921,4],[2427,930,6],[2364,970,5],[2379,973,4],[2398,975,5],[2414,978,6],[2460,939,4],[2476,940,3],[2495,944,6],[2511,948,4],[2449,987,5],[2469,989,5],[2483,996,4],[2501,999,5],[2568,957,6],[2541,1000,6],[2559,1006,4],[2575,1010,6],[2593,1013,5],[2607,1014,4],[2265,957,6],[2284,961,6],[2299,965,4],[2316,966,5],[2334,972,5],[2254,1005,3],[2270,1008,5],[2288,1014,6],[2308,1019,4],[2324,1020,3],[2355,971,5],[2349,1019,4],[2366,1022,6],[2385,1025,5],[2400,1030,4],[2463,994,4],[2517,1006,6],[2439,1042,3],[2454,1045,5],[2474,1046,6],[2490,1051,6],[2508,1053,4],[2536,1012,5],[2552,1012,5],[2587,1022,5],[2525,1061,4],[2546,1063,4],[-449,207,5],[-434,214,6],[-415,220,4],[-402,230,4],[-470,253,4],[-453,263,4],[-436,269,4],[-422,277,3],[-477,257,4],[-463,265,5],[-445,274,6],[-504,305,6],[-486,314,6],[-468,322,5],[-452,330,4],[-399,300,6],[-382,306,3],[-366,314,4],[-350,323,5],[-423,346,5],[-407,351,5],[-388,360,5],[-376,368,5],[-238,375,6],[-223,383,3],[-206,390,6],[-192,399,5],[-260,421,5],[-246,429,6],[-231,438,6],[-509,315,6],[-493,324,6],[-474,333,6],[-459,338,4],[-532,362,5],[-514,370,4],[-498,375,6],[-482,387,6],[-532,372,6],[-517,382,4],[-502,387,6],[-554,421,3],[-542,427,6],[-524,435,4],[-508,443,4],[-562,430,4],[-549,436,4],[-529,446,6],[-515,453,5],[-587,475,6],[-570,482,4],[-551,492,4],[-536,500,4],[-591,484,5],[-575,493,5],[-558,502,4],[-545,509,6],[-614,532,5],[-597,541,4],[-584,547,4],[-567,554,4],[-313,-131,5],[-300,-122,4],[-282,-111,4],[-265,-105,4],[-335,-84,4],[-320,-77,6],[-305,-68,3],[-289,-59,6],[-239,-92,4],[-222,-81,3],[-206,-71,5],[-190,-63,4],[-260,-46,4],[-244,-37,6],[-229,-30,5],[-211,-19,3],[-83,-10,5],[-67,1,5],[-50,5,5],[-37,13,3],[-90,45,5],[-74,49,5],[-57,58,6],[-345,-75,5],[-327,-66,4],[-313,-61,5],[-351,-23,4],[-334,-17,6],[-316,-6,6],[-263,-31,5],[-247,-24,4],[-231,-13,5],[-213,-6,6],[-282,13,5],[-268,21,6],[-251,31,5],[-238,37,5],[-370,-17,3],[-352,-10,6],[-339,0,3],[-323,6,5],[-390,27,5],[-375,37,4],[-362,43,5],[-344,52,6],[-293,18,5],[-275,29,5],[-262,36,5],[-243,44,5],[-313,65,4],[-298,71,4],[-282,80,4],[-268,88,4],[-414,77,4],[-395,86,3],[-383,93,5],[-366,101,5],[-344,125,5],[-329,134,5],[-314,144,6],[-296,153,4],[-368,172,5],[-351,182,6],[-336,189,5],[-321,194,5],[-641,611,6],[-624,618,4],[-605,627,4],[-592,633,5],[-660,657,4],[-645,662,3],[-628,669,6],[-610,677,6],[-554,649,6],[-538,656,6],[-522,661,5],[-506,670,5],[-572,691,5],[-560,699,4],[-543,707,6],[-523,715,5],[-663,663,4],[-645,670,4],[-683,704,4],[-664,713,5],[-648,723,3],[-631,729,5],[-585,701,5],[-568,709,5],[-550,716,6],[-536,725,4],[-606,746,6],[-588,751,4],[-571,763,5],[-558,767,6],[-690,722,6],[-671,731,5],[-655,738,6],[-641,746,6],[-710,768,6],[-693,774,6],[-677,779,5],[-662,789,5],[-605,758,4],[-585,766,4],[-569,772,5],[-555,780,5],[-622,802,6],[-608,812,4],[-589,817,6],[-575,826,6],[-519,794,4],[-505,802,4],[-488,809,6],[-471,817,5],[-540,839,6],[-526,846,6],[-507,854,6],[-495,861,6],[-698,783,4],[-683,792,4],[-664,798,6],[-736,819,3],[-720,830,4],[-701,837,6],[-686,843,3],[-628,812,4],[-595,827,3],[-579,836,4],[-648,857,5],[-632,864,5],[-615,871,5],[-600,879,5],[-547,854,4],[-530,859,6],[-513,869,6],[-496,876,6],[-569,898,6],[-554,905,5],[-535,914,4],[-517,920,5],[-738,824,3],[-757,868,4],[-743,875,4],[-725,883,4],[-711,893,6],[-659,868,5],[-643,874,3],[-625,884,4],[-608,889,5],[-677,910,4],[-662,920,4],[-644,928,6],[-629,932,4],[-556,914,5],[-542,922,6],[-526,928,6],[-595,950,4],[-576,957,4],[-560,967,4],[-546,974,5],[2280,1875,6],[2352,1937,6],[2300,1932,5],[2285,1890,6],[113,-17,5],[125,-31,8],[25,1983,7],[42,2013,7],[-6,1941,7],[11,1960,8],[-25,-64,5],[-51,-65,9],[22,-70,5],[-41,-110,6],[-44,-38,8],[-263,1503,8],[-9,-84,6],[-61,-53,5],[-1,-48,6],[1898,399,6],[2300,749,7],[2295,733,9],[2313,746,8],[1501,59,5],[972,2122,8],[997,2107,7],[1368,1258,6],[1398,1261,8],[1356,1222,6],[1345,1223,5],[1382,1194,9],[1394,1245,9],[1366,1191,5],[1379,1226,6],[1351,1210,5],[2306,1947,6],[2300,1995,5],[2324,1970,9],[371,732,7],[388,727,6],[1664,2165,8],[1678,2124,9],[1704,2137,5],[1715,2114,7],[1664,2153,6],[981,1823,9],[270,1833,5],[304,1825,5],[255,1826,6],[294,1858,6],[1940,1394,5],[1961,1376,5],[1916,1390,9],[1967,1323,5],[1932,1379,8],[1967,1349,6],[1960,1391,5],[1099,1763,7],[1095,1744,8],[1092,1725,8],[-641,1784,6],[-623,1780,7],[-609,1778,5],[-645,1774,6],[-655,1759,5],[1508,1836,6],[-637,388,6],[-677,382,9],[-671,398,7],[376,-187,5],[376,-196,5],[413,-138,6],[-753,706,9],[-760,693,5],[-739,668,7],[-711,698,9],[-624,1510,6],[-577,1483,8],[-581,1505,5],[-599,1497,5],[-682,1760,6],[-661,1771,6],[-658,1803,9],[-700,1823,8],[-697,1779,8],[449,156,9],[2357,1398,6],[2299,1354,5],[2290,1401,8],[2335,1335,6],[747,1779,6],[-375,1661,7],[-353,1694,8],[-351,1633,9],[-371,1645,7],[-336,1640,6],[1944,1882,7],[1953,1849,9],[1941,1851,5],[1956,1897,6],[1952,1912,8],[2239,1502,8],[2214,1541,8],[2253,1548,6],[2025,219,6],[2049,221,6],[177,206,7],[207,156,8],[-414,-117,5],[-442,-80,6],[-475,-84,8],[-408,-77,9],[2333,1039,7],[2305,1064,9],[2319,1054,6],[309,1059,9],[-541,-38,7],[-561,5,6],[-553,-15,8],[-521,-32,8],[-552,-2,6],[1550,1134,6],[1499,1086,8],[1523,1096,8],[1492,1104,7],[1558,1106,8],[1519,1074,5],[1510,1142,6],[1568,1137,5],[1497,1072,6],[1511,1106,5],[1535,1124,7],[1516,1119,8],[1530,1105,5],[1562,1118,5],[-431,172,8],[-384,188,6],[-434,192,8],[-383,246,9],[2054,1380,7],[1993,1374,7],[2006,1356,6],[2033,1425,9],[2054,1406,6],[2061,1368,6],[-19,1937,9],[10,1934,7],[-492,742,8],[-527,770,7],[-505,731,6],[2078,488,5],[303,19,5],[301,-8,6],[287,-6,8],[321,-34,8],[-91,714,6],[-484,-112,9],[-510,-92,7],[-485,-63,5],[1406,24,8],[-329,104,6],[2097,1397,5],[2090,1366,6],[1209,1508,9],[1248,1508,8],[1177,1507,8],[-373,1548,7],[-399,1562,9],[-392,1579,8],[-569,588,5],[-561,562,7],[-513,543,8],[649,265,7],[1977,1083,5],[1997,1088,7],[1950,1104,7],[2001,1111,7],[1994,1101,6],[1948,1120,7],[1963,1094,5],[1964,1114,8],[1677,895,7],[1709,886,8],[-747,528,7],[-701,512,6],[-707,552,9],[-718,575,6],[-724,534,7],[-563,283,7],[-520,313,7],[-68,2133,6],[-105,2136,5],[-90,2115,7],[-36,2146,8],[1718,1815,7],[1784,1815,8],[1765,1809,6],[1918,319,7],[1799,1892,9],[1800,1928,6],[1863,1911,5],[1804,1869,8],[-242,1390,8],[-189,1367,5],[-496,1522,7],[-452,1533,6],[-437,1487,7],[-295,1090,6],[-313,1107,7],[-327,1076,8],[-261,1063,5],[1444,1625,8],[1430,1633,9],[1441,1567,7],[1444,1592,6],[2332,113,5],[2352,94,5],[2328,100,8],[2317,90,5],[1693,859,7],[1681,912,5],[1669,910,5],[503,1922,5],[511,1908,6],[503,1983,8],[526,1967,5],[-386,581,5],[-378,608,9],[2210,709,5],[2234,655,6],[2236,723,5],[1834,1028,7],[1826,1016,8],[1784,1049,7],[1845,1041,7],[1842,1014,6],[1839,995,6],[1807,991,8],[1829,1051,9],[1810,1004,8],[1807,1022,6],[1819,1026,5],[1806,1045,7],[762,1974,7],[741,1963,5],[-311,1123,6],[-277,1090,8],[311,764,9],[313,805,5],[316,817,8],[1992,539,8],[150,2014,9],[180,2026,6],[170,2044,9],[129,2063,7],[1241,2126,9],[1222,2122,6],[1185,2140,5],[1187,2101,6],[1228,2099,5],[489,439,6],[467,447,9],[-33,2099,8],[-34,2073,6],[-75,2035,9],[-25,2042,5],[-42,2029,7],[-596,1428,9],[-647,1459,7],[-652,1848,5],[-697,1806,8],[97,439,9],[128,415,5],[117,474,8],[-386,38,5],[2035,1716,5],[2045,1732,5],[1710,1043,5],[-175,1712,6],[-204,1718,7],[-165,1704,8],[-163,1768,9],[-177,1730,7],[-229,916,8],[2353,244,8],[2344,197,5],[2395,192,5],[2366,230,9],[64,979,8],[2162,949,5],[-654,2031,8],[-664,2020,6],[-636,2019,7],[-690,2077,7],[1956,1025,5],[2013,970,5],[1979,1922,7],[1922,1902,7],[1934,1890,7],[2374,385,7],[2361,417,5],[412,875,7],[400,888,8],[522,475,9],[2280,-32,7],[2252,-49,6],[2318,-78,6],[2261,-78,5],[2247,-83,7],[2262,1023,7],[2279,1046,9],[2249,1050,7],[1765,1961,6],[1817,1975,5],[1785,2017,5],[1746,1979,6],[1789,2033,5],[2149,2033,5],[2214,2050,7],[2151,2010,6],[2202,2052,6],[2184,2056,5],[85,187,5],[37,-76,6],[27,-101,8],[2257,746,6],[2281,768,8],[2024,423,5],[2036,425,5],[1294,1464,7],[1334,1458,7],[2002,1212,8],[-190,-30,5],[-191,-18,8],[-173,-37,8],[956,-43,6],[920,-36,5],[930,3,8],[2216,419,5],[2265,428,5],[316,-88,8],[322,-67,7],[299,-38,7],[669,-94,5],[671,-110,8],[707,-157,8],[714,-92,5],[416,411,9],[406,404,5],[401,378,5],[2345,1593,6],[2324,1584,9],[2311,1553,8],[2332,1537,6],[2166,1994,9],[2198,2002,9],[2212,2037,7],[2161,2020,8],[-528,-74,8],[-585,-91,8],[-552,-87,5],[-552,-48,6],[2076,1750,8],[2033,2090,8],[2027,2050,5],[1988,2043,6],[1996,2069,7],[1993,2082,6],[2258,396,6],[2260,436,6],[1169,2067,8],[1162,2094,5],[1206,2041,5],[1145,2091,5],[1199,2076,9],[2159,981,6],[2168,1022,7],[2173,991,6],[-626,322,9],[-644,324,6],[-603,323,7],[-659,323,7],[-619,303,5],[143,549,6],[686,370,5],[-458,1844,5],[-438,1821,8],[-446,1859,7],[-396,1853,7],[1948,1371,6],[1902,1413,5],[1913,1422,9],[1924,1360,5],[1926,1405,6],[1893,1400,9],[1919,1375,5],[1930,1419,5],[1936,1363,8],[1903,1384,7],[895,1801,9],[-635,1295,9],[-605,1298,5],[-213,1910,8],[-178,1946,7],[-164,1975,7],[-229,1959,9],[-703,154,7],[-679,175,8],[-652,165,7],[-691,126,5],[1332,-9,6],[152,-73,7],[103,-96,8],[166,-88,5],[-285,1546,7],[-312,1558,6],[-276,1554,7],[-303,1520,6],[-243,1552,8],[-46,-13,7],[-92,-26,8],[426,503,7],[424,487,8],[336,472,5],[333,520,6],[475,2061,7],[483,2048,7],[461,2035,7],[-301,1072,6],[-287,1007,5],[-281,1048,7],[-249,1006,6],[-139,484,7],[-81,482,7],[-91,438,8],[-115,460,6],[2100,349,8],[1891,1748,9],[1901,1772,5],[1931,1726,7],[1323,1864,6],[-455,1144,5],[-365,-25,5],[-87,1964,9],[-71,1967,5],[-61,1962,8],[-42,1942,5],[-606,-41,7],[-582,-16,7],[-574,0,6],[-623,-8,9],[1131,1707,6],[1151,1730,7],[1931,604,5],[-20,80,9],[-21,55,6],[1435,1254,8],[1397,1218,8],[1446,1262,7],[1458,1220,6],[1450,1232,5],[1414,1223,8],[1459,1237,6],[1404,1232,6],[1427,1212,9],[1406,1271,5],[1415,1245,7],[2304,-30,7],[2292,-23,8],[2337,-13,5],[2278,21,9],[-89,728,6],[-66,731,8],[-89,783,8],[-37,736,9],[-55,781,5],[1563,1706,6],[1570,1640,6],[1564,1657,8],[355,-206,6],[347,-222,6],[397,-179,7],[954,2033,5],[1002,2002,6],[1004,2039,9],[2159,1132,5],[2110,1076,9],[2149,1067,9],[581,517,6],[-435,1953,8],[-447,1942,5],[-417,1929,9],[-431,1930,7],[-491,1956,8],[2031,64,9],[1993,61,7],[-677,849,6],[-729,778,5],[241,2143,6],[275,2103,9],[252,2101,5],[298,2102,6],[-143,-121,6],[-160,-116,8],[-137,-79,8],[-115,-136,7],[-142,-154,9],[1892,2004,9],[1872,2031,6],[1901,2077,9],[1838,2045,5],[1856,2044,9],[1435,1485,8],[1438,1441,5],[1436,1461,7],[1974,679,5],[2020,688,6],[-697,1842,6],[-631,1847,7],[-700,1889,8]]}
+ const local=(x,z)=>[m[0]*x+m[2]*z+m[4],m[1]*x+m[3]*z+m[5]]
+ let seed=60147
+ const sample=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
+ const path=(g,p,close=false)=>{
+  g.moveTo(...p[0])
+  for(let i=1;i<p.length;i++)g.lineTo(...p[i])
+  if(close)g.closePath()
+ }
+ const trace=(p,w,c,g=ctx)=>{
+  g.beginPath();path(g,p);g.strokeStyle=c;g.lineWidth=w;g.stroke()
+ }
+ function disk(x,z,a,b,ang,c,g=ctx){
+  g.fillStyle=c;g.beginPath();g.ellipse(x,z,a,b,ang*D,0,pi*2);g.fill()
+ }
+ for(let g of [ctx,oc]){
+  g.save();g.transform(...m)
+  for(let hull of protect){
+   g.beginPath();g.rect(-2000,-2000,5500,5000);path(g,hull,true);g.clip('evenodd')
+  }
+  g.lineJoin=g.lineCap='round'
+ }
+ // Open spaces, bands along the banks and irregular strips of planted ground.
+ ctx.fillStyle='rgba(79,91,72,.21)';ctx.fillRect(-510,-428,2810,2736)
+ ctx.fillStyle='#80a967';ctx.beginPath();path(ctx,park,true);ctx.fill()
+ for(let s of trails)trace(curve(s),5.5,'#b3bd9c')
+ for(let [w,s] of rivers){
+  const p=curve(s)
+  trace(p,w+27,'rgba(71,105,69,.51)')
+  trace(p,w+7,'#718b64');trace(p,w+2,'#a9aca1')
+  trace(p,w,'#547979');trace(p,w-6,'#527785')
+  trace(p,w,'#544d46',oc)
+ }
+ for(let p of ponds){disk(...p,'#527785');disk(...p,'#544d46',oc)}
+ const tracks=curve(rail)
+ trace(tracks,59,'#9a9985')
+ trace(tracks,52,'#776e61')
+ for(let i=-3;i<=3;i++){
+  ctx.save();ctx.translate(i*7,0);trace(tracks,3.25,'#585650');trace(tracks,1.15,'#ada897');ctx.restore()
+ }
+ for(let [w,s] of roads){
+  let p=curve(s)
+  trace(p,w+6,'#969988');trace(p,w+4,'#d0caba');trace(p,w,'#80848a')
+  ctx.setLineDash([9,10]);trace(p,1,'#d1c6a3');ctx.setLineDash([])
+  oc.save();oc.globalCompositeOperation='destination-out';trace(p,w+4,'#fff',oc);oc.restore()
+ }
+ for(let p of trunk){
+  trace(p,37,'#b8b5a9')
+  trace(p,30,'#7e8488')
+  oc.save();oc.globalCompositeOperation='destination-out';trace(p,36,'#fff',oc);oc.restore()
+ }
+ ctx.save();ctx.translate(track[0],track[1]);ctx.rotate(track[2]*D)
+ for(let [w,c] of [[141,'#7e965e'],[127,'#d4c6af'],[123,'#b47761'],[94,'#7fa070']])trace([[0,-51],[0,51]],w,c)
+ ctx.strokeStyle='#ced1ad';ctx.lineWidth=1.7;ctx.strokeRect(-41,-71,82,142);trace([[-41,0],[41,0]],1.8,'#ced1ad')
+ ring(0,0,13,1.6,'#ced1ad');ctx.restore()
+ for(let [x,z,a,w,d,h,kind] of lots){
+  ctx.save();ctx.translate(x,z);ctx.rotate(a*D)
+  rect(0,0,w+14,d+14,kind===1?'#abaea0':'#a4ab92')
+  rect(0,0,w+10,d+10,'#c5c1b3')
+  rect(0,d*.5+6,w+14,4,'#a4a59b')
+  shade(0,2,w*.87,.47,d*1.41,'34,41,49')
+  rect(0,0,w,d,'#8b857d');ctx.restore()
+  oc.save();oc.translate(x,z);oc.rotate(a*D);oc.fillStyle='#967354';oc.fillRect(-w/2-.72,-d/2-.72,w+1.44,d+1.44);oc.restore()
+ }
+ for(let [x,z,r] of canopy){
+  disk(x,z,r*1.41,r*1.24,0,'rgba(56,85,49,.44)')
+  disk(x,z,r*.94,r*.96,0,'rgba(45,65,38,.49)')
+  disk(x,z,1.05,1.05,0,'#6b4c38',oc)
+ }
+ ctx.restore();oc.restore()
+
+ // A continuous low-resolution belt outside the detailed ground. Roads,
+ // trees and parcels which cross the edge use the same plan on both sides.
+ {
+  const dim=3100,hw=dim/2,W=1536,cv=canvas(W),g=cv.getContext('2d')
+  g.scale(W/dim,W/dim);g.translate(hw-825,hw-660)
+  g.fillStyle='#849d68';g.fillRect(-800,-925,3270,3300)
+  g.transform(...m);g.lineCap=g.lineJoin='round'
+  let seed=12173
+  const noise=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
+  for(let i=0;i<5700;i++){
+   const a=noise(),b=noise(),r=noise()*103
+   disk(-1303+a*4400,-1232+b*4905,r,r*.77,31,i%2?'rgba(67,85,59,.104)':'rgba(209,226,142,.096)',g)
+  }
+  for(let [w,s] of rivers){
+   let p=curve(s);trace(p,w+21,'#718b64',g);trace(p,w,'#547979',g)
+  }
+  for(let p of ponds)disk(...p,'#527785',g)
+  trace(tracks,59,'#9a9985',g);trace(tracks,52,'#776e61',g)
+  for(let [w,s] of roads){
+   let p=curve(s)
+   trace(p,w+5,'#adae9f',g);trace(p,w,'#80848a',g)
+  }
+  for(let p of trunk)trace(p,30,'#7e8488',g)
+  for(let [x,z,a,w,d] of lots){
+   g.save();g.translate(x,z);g.rotate(a*D)
+   g.fillStyle='#b7b8a2';g.fillRect(-w/2-7,-d/2-7,w+14,d+14)
+   g.restore()
+  }
+  for(let [x,z,r] of canopy)disk(x,z,r*1.3,r*1.18,0,'rgba(56,85,49,.44)',g)
+  const rect=(w,d)=>[[-w,-d],[w,-d],[w,d],[-w,d]].map(([x,z])=>new T.Vector2(x,z))
+  const region=new T.Shape(rect(hw,hw));region.holes.push(new T.Path(rect(725,725)))
+  const geom=new T.ShapeGeometry(region)
+  const {uv}=geom.attributes
+  for(let i=0;i<uv.count;i++)uv.setXY(i,.5+uv.getX(i)/dim,.5+uv.getY(i)/dim)
+  const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace
+  const apron=new T.Mesh(geom,new T.MeshLambertMaterial({map,color:0xd4dad0}))
+  apron.rotation.x=-pi/2;apron.position.set(825,0,660);apron.name='城市远景过渡带'
+  scene.add(apron)
+ }
+
+
+ // One colour/material pass per city sector. UV units along a facade are
+ // window bays horizontally, floors vertically. No extra lights or shadows.
+ const mat=new T.MeshLambertMaterial({vertexColors:true})
+ mat.onBeforeCompile=p=>{
+  p.uniforms.cityDusk=finishNight
+  p.vertexShader='varying vec3 vGrid; attribute vec3 grid;\n'+p.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGrid=grid;')
+  p.fragmentShader='varying vec3 vGrid; uniform float cityDusk;\n'+p.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    float lights=0.;
+    vec2 pitch=max(fwidth(vGrid.xy),vec2(.0001));
+    if(vGrid.z>0.){
+     vec2 id=floor(vGrid.xy);
+     vec2 v=abs(fract(vGrid.xy)-.5);
+     vec2 h=vec2(vGrid.z<1.5?.33:.418,.291);
+     vec2 k=1.-smoothstep(h-pitch*.49,h+pitch*.49,v);
+     float line=1.-smoothstep(.007,.025+pitch.y,abs(v.y-.328));
+     float blend=smoothstep(.24,.84,max(pitch.x,pitch.y));
+     float windowArea=mix(k.x*k.y,h.x*h.y*4.,blend);
+     float luck=fract(sin(dot(id+diffuseColor.gb,vec2(7.17,49.18)))*1324.4);
+     vec3 glass=mix(vec3(.056,.085,.116),vec3(.192,.261,.293),mix(luck,.5,blend));
+     diffuseColor.rgb*=.71+.29*smoothstep(0.,1.64,vGrid.y);
+     diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.13*line*(1.-blend)),glass,windowArea);
+     lights=windowArea*cityDusk*mix(smoothstep(.76,.88,luck),.1,blend);
+    }
+  `).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.9,.601,.325)*lights;')
+ }
+ const body=[['#c8c1af','#cac4b9','#bbae9a'],['#b5b6af','#b8afa4','#a7acaa'],['#cab8a6','#c1ad9c','#b99a83','#cebeab'],['#bdbcaf','#bdb4a6']]
+ const roofs=['#807b78','#656a69','#797876','#a1a4a6']
+ const parcels=new Map()
+ function meshFor(x,z){
+  const key=Math.floor((x+320)/675)+10*Math.floor((z+320)/715)
+  if(!parcels.has(key))parcels.set(key,{p:[],c:[],grid:[],index:[]})
+  return parcels.get(key)
+ }
+ for(let [x,z,a,w,d,f,kind] of lots){
+  const geo=meshFor(x,z),cs=cos(a*D),sn=sin(a*D),h=f*(kind===3?4.25:kind===1?3.71:3.13)
+  const wall=body[kind][Math.floor(sample()*body[kind].length)]
+  const pt=(u,v,y)=>{
+   const [xx,zz]=local(x+u*cs-v*sn,z+v*cs+u*sn)
+   return [xx,y,zz]
+  }
+  function face(points,c,u=0,v=0){
+   const start=geo.p.length/3,color=new T.Color(c)
+   for(let j=0;j<4;j++){
+    geo.p.push(...points[j]);geo.c.push(color.r,color.g,color.b)
+    geo.grid.push(j===1||j===2?u:0,j>1?v:0,v?(kind===1||kind===3?2:1):0)
+   }
+   geo.index.push(start,start+1,start+2,start,start+2,start+3)
+  }
+  function shell(b,t,u,v,width,depth,c,roof,floors=0){
+   let edge=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([du,dv])=>[u+du*width*.5,v+dv*depth*.5])
+   const ring=y=>edge.map(([x,z])=>pt(x,z,y))
+   let low=ring(b),high=ring(t)
+   for(let i=0;i<4;i++){
+    let j=(i+1)%4,bays=floors?max(2,Math.round((i%2?depth:width)/5.31)):0
+    face([low[i],low[j],high[j],high[i]],c,bays,floors)
+   }
+   face(high,roof)
+  }
+  shell(-.17,h,0,0,w,d,wall,roofs[kind],f)
+  shell(h,h+.37,0,0,w+.82,d+.82,'#cfcabf',roofs[kind])
+  if(kind!==3){
+   const n=w>56?2:1
+   for(let i=0;i<n;i++)shell(h+.36,h+2.58,(i-(n-1)*.5)*w*.53,0,12,8,'#a09a92','#bcb8ae')
+  }
+ }
+ for(let {p,c,grid,index} of parcels.values()){
+  let g=new T.BufferGeometry()
+  for(const [name,arr] of [['position',p],['color',c],['grid',grid]])g.setAttribute(name,new T.Float32BufferAttribute(arr,3))
+  g.setIndex(index);g.computeVertexNormals();g.computeBoundingSphere()
+  const mesh=new T.Mesh(g,mat);mesh.name='校外街区 · 近似体量';world.add(mesh)
+ }
+
+ // Peripheral trees stay cheap, with real trunks and a shaded underside.
+ const crown=new T.IcosahedronGeometry(1,0),trunkGeo=new T.CylinderGeometry(.028,.054,1.44,4,1,true).toNonIndexed()
+ trunkGeo.translate(0,.72,0);crown.translate(0,1.88,0)
+ for(let shape of [crown,trunkGeo]){
+  const c=[],p=shape.attributes.position
+  for(let i=0;i<p.count;i++){
+   if(shape===crown){
+    let v=.51+.68*clamp((p.getY(i)-1)*.6,0,1)
+    c.push(v,v,v*.92)
+   }else c.push(.85,.34,.23)
+  }
+  shape.setAttribute('color',new T.Float32BufferAttribute(c,3))
+ }
+ const shape=mergeGeometries([crown,trunkGeo])
+ crown.dispose();trunkGeo.dispose()
+ const leaf=new T.MeshLambertMaterial({vertexColors:true})
+ const item=new T.Object3D(),rows=new Map()
+ for(const p of canopy){
+  let key=Math.floor((p[0]+450)/865)+10*Math.floor((p[1]+396)/895)
+  if(!rows.has(key))rows.set(key,[])
+  rows.get(key).push(p)
+ }
+ for(let strip of rows.values()){
+  const mesh=new T.InstancedMesh(shape,leaf,strip.length)
+  for(let i=0;i<strip.length;i++){
+   const [x,z,r]=strip[i],[u,v]=local(x,z),radius=r*.592
+   item.position.set(u,0,v)
+   item.rotation.y=sample()*pi*2
+   item.scale.set(radius,radius*(.77+.68*sample()),radius*(.83+.23*sample()))
+   item.updateMatrix();mesh.setMatrixAt(i,item.matrix)
+   const color=new T.Color('#41674a').lerp(new T.Color('#769349'),sample())
+   mesh.setColorAt(i,color.multiplyScalar(.69+.53*sample()))
+  }
+  mesh.computeBoundingSphere();mesh.name='外围树带';world.add(mesh)
+ }
+})()
+
 const walls=oc.getImageData(0,0,3072,2560).data
 // Identical coordinates for the masonry, the stair plan and the walking ramp.
 // Once behind the arch, transfer between the two runs only on the landing.
@@ -31364,6 +35921,10 @@ function moveInWing17(dx,dz){
 
 
 function blocked(x,z){
+ if(x>358&&x<366&&z>877&&z<885){
+  const stopped=vestibule16Rule178(x,z,false)
+  if(stopped!==null)return stopped
+ }
  if(abs(x-765)<13&&abs(z-975)<16){let hit=moonBarrier17(x,z);if(hit!==null)return hit}
  if(x>744&&x<764&&z>884&&z<898){
   const u=(x-715.015)*.999646-(z-897.617)*.026596,v=(z-897.617)*.999646+(x-715.015)*.026596
@@ -31655,7 +36216,7 @@ diffuseColor.rgb*=mix(vec3(.88,.921,.985)*clamp(1.+1.63*(f16-.581),.36,1.49),vec
  `)
 }
 land.rotation.x=-pi*.5;land.position.set(825,0,660);land.receiveShadow=true;scene.add(land)
-const border=new T.Mesh(new T.PlaneGeometry(5000,5000),new T.MeshLambertMaterial({color:'#bbce99'}))
+const border=new T.Mesh(new T.PlaneGeometry(5000,5000),new T.MeshLambertMaterial({color:'#899f70'}))
 border.rotation.x=-pi*.5;border.position.y=-3;scene.add(border)
 const mirror=new T.WebGLRenderTarget(768,512)
 // Smooth occlusion at contact with the bank. Value is one in the open.
@@ -31709,6 +36270,19 @@ let water=new T.Mesh(mergeGeometries(waters),new T.ShaderMaterial({
  vec3 outc=mix(tint*vec3(.827,.915,.718)*(.55+.32*noise(surface*.041)+.294*n),color,.457);
  outc+=light*(smoothstep(.74,.98,n)*.117);
  vec3 V=normalize(cameraPosition-vec3(surface.x,mix(-2.719,-.923,pond),surface.y));
+ // At an oblique angle keep the planar reflection. At normal incidence
+ // show more of the water's body colour, with a band of shallower water
+ // close to the edge. Suppress sub-pixel glitter in the long views.
+ float steep177=smoothstep(.112,.781,V.y)*(1.-pond);
+ float high177=smoothstep(6.,119.,cameraPosition.y);
+ float fresnel177=.032+.968*pow(1.-clamp(V.y,0.,1.),4.);
+ float tow177=texture2D(bankMask,vec2(surface.x-100.,1385.-surface.y)/1450.).r;
+ float mottled177=.43*noise(surface*.032)+.31*noise(surface*.074)+.26*noise(surface*.007);
+ vec3 body177=tint*vec3(.553,.757,.934)*(.731+mottled177*.451);
+ body177+=vec3(.033,.019,.004)*light*(1.-smoothstep(.36,1.,tow177));
+ outc=mix(outc,mix(body177,color,fresnel177),steep177*(.77+.23*high177));
+
+
   if(pond>.5){
    float reflectance=.487+.367*pow(1.-max(V.y,0.),1.53);
    vec3 body=vec3(.136,.196,.108)*light*(.596+.262*n+.164*noise(surface*.23));
@@ -31718,7 +36292,7 @@ let water=new T.Mesh(mergeGeometries(waters),new T.ShaderMaterial({
  vec3 R=reflect(-V,N);float d=length(R-reflectSun17);
  float falloff=smoothstep(0.,.13,V.y);
  float glint=exp(-d*d*330.)*.295+exp(-d*d*1674.)*1.56;
- outc+=spec17*glint*(.72+.398*n);outc*=.034+.966*texture2D(bankMask,vec2(surface.x-100.,1385.-surface.y)/1450.).r;
+ outc+=spec17*glint*(.72+.398*n)*(1.-.76*steep177*high177);outc*=.034+.966*texture2D(bankMask,vec2(surface.x-100.,1385.-surface.y)/1450.).r;
 
  gl_FragColor=vec4(mix(outc,fogTint,smoothstep(fogSpan.x,fogSpan.y,pos.w)),1.);
  #include <colorspace_fragment>
@@ -31755,6 +36329,351 @@ const waterCup17=new T.Mesh(new T.CircleGeometry(2.247,128),new T.ShaderMaterial
 }))
 waterCup17.position.set(918,rim17,642)
 waterCup17.rotation.x=-pi/2;basin15.add(waterCup17)
+// A solid wall casts a convex shadow from the eye. A tile may straddle the
+// edge of one face and still be behind the return. Test all eight corners
+// against the same inset solid. No sparse sampling of visible pixels.
+function waterWall178(){
+ const near=[],m=new T.Matrix4(),bins=new Map(),tile=84,span=149
+ const buckets=(x,z)=>Math.floor(x/tile)*1024+Math.floor(z/tile)
+ function group(mesh){
+  if(!mesh.isInstancedMesh||mesh.geometry!==boxGeo||mesh.material.transparent||
+    !mesh.material.depthWrite||mesh.material.alphaTest>.001||mesh.material.side===T.BackSide)return
+  mesh.updateWorldMatrix(true,false)
+  for(let i=0;i<mesh.count;i++){
+   mesh.getMatrixAt(i,m);m.premultiply(mesh.matrixWorld)
+   const e=m.elements
+   if(e[5]<1.31||abs(e[1])+abs(e[4])+abs(e[6])+abs(e[9])>.0001)continue
+   const low=e[13]-.5*e[5]+.065,high=e[13]+.5*e[5]-.065
+   if(low>1.779||high<.976)continue
+   const w=hypot(e[0],e[2])*.5,d=hypot(e[8],e[10])*.5
+   if(max(w,d)<1.784||min(w,d)<.091||m.determinant()<=0)continue
+   if(abs(e[0]*e[8]+e[2]*e[10])>.00012*w*d)continue
+   const c=e[0]/(2*w),s=e[2]/(2*w),x=e[12],z=e[14],r=hypot(w,d)
+   const a={o:mesh,x,z,c,s,w:w-.057,d:d-.057,low,high,r,dist:0,u:0,v:0}
+   const band=span+r
+   for(let u=Math.floor((x-band)/tile);u<=Math.floor((x+band)/tile);u++){
+    for(let v=Math.floor((z-band)/tile);v<=Math.floor((z+band)/tile);v++){
+     const k=u*1024+v
+     if(!bins.has(k))bins.set(k,[])
+     bins.get(k).push(a)
+    }
+   }
+  }
+ }
+ for(const o of sceneryCells)if(o.material===masonry)group(o)
+ // Only the solid cores of static residence façades qualify. A hidden
+ // group, animated leaf, decal or far proxy can never act as a blocker.
+ for(const [o,,,limit] of furnishings17)if(limit===2174&&o.name.startsWith('江湾生活园区 · ')){
+  o.traverse(m=>{if(m.name.endsWith(' b|render'))group(m)})
+ }
+ function update(x,y,z){
+  near.length=0
+  const view=cam.matrixWorldInverse.elements
+  for(const a of bins.get(buckets(x,z))||[]){
+   const dx=x-a.x,dz=z-a.z,dist=dx*dx+dz*dz
+   if(dist>(span+a.r)**2)continue
+   let p=a.o
+   while(p&&p!==world&&p.visible)p=p.parent
+   if(p!==world)continue
+   // The entire occluder has to be on the far side of the near clip plane.
+   const eyeZ=dx*view[2]+dz*view[10]+(y-(view[6]>0?a.high:a.low))*view[6]
+   const halfD=abs(view[2]*a.c+view[10]*a.s)*a.w+abs(view[2]*a.s-view[10]*a.c)*a.d
+   if(eyeZ-halfD<cam.near+.061)continue
+   a.u=a.c*dx+a.s*dz;a.v=a.s*dx-a.c*dz
+   a.dist=dist
+   near.push(a)
+  }
+  near.sort((a,b)=>a.dist-b.dist)
+ }
+ function hits(a,y,x,h,z){
+  const u=x*a.c+z*a.s,v=x*a.s-z*a.c
+  // Parallel and grazing rays fall back to rendering.
+  if(abs(u)<1e-7||abs(v)<1e-7||abs(h)<1e-7)return false
+  const l=(-a.u-a.w)/u,r=(-a.u+a.w)/u,f=(-a.v-a.d)/v,b=(-a.v+a.d)/v
+  const g=(a.low-y)/h,t=(a.high-y)/h
+  const first=max(.00001,min(l,r),min(f,b),min(g,t))
+  const last=min(.99999,max(l,r),max(f,b),max(g,t))
+  return first+.000001<last
+ }
+ function hidden(x,y,z,cx,cy,cz,half,vertical=.074){
+  const dx=cx-x,dz=cz-z,dy=cy-y
+  for(const a of near){
+   if(!hits(a,y,dx,dy,dz))continue
+   let all=true
+   for(let dir=-1;dir<=1&&all;dir+=2){
+    const u=dx+dir*half
+    for(let side=-1;side<=1;side+=2){
+     const v=dz+side*half
+     if(!hits(a,y,u,dy-vertical,v)||!hits(a,y,u,dy+vertical,v)){all=false;break}
+    }
+   }
+   if(all)return true
+  }
+  return false
+ }
+ return {update,hidden}
+}
+
+// Use only uncut, opaque, stationary wall boxes from the actual mesh batch.
+// A whole tile is occluded if all four corner rays pass through the *same*
+// rectangle. Its perspective shadow is convex. No depth readback or history.
+function wallTest177(){
+ const walls=[],near=[],m=new T.Matrix4()
+ for(const o of sceneryCells){
+  if(o.geometry!==boxGeo||o.material!==masonry||o.material.transparent||!o.material.depthWrite)continue
+  for(let j=0;j<o.count;j++){
+   o.getMatrixAt(j,m)
+   const e=m.elements
+   if(abs(e[1])+abs(e[4])+abs(e[6])+abs(e[9])>.0001||e[5]<1.8)continue
+   const low=e[13]-e[5]*.5+.09,high=e[13]+e[5]*.5-.09
+   if(low>1.5||high<1.25)continue
+   for(const i of [0,8]){
+    const len=hypot(e[i],e[i+2]),thick=hypot(e[8-i],e[10-i])
+    if(len<3.8||thick<.12)continue
+    walls.push({o,x:e[12],z:e[14],u:e[i]/len,v:e[i+2]/len,w:len*.5-.13,edge:thick*.5+.46,low,high})
+   }
+  }
+ }
+ function update(x,y,z){
+  near.length=0
+  for(const a of walls){
+   const dx=x-a.x,dz=z-a.z
+   if(!a.o.visible||abs(dx)>85+a.w||abs(dz)>85+a.w)continue
+   const dist=a.v*dx-a.u*dz
+   if(abs(dist)<=a.edge||abs(dist)>85)continue
+   a.side=a.u*dx+a.v*dz;a.dist=dist;near.push(a)
+  }
+ }
+ function hidden(x,y,z,cx,cy,cz,half,vertical=0){
+  const dx=cx-x,dz=cz-z
+  for(let a of near){
+   const span=a.v*dx-a.u*dz
+   const edge=(abs(a.u)+abs(a.v))*half
+   if(span*a.dist>=0||abs(span)<=abs(a.dist)+edge+.31)continue
+   const across=a.u*dx+a.v*dz
+   const t= -a.dist/span
+   const along=a.side+t*across
+   if(abs(along)>a.w)continue
+   // Bound the variation in the intersection as the ray moves over
+   // the target square. Both its projected axes vary by at most edge.
+   const dt=t*edge/(abs(span)-edge)
+   if(abs(along)+(t+dt)*edge+dt*abs(across)>a.w)continue
+   const h=y+t*(cy-y),margin=dt*abs(cy-y)+.045+(t+dt)*vertical
+   if(h-margin>a.low&&h+margin<a.high)return true
+  }
+  return false
+ }
+ return {update,hidden}
+}
+
+// The existing opaque campus plate sits at y=0. A view ray reaching a
+// lake below this plane must first pass through a hole in that plate.
+// Rasterise conservative *boxes* over the water triangles once. Project
+// those boxes to y=0 and reject them only if the entire footprint is solid.
+// Grid cells deliberately include both banks. False positives cost one
+// mirror, while retaining reflections at shorelines and from bridges.
+const lakeMayShow177=(()=>{
+ const blockers=waterWall178()
+ const cell=6,side=256,originX=100,originZ=-65,marks=new Uint8Array(side*side)
+ const byLevel=[[],[]],levels=[lakeLevel17,lotusBed17]
+ const box=new T.Box3(),triangle=new T.Triangle(),bounds=new T.Box3()
+ const p=water.geometry.attributes.position,ind=water.geometry.index
+ const index=i=>ind?ind.getX(i):i
+ const xs=x=>Math.floor((x-originX)/cell),zs=z=>Math.floor((z-originZ)/cell)
+ const mark=(u,v,bit)=>{marks[v*side+u]|=bit}
+ const n=(ind||p).count
+ for(let i=0;i<n;i+=3){
+  triangle.a.fromBufferAttribute(p,index(i))
+  triangle.b.fromBufferAttribute(p,index(i+1))
+  triangle.c.fromBufferAttribute(p,index(i+2))
+  bounds.setFromPoints([triangle.a,triangle.b,triangle.c])
+  const bit=triangle.a.y>.4?2:1
+  for(let iz=zs(bounds.min.z);iz<=zs(bounds.max.z);iz++){
+   for(let ix=xs(bounds.min.x);ix<=xs(bounds.max.x);ix++){
+    if(ix<0||iz<0||ix>=side||iz>=side)return ()=>true
+    if(marks[iz*side+ix]&bit)continue
+    const x=originX+cell*ix,z=originZ+cell*iz
+    box.min.set(x-.012,-4,z-.012);box.max.set(x+cell+.012,4,z+cell+.012)
+    if(box.intersectsTriangle(triangle))mark(ix,iz,bit)
+   }
+  }
+ }
+ const fountain=new T.Sphere(new V(918,rim17,642),2.45)
+ for(let v=0;v<side;v++)for(let u=0;u<side;u++){
+  const x=originX+u*cell,z=originZ+v*cell
+  for(let i=0;i<2;i++)if(marks[v*side+u]&(1<<i))byLevel[i].push(x,z)
+  // Include the plaza bowl and the two below-grade openings discarded
+  // by the terrain shader in addition to all shoreline polygons.
+  if((x<927&&x+cell>909&&z<651&&z+cell>633)||
+     (x<1204&&x+cell>1197&&z<518&&z+cell>500)||
+     (x<1043&&x+cell>1028&&z<551&&z+cell>535))mark(u,v,4)
+ }
+ const frustum=new T.Frustum(),matrix=new T.Matrix4()
+ return ()=>{
+  const {x,y,z}=cam.position
+  // Aerial views, the centre fountain, and all unusual camera states fall
+  // back to the regular reflection path.
+  if(cam.near>.39||y<=.03||y>8||x<100||x>1550||z< -65||z>1385)return true
+  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+  blockers.update(x,y,z)
+  if(frustum.intersectsSphere(fountain)&&!blockers.hidden(x,y,z,918,rim17,642,2.45,2.45))return true
+  const far=scene.fog.far+1
+  for(let k=0;k<2;k++){
+   const bits=byLevel[k],level=levels[k],q=y/(y-level),offX=x*(1-q),offZ=z*(1-q)
+   for(let i=0;i<bits.length;i+=2){
+    const a=bits[i],b=bits[i+1]
+    box.min.set(a-.03,level-.03,b-.03);box.max.set(a+cell+.03,level+.03,b+cell+.03)
+    if(!frustum.intersectsBox(box))continue
+    // The shader replaces the water with the fog colour at this depth.
+    const e=cam.matrixWorldInverse.elements
+    const minDepth= -e[2]*(a+(e[2]>0?cell:0))-e[6]*level-e[10]*(b+(e[10]>0?cell:0))-e[14]
+    if(minDepth>far)continue
+    const px=offX+q*a,pz=offZ+q*b
+    const l=xs(px-.14),r=xs(px+cell*q+.14),t=zs(pz-.14),s=zs(pz+cell*q+.14)
+    if(l<0||r>=side||t<0||s>=side)return true
+    let open=false
+    for(let j=t;j<=s&&!open;j++)for(let col=l;col<=r;col++)if(marks[j*side+col]){open=true;break}
+    if(open&&!blockers.hidden(x,y,z,a+cell*.5,level,b+cell*.5,cell*.5+.05))return true
+   }
+  }
+  return false
+ }
+})()
+
+
+// Cull only after all mirrors and environment faces have been rendered.
+// The shadow map may cover a different area than the camera. Bound that
+// area by a cylinder along the direction of the light and always retain it.
+function streetCull177(){
+ const walls=wallTest177(),sets=[],hidden=[],lightDir=new V(),centroid=new V(),extent=new V()
+ const bounds=new T.Box3(),seen=new Set()
+ function add(o,b,margin){
+  if(seen.has(o)||b.isEmpty())return
+  seen.add(o)
+  b.getCenter(centroid);b.getSize(extent)
+  const h=extent.y*.5+margin,w=max(extent.x,extent.z)*.5+margin
+  if(!isFinite(h+w)||w>116||h>77)return
+  sets.push([o,centroid.x,centroid.y,centroid.z,w,h,Math.sqrt(w*w*2+h*h)])
+ }
+ for(const o of sceneryCells)add(o,o.boundingBox,.83)
+ for(const o of flatLots177){
+  if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
+  add(o,o.geometry.boundingBox,.15)
+ }
+ for(const [o] of furnishings17){
+  // Exclude interactive doors, transitions and moving traffic. For objects
+  // spanning a whole building, use the union of all original child meshes.
+  if(!o.isGroup||o.parent!==world||/开启|门扇|地弹|小猫|校车|教室|馆内|室内|电梯|扶梯/.test(o.name))continue
+  bounds.setFromObject(o)
+  add(o,bounds,4.26)
+ }
+ function clip(){
+  const {x,y,z}=cam.position
+  if(y>7.8||y<.28||cam.near>.39||shadowRange>97||room)return
+  walls.update(x,y,z)
+  const centre=sun.target.position
+  lightDir.copy(sun.position).sub(centre).normalize()
+  for(const [o,u,v,w,a,b,r] of sets){
+   if(!o.visible)continue
+   const dx=u-x,dz=w-z
+   if(dx*dx+dz*dz<(109+r)*(109+r))continue
+   const sx=u-centre.x,sy=v-centre.y,sz=w-centre.z
+   const dot=sx*lightDir.x+sy*lightDir.y+sz*lightDir.z,guard=r+shadowRange*1.42+4
+   if(sx*sx+sy*sy+sz*sz-dot*dot<guard*guard)continue
+   if(!walls.hidden(x,y,z,u,v,w,a,b))continue
+   o.visible=false;hidden.push(o)
+  }
+ }
+ return ()=>{
+  try{clip();finalPass15()}
+  finally{for(const o of hidden)o.visible=true;hidden.length=0}
+ }
+}
+const clearView177=streetCull177()
+
+// Keep the surveyed positions and all instances. Switch only the tessellation
+// of small, distant round parts or the leafy edge of an already small spray.
+// The bound uses the closest point in the world box, the largest radius in
+// that batch and the current pixel focal length (including camera zoom).
+function makeDetail178(){
+ const entries=[],m=new T.Matrix4(),mat=new T.Matrix4(),size=new V()
+ const sphere=(w,h)=>new T.SphereGeometry(1,w,h)
+ const tube=(n,open=false,top=1,bottom=1)=>new T.CylinderGeometry(top,bottom,1,n,1,open)
+ function spray(nx,ny){
+  const g=new T.PlaneGeometry(1,1,nx,ny)
+  const {position:p,uv}=g.attributes
+  for(let i=0;i<p.count;i++){
+   const x=uv.getX(i),y=uv.getY(i),low=.53+.156*max(0,1-x*3)
+   uv.setXY(i,.15+.846*x,low+(.998-low)*y)
+   p.setXYZ(i,x,(y-.5)*.53+.21*sin(pi*x)-x*.18,.078*sin(5*x+4*y))
+  }
+  g.computeVertexNormals()
+  return g
+ }
+ // Each threshold is expressed in screen pixels. Coarser meshes remain
+ // inside the original analytic bound. Keep the same UV and winding.
+ const spraySet=[spray(2,1),spray(3,2)]
+ const ballSet=[sphere(7,5),sphere(10,7)]
+ const cylinder=[tube(6),tube(10)]
+ const disc=[tube(8),tube(14),tube(22)]
+ function add(o,steps,limits,round=false){
+  if(!o.visible||!o.count||o.userData.members||o.material.transparent)return
+  if(!o.boundingBox)o.computeBoundingBox()
+  if(!o.boundingSphere)o.computeBoundingSphere()
+  if(!o.boundingBox||o.boundingBox.isEmpty())return
+  o.updateWorldMatrix(true,false)
+  const bounds=o.boundingBox.clone().applyMatrix4(o.matrixWorld)
+  let radius=0
+  for(let i=0;i<o.count;i++){
+   o.getMatrixAt(i,m)
+   mat.multiplyMatrices(o.matrixWorld,m)
+   size.setFromMatrixScale(mat)
+   radius=max(radius,size.x,size.z,round?0:size.y)
+  }
+  if(radius<=.0001||!isFinite(radius))return
+  entries.push({o,bounds,radius,limits,options:steps.concat(o.geometry),index:limits.length})
+ }
+ for(const o of sceneryCells){
+  // The leaf shader rotates a full quad in the view plane. Its diagonal
+  // stays inside the plane sphere scaled by the longest local basis, even
+  // if the camera rotates. Cull it with that sphere, never the flat box.
+  if(o.material===foliage15&&o.geometry===sprig15){
+   if(!o.boundingSphere)o.computeBoundingSphere()
+   o.boundingSphere.radius+=.058
+   o.frustumCulled=true
+  }
+  if(o.geometry===frond16)add(o,spraySet,[13,28])
+  if(o.geometry===roundGeo)add(o,cylinder,[3.3,9.72],true)
+  if(o.geometry===fineGeo)add(o,disc,[4.6,13.1,31.37],true)
+ }
+ for(const [g] of furnishings17){
+  if(!g.isGroup||g.parent!==world||/地弹|门扇|扶梯|开启|校车|电梯|室内|小猫/.test(g.name))continue
+  g.traverse(o=>{
+   if(!o.isInstancedMesh||o.count<21||!o.geometry.userData.round178)return
+   const k=o.geometry.userData.round178
+   if(k==='o')add(o,ballSet,[3.75,9.26])
+   if(k==='c')add(o,cylinder,[3.3,9.72],true)
+   if(k==='f')add(o,disc,[4.6,13.1,31.37],true)
+  })
+ }
+ const pos=new V(Infinity,Infinity,Infinity)
+ let last=0
+ return ()=>{
+  const focal=abs(cam.projectionMatrix.elements[5])*renderer.domElement.height*.5
+  if(pos.distanceToSquared(cam.position)<.022&&abs(focal-last)<.004)return
+  pos.copy(cam.position);last=focal
+  for(let e of entries){
+   const dist=e.bounds.distanceToPoint(pos)
+   const px=dist>7.74?focal*e.radius/dist:Infinity
+   let i=e.index
+   while(i>0&&px<e.limits[i-1]*.941)i--
+   while(i<e.limits.length&&px>e.limits[i]*1.026)i++
+   if(e.index!==i){e.o.geometry=e.options[i];e.index=i}
+  }
+ }
+}
+const detail178=makeDetail178()
+
 const savedProj17=new T.Matrix4(),planeProj17=new T.Plane(),clipV17=new T.Vector4(),qProj17=new T.Vector4()
 function cupReflection17(gallery){
  const u=waterCup17.material.uniforms,x=cam.position.x-918,z=cam.position.z-642
@@ -31765,8 +36684,15 @@ function cupReflection17(gallery){
  const t=cam.matrixWorldInverse.elements
  const depth=x*t[2]+(cam.position.y-rim17)*t[6]+z*t[10]
  if(depth< -2.312)return false
+ if(!clipPaving17(rim17))return false
+ u.planeY.value=rim17
+ return true
+}
+// A reflected surface needs its own ground clipping plane. The east
+// forecourt and the fountain share this pass and are never in it together.
+function clipPaving17(height){
  planeProj17.normal.set(0,-1,0)
- planeProj17.constant=rim17+.004
+ planeProj17.constant=height+.004
  planeProj17.applyMatrix4(cam.matrixWorldInverse)
  const n=planeProj17.normal
  clipV17.set(n.x,n.y,n.z,planeProj17.constant)
@@ -31777,8 +36703,7 @@ function cupReflection17(gallery){
  if(k<.094)return false
  clipV17.multiplyScalar(2/k)
  p[2]=clipV17.x;p[6]=clipV17.y;p[10]=clipV17.z+1;p[14]=clipV17.w
- u.planeY.value=rim17
- world.position.y=2*rim17
+ world.position.y=2*height
  return true
 }
 
@@ -31796,7 +36721,21 @@ function shine(x,y,z,w,h=w){
  sprite.position.set(x,y,z);sprite.scale.set(w,h,1);glows.add(sprite)
 }
 for(let [x,y,z] of bridgeGlow8)shine(x,y,z,1.32,1.32)
-for(let [x,y,z] of bulbs){shine(x,y,z,4.71);shine(x,y,z,1.69);shine(x,y,z,.884)}
+const gardenGlow17=eastGarden17.halo=haloMaterial.clone()
+ gardenGlow17.customProgramCacheKey=()=>'porchLamps'
+ gardenGlow17.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=diffuseColor.rrr*vec3(.821,.968,1.);')
+ }
+ for(let [x,y,z] of eastGarden17.lamps||[]){
+  const lamp=new T.Sprite(gardenGlow17)
+  lamp.position.set(x,y,z)
+  for(let d of [y>1.6?7.85:3.136,1.689,.712]){
+   const glow=lamp.clone()
+   glow.scale.set(d,d,1)
+   glows.add(glow)
+  }
+ }
+ for(let [x,y,z] of bulbs){shine(x,y,z,4.71);shine(x,y,z,1.69);shine(x,y,z,.884)}
 for(let a of [-18.176,-147.892])for(let i of [-33,-12,0,12,33]){
  let [x,z]=polar(42,a+i)
  shine(x,2.1,z,2.38,3.459)
@@ -31832,6 +36771,39 @@ world.traverse(o=>{
 })
 
 // A self-contained 24-hour dial. No wall clock, animation tick or device location.
+const weather177={value:new T.Vector4(0,0,0,new URLSearchParams(location.search).get('sky')==='overcast'?1:0)}
+// A single batch of small, depth-tested lamp glows, positioned at the
+// actual posts. Retain a weak halo on a cloudy late afternoon.
+{
+ const g=new T.BufferGeometry(),points=[],atlas=[]
+ for(const [x,y,z] of westPlants17.lamps177){
+  for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,-1],[1,1],[-1,1]]){
+   points.push(x,y,z);atlas.push(a,b)
+  }
+ }
+ g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setAttribute('uv',new T.Float32BufferAttribute(atlas,2))
+ const soft=new T.Mesh(g,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  uniforms:{dusk:finishNight,sky:weather177},
+  vertexShader:`varying vec2 coords;varying float range177;
+   void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    range177=smoothstep(1.1,4.9,-p.z)*(1.-smoothstep(48.,115.,-p.z));
+    p.z+=.205;
+    p.xy+=uv*(1.035+min(1.54,-.029*p.z));
+    gl_Position=projectionMatrix*p;coords=uv;
+   }`,
+  fragmentShader:`varying vec2 coords;varying float range177;uniform float dusk;uniform vec4 sky;
+   void main(){
+    float d=length(coords);
+    float bloom=.101*exp(-d*4.5)+.324*exp(-d*9.3)+.91*exp(-d*d*128.);
+    float amount=range177*smoothstep(.032,.265,dusk+sky.w*.211)*(1.-smoothstep(.62,.998,d));
+    gl_FragColor=vec4(vec3(1.,.743,.392)*bloom,amount);
+   }`
+ }))
+ soft.name='西院 · 灯下散射';glows.add(soft)
+}
+
 const sunPresets17=[14*60+10,17*60+25,21*60]
 let dialMinute17= -1,skySeat17=null,dragSun17=false
 const sunlight17={value:new V()},celestial17={value:new V()},solarColour17={value:new T.Color()},sunLevels17={value:new V()}
@@ -31867,7 +36839,9 @@ function setMinute17(m){
  const t=clamp((height-A[0])/(B[0]-A[0]),0,1)
  const value=k=>A[k]+(B[k]-A[k])*t
  const color=k=>new T.Color(A[k]).lerp(new T.Color(B[k]),t)
- const night=finishNight.value=value(10),stars=1-blend17(-15,-3,height)
+ const cover177=weather177.value.w
+ const bank177=blend17(-10,9,height)
+ const night=finishNight.value=value(10)+cover177*.165*bank177*(1-blend17(10,24,height)),stars=1-blend17(-15,-3,height)
  const face=skyDome.material.uniforms
  const morning=1-blend17(660,780,v)
  mode=height>=13?0:height> -4?1:2
@@ -31886,6 +36860,7 @@ function setMinute17(m){
  lights.color.set(0xfff1d7).lerp(new T.Color(0xffe8a5),night)
  water.material.uniforms.tint.value.copy(color(8));water.material.uniforms.light.value=value(9)
  glows.visible=night>.012;haloMaterial.opacity=.208*night*night
+ if(eastGarden17.halo)eastGarden17.halo.opacity=.239*night*night
  // Keep the most important light at the same bearing as the visible disk.
  // Between sunset and moonrise the direct beam fades away before changing sides.
  const lunar=height< -5
@@ -31894,6 +36869,22 @@ function setMinute17(m){
  sun.position.setLength(790);sun.target.position.set(0,0,0)
  sun.intensity*=.062+.938*blend17(0,4.97,abs(height+5))
  sun.shadow.normalBias=.036+.035*low
+ if(cover177){
+  // Vary both the source radiance and the foreground response, leaving the
+  // sun's path and civil time untouched. Never use the night lamps as sun.
+  const high177=blend17(-11,8,height)
+  const cloud177=new T.Color(.054,.048,.042).lerp(new T.Color(.889,.917,1.057),high177)
+  weather177.value.set(cloud177.r,cloud177.g,cloud177.b,1)
+  sun.intensity*=.087
+  solarColour17.value.multiplyScalar(.075)
+  sky.color.set(0xb9c7da).lerp(new T.Color(0xf0f3ff),high177)
+  sky.groundColor.set(0x988a80).lerp(new T.Color(0xc5c3bb),high177)
+  sky.intensity=.773+high177*2.154
+  scene.background.copy(cloud177)
+  scene.fog.color.copy(cloud177)
+  face.horizon.value.copy(cloud177)
+  water.material.uniforms.tint.value.lerp(new T.Color(0x83918e),.393*high177)
+ }else weather177.value.set(scene.background.r,scene.background.g,scene.background.b,0)
  shadowX=-1000;renderer.shadowMap.needsUpdate=true;dirty=true
  if(!!skySeat17)setLookout17()
  if(document.body.dataset.mode!==String(mode))document.body.dataset.mode=mode
@@ -31904,10 +36895,10 @@ function setMinute17(m){
 
  const skyDome=new T.Mesh(new T.SphereGeometry(490,52,28),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
-  uniforms:{solarRay17:sunlight17,lunarRay17:celestial17,phase17:sunLevels17,tone17:solarColour17,
+  uniforms:{weather177,solarRay17:sunlight17,lunarRay17:celestial17,phase17:sunLevels17,tone17:solarColour17,
     cloud16:{value:skyPhoto16},night17:finishNight,top:{value:new T.Color()},horizon:{value:new T.Color()}},
   vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:"uniform sampler2D cloud16;\nuniform vec3 top,horizon,solarRay17,lunarRay17,tone17,phase17;\nuniform float night17;\nvarying vec3 dir;\nfloat hashPoint17(vec2 q){\n vec3 p=fract(q.xyx*vec3(.1031,.1041,.0973));\n p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);\n}\nfloat stars17(vec3 u){\n // A stereographic star field avoids singularities at both the seam and the zenith.\n vec2 p=u.xz/(1.+max(u.y,0.))*173.;\n vec2 id=floor(p);\n float r=hashPoint17(id);\n vec2 offset=vec2(hashPoint17(id+3.04),hashPoint17(id+1.48))*.68+.16;\n float d=length(fract(p)-offset);\n float w=clamp(fwidth(p.x)*.32,.031,.157);\n return smoothstep(.965,.998,r)*(1.-smoothstep(0.,w*1.57,d))*(.17+.183*hashPoint17(id-.42));\n}\nvoid main(){\n vec3 u=normalize(dir);\n float elev=max(u.y,0.);\n float theta=atan(u.z,u.x);\n vec2 tc=vec2(.5+(theta-2.13)*.15915494,.5+asin(clamp(u.y,-1.,1.))*.31831);\n // Retain the real cirrus, but pull the baked glare out of the photographic dome.\n float spot=length((fract(tc)-vec2(.4997,.718))*vec2(1.63,1.));\n vec3 photo=textureLod(cloud16,tc,.664).rgb;\n vec3 haze=textureLod(cloud16,tc,7.27).rgb;\n float r17=photo.r-.213*photo.b;\n float slope17=haze.r-.213*haze.b;\n float optical=max(.0,r17-slope17*.87+.03);\n float cloud=smoothstep(.042,.352,optical)*smoothstep(.018,.211,elev);\n float cover=clamp(cloud*(.692+.34*photo.g),.0,1.)*smoothstep(.025,.12,spot);\n float edge17=(photo.g-haze.g)*smoothstep(.021,.102,spot);\n\n float low=phase17.z;\n float viewHeight=smoothstep(-.027,.609,elev);\n \n vec3 greyBlue=mix(horizon,top,viewHeight);\n vec3 rich=mix(greyBlue,vec3(.945,.987,1.),cover*.883);\n rich+=edge17*vec3(.303,.287,.238);\n rich+=smoothstep(.0,.71,elev)*smoothstep(.02,.135,spot)*.039;\n vec3 sky=mix(greyBlue,rich,(1.-low)*smoothstep(.013,.17,u.y));\n // Forward scattering is strongest at a low sun. The shaded sky behind the\n // observer keeps its blue-purple hue. Clouds don't pan with the light.\n float sep=length(u-solarRay17),sq=sep*sep;\n float twi=low*(1.-phase17.y);\n float skyArc=exp(-4.84*elev);\n float stripe=exp(-112.*(elev-.095)*(elev-.095));\n float towards=pow(max(0.,dot(u,solarRay17)),4.);\n vec3 amber=mix(vec3(1.,.355,.157),vec3(1.,.63,.31),phase17.x);\n vec3 shade=mix(top,horizon,.254+.481*skyArc);\n float lightCloud=mix(.122,.96,1.-night17);\n vec3 cloudLight=mix(vec3(.21,.276,.428),vec3(1.,.71,.49),min(1.,.29+1.08*towards))*lightCloud;\n vec3 late=mix(shade,horizon,min(1.,.11+skyArc*.69+stripe*.061));\n late=mix(late,amber*(1.22-.65*night17),.763*towards*skyArc);\n late=mix(late,cloudLight,cover*(.69+.283*towards));\n sky=mix(sky,late,twi);\n sky+=twi*towards*vec3(.245,.063,.009)*stripe;\n sky+=night17*night17*cover*vec3(.012,.016,.027);\n sky+=stars17(u)*phase17.y*smoothstep(.07,.42,u.y)*(1.-cover);\n // Apparent angular diameter is slightly exaggerated for small screens.\n float size=.0143+.0058*low;\n float aa=max(fwidth(sep),.00023);\n float direct=phase17.x*smoothstep(-.009,.009,u.y);\n float disc=1.-smoothstep(size-aa*.65,size+aa*.65,sep);\n vec3 beam=mix(vec3(1.,.957,.85),vec3(1.,.338,.078),low);\n float corona=.092*exp(-2.66*sq)+.169*exp(-27.*sq)+.267*exp(-260.*sq)+.198*exp(-1050.*sq);\n float trans=1.-.34*cover;\n sky+=direct*beam*corona*trans*(.87+.237*low);\n vec3 solar=mix(vec3(6.,5.87,5.224),vec3(4.95,2.258,1.08),low);\n sky+=solar*direct*disc*trans;\n // Moon is on the other side of the same inclined great circle.\n float m=length(u-lunarRay17);\n float ma=max(fwidth(m),.0001);\n float moon=(1.-smoothstep(.0092-ma*.57,.0092+ma*.57,m))*phase17.y;\n sky+=vec3(.572,.717,.964)*(.043*exp(-45.*m*m)+.11*exp(-691.*m*m))*phase17.y;\n sky+=vec3(.866,.936,1.)*moon*(1.-cover*.634);\n // The geometric horizon merges with the ground fog, especially at lake level.\n sky=mix(horizon,sky,smoothstep(-.065,.011,u.y));\n gl_FragColor=vec4(sky,1.);\n #include <colorspace_fragment>\n}\n"
+  fragmentShader:"uniform sampler2D cloud16;uniform vec4 weather177;\nuniform vec3 top,horizon,solarRay17,lunarRay17,tone17,phase17;\nuniform float night17;\nvarying vec3 dir;\nfloat hashPoint17(vec2 q){\n vec3 p=fract(q.xyx*vec3(.1031,.1041,.0973));\n p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);\n}\nfloat stars17(vec3 u){\n // A stereographic star field avoids singularities at both the seam and the zenith.\n vec2 p=u.xz/(1.+max(u.y,0.))*173.;\n vec2 id=floor(p);\n float r=hashPoint17(id);\n vec2 offset=vec2(hashPoint17(id+3.04),hashPoint17(id+1.48))*.68+.16;\n float d=length(fract(p)-offset);\n float w=clamp(fwidth(p.x)*.32,.031,.157);\n return smoothstep(.965,.998,r)*(1.-smoothstep(0.,w*1.57,d))*(.17+.183*hashPoint17(id-.42));\n}\nvoid main(){\n vec3 u=normalize(dir);\n float elev=max(u.y,0.);\n float theta=atan(u.z,u.x);\n vec2 tc=vec2(.5+(theta-2.13)*.15915494,.5+asin(clamp(u.y,-1.,1.))*.31831);\n // Retain the real cirrus, but pull the baked glare out of the photographic dome.\n float spot=length((fract(tc)-vec2(.4997,.718))*vec2(1.63,1.));\n vec3 photo=textureLod(cloud16,tc,.664).rgb;\n vec3 haze=textureLod(cloud16,tc,7.27).rgb;\n float r17=photo.r-.213*photo.b;\n float slope17=haze.r-.213*haze.b;\n float optical=max(.0,r17-slope17*.87+.03);\n float cloud=smoothstep(.042,.352,optical)*smoothstep(.018,.211,elev);\n float cover=clamp(cloud*(.692+.34*photo.g),.0,1.)*smoothstep(.025,.12,spot);\n float edge17=(photo.g-haze.g)*smoothstep(.021,.102,spot);\n\n float low=phase17.z;\n float viewHeight=smoothstep(-.027,.609,elev);\n \n vec3 greyBlue=mix(horizon,top,viewHeight);\n vec3 rich=mix(greyBlue,vec3(.945,.987,1.),cover*.883);\n rich+=edge17*vec3(.303,.287,.238);\n rich+=smoothstep(.0,.71,elev)*smoothstep(.02,.135,spot)*.039;\n vec3 sky=mix(greyBlue,rich,(1.-low)*smoothstep(.013,.17,u.y));\n // Forward scattering is strongest at a low sun. The shaded sky behind the\n // observer keeps its blue-purple hue. Clouds don't pan with the light.\n float sep=length(u-solarRay17),sq=sep*sep;\n float twi=low*(1.-phase17.y);\n float skyArc=exp(-4.84*elev);\n float stripe=exp(-112.*(elev-.095)*(elev-.095));\n float towards=pow(max(0.,dot(u,solarRay17)),4.);\n vec3 amber=mix(vec3(1.,.355,.157),vec3(1.,.63,.31),phase17.x);\n vec3 shade=mix(top,horizon,.254+.481*skyArc);\n float lightCloud=mix(.122,.96,1.-night17);\n vec3 cloudLight=mix(vec3(.21,.276,.428),vec3(1.,.71,.49),min(1.,.29+1.08*towards))*lightCloud;\n vec3 late=mix(shade,horizon,min(1.,.11+skyArc*.69+stripe*.061));\n late=mix(late,amber*(1.22-.65*night17),.763*towards*skyArc);\n late=mix(late,cloudLight,cover*(.69+.283*towards));\n sky=mix(sky,late,twi);\n sky+=twi*towards*vec3(.245,.063,.009)*stripe;\n sky+=night17*night17*cover*vec3(.012,.016,.027);\n sky+=stars17(u)*phase17.y*smoothstep(.07,.42,u.y)*(1.-cover);\n // Apparent angular diameter is slightly exaggerated for small screens.\n float size=.0143+.0058*low;\n float aa=max(fwidth(sep),.00023);\n float direct=phase17.x*smoothstep(-.009,.009,u.y);\n float disc=1.-smoothstep(size-aa*.65,size+aa*.65,sep);\n vec3 beam=mix(vec3(1.,.957,.85),vec3(1.,.338,.078),low);\n float corona=.092*exp(-2.66*sq)+.169*exp(-27.*sq)+.267*exp(-260.*sq)+.198*exp(-1050.*sq);\n float trans=1.-.34*cover;\n sky+=direct*beam*corona*trans*(.87+.237*low);\n vec3 solar=mix(vec3(6.,5.87,5.224),vec3(4.95,2.258,1.08),low);\n sky+=solar*direct*disc*trans;\n // Moon is on the other side of the same inclined great circle.\n float m=length(u-lunarRay17);\n float ma=max(fwidth(m),.0001);\n float moon=(1.-smoothstep(.0092-ma*.57,.0092+ma*.57,m))*phase17.y;\n sky+=vec3(.572,.717,.964)*(.043*exp(-45.*m*m)+.11*exp(-691.*m*m))*phase17.y;\n sky+=vec3(.866,.936,1.)*moon*(1.-cover*.634);\n // The geometric horizon merges with the ground fog, especially at lake level.\n sky=mix(horizon,sky,smoothstep(-.065,.011,u.y));\n // Diffuse light above the damp east court, fading out above the tree line.\n vec3 airA=cameraPosition-vec3(861.38,1.7,687.83);\n float humid=(1.-smoothstep(10.,42.,length(airA*vec3(1.,2.9,1.))))*night17*night17;\n sky+=vec3(.293,.246,.221)*humid*mix(.63,1.,cover)*exp(-.592*elev);\n // A grey luminous upper sky is the source of diffuse illumination.\n // Use two bands from the existing cloud atlas, without the baked sun.\n float veil177=dot(haze,vec3(.22,.63,.15));\n float fluff177=clamp(.53*(veil177-.43)+.21*edge17+.129*(cloud-.5),-.23,.21);\n float slope177=mix(.98,.72,smoothstep(.0,.82,elev));\n vec3 blanket177=weather177.xyz*(slope177+fluff177*smoothstep(.02,.42,elev));\n sky=mix(sky,blanket177,weather177.w);\n gl_FragColor=vec4(sky,1.);\n #include <colorspace_fragment>\n}\n"
  }))
  skyDome.frustumCulled=false
 scene.add(skyDome)
@@ -31927,6 +36918,11 @@ function irradiance17(){
    let k=(j*W+i)*4+channel
    bits[k]=min(255,bits[k]+Math.round(255*power*(1-r)*(1-r)/(1+r*(rim?.09:2.1))))
   }
+ }
+ for(const [x,y,z] of (eastGarden17.lamps||[])){
+  const spread=y>1.6?8.159:5.478
+  stamp(1,x,z,spread,spread,y>1.6?1.29:.991)
+  stamp(3,x,z,.58,.58,.544)
  }
  for(let [x,h,z] of bulbs){
   let spread=clamp(h*2.51,5.38,14.8)
@@ -32043,19 +37039,143 @@ function downGlow17(px,force=false){
  renderer.setRenderTarget(glow17);renderer.render(bloomPass17,flatCam15);renderer.setRenderTarget(null)
 }
 
+// Near-field static occlusion. Project the actual feet of solid fixtures,
+// walls and trunks onto a world-aligned, single-channel 8 cm ground atlas.
+// Repaint only on crossing a grid boundary. No extra draws or depth reads.
+function groundShade177(){
+ const side=1024,metres=80,step=16,scale=side/metres,grid=32
+ const bits=new Uint8Array(side*side)
+ const tex=new T.DataTexture(bits,side,side,T.RedFormat)
+ tex.magFilter=tex.minFilter=T.LinearFilter
+ const origin={value:new T.Vector3(0,0,0)},bins=new Map()
+ let u=Infinity,v=Infinity,ready=false
+ const mat=new T.Matrix4(),centre=new V(),size=new V(),cursor=new V()
+ function build(){
+  world.updateWorldMatrix(true,true)
+  world.traverse(o=>{
+   if(o.userData.far177||!o.isInstancedMesh||!o.material||o.material.transparent||!o.material.depthWrite||o.material.alphaTest>.001)return
+   const g=o.geometry
+   if(!g.boundingBox)g.computeBoundingBox()
+   g.boundingBox.getSize(size);g.boundingBox.getCenter(centre)
+   if(size.y<.0001||size.x<.0001||size.z<.0001)return
+   const circle=g===branches||g.type==='CylinderGeometry'||g.type==='SphereGeometry'||g.type==='ConeGeometry'
+   for(let j=0;j<o.count;j++){
+    o.getMatrixAt(j,mat);mat.premultiply(o.matrixWorld)
+    const e=mat.elements
+    const h=size.y*abs(e[5])
+    if(h<.188||e[13]-h*.5>.52||e[13]+h*.5<.19)continue
+    if(abs(e[1])+abs(e[9])>.04||abs(e[4])+abs(e[6])>.077)continue
+    const w=hypot(e[0],e[2])*size.x*.5,d=hypot(e[8],e[10])*size.z*.5
+    if(min(w,d)<.027||max(w,d)>41||h<.39&&w*d>2.4)continue
+    cursor.copy(centre).applyMatrix4(mat)
+    const x=cursor.x,z=cursor.z,y=cursor.y-h*.5
+    if(y>.39||cursor.y+h*.5<.231||!isFinite(w+d+x+z))continue
+    const a=e[0]*.5*size.x/w,b=e[2]*.5*size.x/w
+    const reach=.147+min(1.19,h*.196)+min(.255,.061*(w+d))
+    const density=(.77+.207*min(1,h))*(.781+.219*min(1,3*min(w,d)))*(1-.79*blend17(.153,.417,y))
+    const entry={x,z,circle,w,d,a,b,reach,density,ex:abs(a)*w+abs(b)*d+reach,ez:abs(b)*w+abs(a)*d+reach}
+    const key=Math.floor(x/grid)+64*Math.floor(z/grid)
+    if(!bins.has(key))bins.set(key,[])
+    bins.get(key).push(entry)
+   }
+  })
+  ready=true
+ }
+ function stamp({x,z,circle,w,d,a,b,density,reach,ex,ez}){
+  const cx=x-u,cz=z-v
+  if(cx+ex<0||cz+ez<0||cx-ex>metres||cz-ez>metres)return
+  const left=max(0,Math.floor((cx-ex)*scale)),right=min(side,Math.ceil((cx+ex)*scale))
+  const top=max(0,Math.floor((cz-ez)*scale)),bottom=min(side,Math.ceil((cz+ez)*scale))
+  const ir=1/reach
+  for(let j=top;j<bottom;j++){
+   const y=(j+.5)/scale-cz
+   for(let i=left;i<right;i++){
+    const h=(i+.5)/scale-cx
+    const dx=abs(a*h+b*y),dz=abs(b*h-a*y)
+    const dist=circle?max(0,Math.sqrt(dx*dx+dz*dz)-min(w,d)):
+     Math.sqrt(max(0,dx-w)**2+max(0,dz-d)**2)
+    if(dist>=reach)continue
+    const p=dist*ir,occlusion=density*(1-p)*(1-p)/(1+3.55*p)
+    const k=j*side+i
+    bits[k]=max(bits[k],Math.round(255*occlusion))
+   }
+  }
+ }
+ function update(){
+  const p=cam.position
+  if(p.y>13||p.y<0){origin.value.z=0;return}
+  const x=Math.round(p.x/step)*step-metres/2,z=Math.round(p.z/step)*step-metres/2
+  if(!ready)build()
+  origin.value.set(x,z,1/metres)
+  if(x===u&&z===v)return
+  u=x;v=z;bits.fill(0)
+  for(let j=Math.floor((v-62)/grid);j<=Math.floor((v+metres+62)/grid);j++)
+   for(let i=Math.floor((u-62)/grid);i<=Math.floor((u+metres+62)/grid);i++){
+    const list=bins.get(i+64*j)
+    if(list)for(const record of list)stamp(record)
+   }
+  tex.needsUpdate=true
+ }
+ return {map:{value:tex},origin,update}
+}
+const nearShade177=groundShade177()
+
 const beauty15=new T.WebGLRenderTarget(8,8,{type:float17?T.HalfFloatType:T.UnsignedByteType,samples:Math.min(float17?2:4,renderer.capabilities.maxSamples),depthTexture:new T.DepthTexture(8,8,T.UnsignedIntType),colorSpace:T.NoColorSpace})
 const pass15=new T.Scene(),flatCam15=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const finish15=new T.ShaderMaterial({
- uniforms:{sundown17:finishNight,blush17:{value:glow17.texture},camera17:{value:cam.matrixWorld},offset17:{value:new T.Vector2()},lux17:{value:luxMap17},origin17:{value:luxRect17},colorMap:{value:beauty15.texture},depthMap:{value:beauty15.depthTexture},size:{value:new T.Vector2()},params:{value:new T.Vector4()},day:{value:1}},
+ uniforms:{stains177:{value:westTar17.stains177},sill177:nearShade177.map,shadeBox177:nearShade177.origin,dust177:{value:patinaMap},rock177:{value:stoneMap16},weather177,sundown17:finishNight,blush17:{value:glow17.texture},camera17:{value:cam.matrixWorld},offset17:{value:new T.Vector2()},lux17:{value:luxMap17},origin17:{value:luxRect17},colorMap:{value:beauty15.texture},depthMap:{value:beauty15.depthTexture},size:{value:new T.Vector2()},params:{value:new T.Vector4()},day:{value:1}},
  depthTest:false,depthWrite:false,
  vertexShader:`varying vec2 fuv;void main(){fuv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`varying vec2 fuv;
- uniform sampler2D colorMap,depthMap,lux17,blush17;uniform float sundown17;uniform vec2 offset17;uniform vec4 origin17;uniform mat4 camera17;uniform vec2 size;uniform vec4 params;uniform float day;
+ uniform sampler2D sill177,dust177,rock177,stains177;uniform vec3 shadeBox177;uniform vec4 weather177;uniform sampler2D colorMap,depthMap,lux17,blush17;uniform float sundown17;uniform vec2 offset17;uniform vec4 origin17;uniform mat4 camera17;uniform vec2 size;uniform vec4 params;uniform float day;
  vec3 cameraPoint(vec2 uv){
   float d=texture2D(depthMap,uv).x;
   float z=params.x*params.y/((params.x-params.y)*d+params.y);
   return vec3((2.*uv-1.+offset17)*params.zw*z,-z);
  }
+// Trace the small wet depressions in the court through this frame's depth.
+// Hit confidence fades at screen edges and thin silhouettes, leaving the
+// low frequency environment probe visible where the ray has no evidence.
+vec2 toUv177(vec3 q){
+ return .5*(1.+q.xy/(-q.z*params.zw)-offset17);
+}
+vec4 courtRay177(vec3 pt,vec3 dir){
+ float step177=.092;
+ float last177=0.;
+ for(int j=0;j<18;j++){
+  vec3 cursor=pt+step177*dir;
+  if(cursor.z>-.06)break;
+  vec2 uv=toUv177(cursor);
+  vec2 gap=min(uv,1.-uv);
+  if(min(gap.x,gap.y)<.003)break;
+  float ahead=cameraPoint(uv).z-cursor.z;
+  if(ahead>0.){
+   float lo=last177,hi=step177;
+   for(int k=0;k<4;k++){
+    float mid=(lo+hi)*.5;
+    vec3 q=pt+mid*dir;
+    if(cameraPoint(toUv177(q)).z>q.z)hi=mid;
+    else lo=mid;
+   }
+   vec3 q=pt+hi*dir;
+   vec2 t=toUv177(q);
+   vec3 obj=cameraPoint(t);
+   float behind=obj.z-q.z;
+   float match177=1.-smoothstep(.044,.206+.032*hi,abs(behind));
+   float fall177=smoothstep(.005,.092,min(gap.x,gap.y))*(1.-smoothstep(12.,28.,hi));
+   float valid177=match177*fall177*smoothstep(.051,.163,hi);
+   vec2 blur177=vec2(.6+.23*hi)/size;
+   vec3 hit177=texture2D(colorMap,t).rgb*.42;
+   hit177+=.145*(texture2D(colorMap,t+blur177).rgb+texture2D(colorMap,t-blur177).rgb+
+     texture2D(colorMap,t+vec2(-blur177.x,blur177.y)).rgb+texture2D(colorMap,t+vec2(blur177.x,-blur177.y)).rgb);
+   return vec4(hit177,valid177);
+  }
+  last177=step177;
+  step177=step177*1.31+.056;
+ }
+ return vec4(0.);
+}
+
  vec3 shortVec(vec3 a,vec3 b){return abs(a.z)<abs(b.z)?a:b;}
  void main(){
   vec3 col=texture2D(colorMap,fuv).rgb;
@@ -32102,7 +37222,110 @@ if(-pt.z<480. && pos17.y<52. && pos17.y>-.75) {
 }
 
 
-  col*=1.-occlusion*vec3(.96,.955,.895);
+// Cool air over the wet forecourt. Use distance from the viewer for fog,
+// limited to the doorway and nearby street-level views.
+if(dusk17>.02 && camera17[3].y<10.) {
+ vec3 eyeA=camera17[3].xyz-vec3(861.38,1.7,687.83);
+ float dampA=1.-smoothstep(11.,37.,length(eyeA*vec3(1.,3.2,1.)));
+ if(dampA>.002){
+  vec3 path=pos17-camera17[3].xyz;
+  float distA=length(path);
+  float haze=dusk17*dampA*smoothstep(3.,29.,distA);
+  float forward=dot(path.xz,vec2(-.933,-.36))/max(distA,.001);
+  float apron=1.-smoothstep(4.,10.,pos17.y);
+  float side=1.-smoothstep(-11.,-4.,dot(pos17.xz-vec2(858.,687.),vec2(.36,-.933)));
+  col=mix(col,vec3(.219,.192,.166),haze*(.087+.237*side*apron));
+  col*=1.-.183*haze*smoothstep(.63,.91,forward)*smoothstep(9.,16.,pos17.y);
+ }
+}
+
+
+  if(-pt.z<47. && pos17.y<.426 && pos17.y>-.016 && shadeBox177.z>0.) {
+   vec3 up177=mat3(camera17)*n;
+   float ground177=smoothstep(.77,.996,up177.y);
+   float dist177=length(pt);
+   float near177=1.-smoothstep(16.,30.8,dist177);
+   float base177=1.-smoothstep(.218,.422,pos17.y);
+   if(near177*base177*ground177>.003){
+    vec2 p177=pos17.xz;
+    float shade177=texture2D(sill177,(p177-shadeBox177.xy)*shadeBox177.z).r;
+    col*=1.-vec3(.43,.421,.39)*near177*ground177*base177*shade177;
+    // Separate sub-centimetre mineral flecks from uneven weathering.
+    // Filter procedurally with the ray footprint, including at grazing angles.
+    float foot177=mPerPx*mix(1.,4.,1.-clamp(-dot(pt,n)/dist177,0.,1.));
+    float lum177=max(col.r,max(col.g,col.b));
+    float concrete177=(1.-smoothstep(.076,.34,(col.g-col.r)/max(.014,lum177)))*(1.-smoothstep(.52,.89,lum177));
+    vec2 axis177=mat2(.832,.555,-.555,.832)*p177;
+    vec3 dirt177=textureLod(dust177,axis177*.133,max(0.,log2(68.*foot177))).rgb;
+    float wear177=textureLod(rock177,p177*.35,max(.2,log2(296.*foot177))).g;
+    float grit177=textureLod(dust177,p177*vec2(.809,.667),max(.1,log2(414.*foot177))).b;
+    float fine177=.465*(grit177-.5)+.674*(wear177-.409);
+    float fade177=1.-smoothstep(.017,.066,foot177);
+    float age177=.215*(dirt177.b-.5)+.265*(dirt177.r-.5);
+
+    vec2 pWest177=p177-vec2(1122.894180,342.162650);
+    float door177=dot(pWest177,vec2(.2591225,.9658443));
+    float lane177=dot(pWest177,vec2(-.9658443,.2591225));
+    vec2 west178=vec2(lane177,door177)-vec2(1.874477604858585,10.116940197455136);
+    vec2 entry178=mat2(0.13948419597601516,-0.9902242973553641,0.9902242973553641,0.13948419597601516)*west178+vec2(4.111,11.533);
+    float inside177=smoothstep(11.44,11.81,entry178.y)*(1.-smoothstep(14.68,15.25,entry178.y))*(1.-smoothstep(3.82,4.73,abs(entry178.x-6.51)));
+    float amount177=clamp(age177+fine177*fade177,-.413,.388)*(1.-inside177);
+
+    col*=1.+amount177*concrete177*ground177*base177*near177;
+   }
+  }
+
+  if(-pt.z<18. && camera17[3].y<5.65 && abs(pos17.y-.066)<.0088 && abs(pos17.x-1100.)<34. && abs(pos17.z-350.)<28.){
+   vec2 toCourt=pos17.xz-vec2(1122.89418,342.16265);
+   vec2 uv177=vec2(dot(toCourt,vec2(-.9658443,.2591225)),dot(toCourt,vec2(.2591225,.9658443)));
+   vec2 uvWet=(uv177+vec2(.7,20.57))*28./vec2(1536.,1152.);
+   vec3 wear177a=textureLod(stains177,uvWet,.32).rgb;
+   float level177=clamp(1.-abs(pos17.y-.066)*128.,0.,1.);
+   float mask177=smoothstep(.295,.852,wear177a.r)*(1.-wear177a.g*.581)*level177;
+   if(mask177>.035){
+    vec2 grain=textureLod(dust177,uv177*vec2(.413,.986),.6).rg;
+    vec2 grit=textureLod(rock177,uv177*.627,.4).rg;
+    vec2 slope=(grain-.5)*.044+(grit-.55)*.068;
+    vec3 up=normalize(vec3(slope.x,1.,slope.y));
+    vec3 bounce=reflect(normalize(pos17-camera17[3].xyz),up);
+    vec4 ray=courtRay177(pt,bounce*mat3(camera17));
+    float rim=.476+.281*pow(clamp(1.-bounce.y,0.,1.),1.62);
+    float a177=mask177*ray.a*(.31+.69*weather177.w);
+    col=mix(col,ray.rgb*vec3(.891,.904,.919),a177*rim);
+   }
+  }
+
+
+  // Local contact should still read at the base of a wall. Upper edges and
+  // hairline shadows shouldn't turn into thick ink at eye level.
+  col*=1.-occlusion*vec3(.915,.923,.92)*(1.-.118*weather177.w);
+  // Aerial perspective at the outer limit of the map. Keep the real site
+  // in focus and let estimated, distant geometry disappear progressively.
+  if(camera17[3].y>120.){
+   vec2 extent177=abs(pos17.xz-vec2(848.,660.));
+   float horizon177=pow(pow(extent177.x*.001,5.)+pow(extent177.y*.001,5.),.20);
+   float peripheral177=smoothstep(.485,1.245,horizon177);
+   float mist177=textureLod(dust177,pos17.xz*.000988,1.95).r;
+   float alpha177=smoothstep(120.,498.,camera17[3].y)*peripheral177;
+   vec3 air177=mix(vec3(.031,.052,.088),mix(vec3(.52,.648,.732),vec3(.729,.77,.795),weather177.w),1.-sundown17);
+   col=mix(col,air177,clamp(alpha177*(.716+mist177*.369),0.,1.));
+  }
+
+
+  float low177=1.-smoothstep(9.,88.,camera17[3].y);
+  float scene177=1.-smoothstep(418.,455.,-pt.z);
+  if(low177*scene177>.001){
+   float day177=1.-smoothstep(.33,.986,sundown17);
+   // Exponential extinction measured along the *ray*. Only a small
+   // near-field contribution is needed before the existing landscape fog.
+   float path177=max(length(pt)-1.45,0.);
+   float air177=1.-exp(-path177*mix(.000448,.00358,weather177.w));
+   vec3 fog177=mix(vec3(.328,.419,.537),weather177.rgb*.859,weather177.w);
+   fog177=mix(vec3(.0256,.026,.0331),fog177,day177);
+   float veil177=air177*low177*scene177*(1.-.701*smoothstep(53.,199.,-pt.z));
+   col=mix(col,fog177,veil177);
+  }
+
   col=max(vec3(0.),col);
   vec3 vivid=col*(1.27*col+.48)/max(col*(1.11*col+.11)+.645,vec3(.001))+.0024;
   col=mix(col,vivid,.68*day);
@@ -32126,6 +37349,7 @@ col+=.0013*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-
 })
 pass15.add(new T.Mesh(new T.PlaneGeometry(2,2),finish15))
 function finalPass15(targetScene17=scene){
+ if(targetScene17===scene)nearShade177.update();else nearShade177.origin.value.z=0
  const u=finish15.uniforms
  renderer.getDrawingBufferSize(u.size.value)
  beauty15.setSize(u.size.value.x,u.size.value.y)
@@ -32179,10 +37403,17 @@ function draw(){
   world.position.y=2*(lakeLevel17+(lotusBed17-lakeLevel17)*blend)}
  if(!reflectAt17)moonGlint17()
  const cupView=cupReflection17(reflectAt17)
- let shadow=renderer.shadowMap.needsUpdate;renderer.shadowMap.needsUpdate=false;renderer.setRenderTarget(mirror);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.shadowMap.needsUpdate=shadow
- if(cupView)cam.projectionMatrix.copy(savedProj17)
+ const eastView=eastWetPass17(reflectAt17||cupView)
+ if(reflectAt17||cupView||eastView||lakeMayShow177()){
+  const shadow=renderer.shadowMap.needsUpdate
+  renderer.shadowMap.needsUpdate=false
+  renderer.setRenderTarget(mirror);renderer.render(scene,cam);renderer.setRenderTarget(null)
+  renderer.shadowMap.needsUpdate=shadow
+ }
+ if(cupView||eastView)cam.projectionMatrix.copy(savedProj17)
+ eastDryPass17(eastView)
   glows.visible=finishNight.value>.012;basin15.visible=true;world.scale.y=1;world.position.y=0;if(reflectAt17)reflectGallery17(false);skyDome.scale.y=-skyDome.scale.y;water.visible=land.visible=border.visible=true
- finalPass15()
+ clearView177()
  dirty=false
 }
 function resize(){

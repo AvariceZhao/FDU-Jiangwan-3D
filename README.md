@@ -6,6 +6,14 @@
 
 从中心广场出发，沿日湖散步，或把时间条拖到傍晚，看校园亮起灯光。支持电脑和手机浏览器，需要 WebGL 2。
 
+## 17.8 新增视角
+
+- [二号交叉学科楼转角门口](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=14:10#13-yard-corner)　侧门开在窄窗那面墙上，进门左边是[猫窝](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-yard-beds)，右边通往走道。切换到[停车区](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=14:10#13-yard-apron)，可从树池旁沿沥青路走到车排。
+- [二号交叉学科楼西院的阴天傍晚](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=16:55&sky=overcast#13-yard1)　从玻璃棚边走进停车区，沿着草坪转角寻找成排的空调外机、检修盖和弧形停车带。入夜后，从[侧门](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=20:08#13-yard-door)可以看到管道、路灯和食碗。
+- [A 教学楼东门](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=19:57#6-east)　从非机动车道走上台阶，靠近玻璃门按 E 进入中庭。白天可从[弧墙门额](https://avaricezhao.github.io/FDU-Jiangwan-3D/#6-letter)近看题字。
+- [2 号门校名石](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=19:49#34-stone)　切换到[闸机入口](https://avaricezhao.github.io/FDU-Jiangwan-3D/#34-entry)后按 F 步行入校。
+- [生活园区主路](https://avaricezhao.github.io/FDU-Jiangwan-3D/#31-avenue)　沿树荫走到 [16 号楼门口](https://avaricezhao.github.io/FDU-Jiangwan-3D/#31-entry16)，可以走进门厅，看看迎新告示和柜台。
+
 ## 值得走一走的路线
 
 - 站在 [中心广场喷泉边](https://avaricezhao.github.io/FDU-Jiangwan-3D/#32-3) 看图书馆的倒影。回到广场，沿环阶走向 [廖凯原法学楼](https://avaricezhao.github.io/FDU-Jiangwan-3D/#2)，可以经侧面坡道上台阶，也可以绕到 [楼后庭院](https://avaricezhao.github.io/FDU-Jiangwan-3D/#2-1)。
@@ -28,6 +36,7 @@
 | 调节速度 | + 和 − 调速，0 恢复默认，Shift 临时加速 |
 | 进入建筑 | 点击「室内导览」，或在支持进入的建筑门前按 E |
 | 切换光照 | 拖动时间条，或选择日间、黄昏、夜晚 |
+| 切换天气 | 点击时间条旁的云朵，在晴天和阴天之间切换，保留当前时刻 |
 | 隐藏界面 | 按 H，再按一次恢复 |
 
 ## 本地运行

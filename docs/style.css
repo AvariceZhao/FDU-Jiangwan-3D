@@ -260,4 +260,14 @@ body.atrium17 #level17{display:flex}
  @media(max-width:359px){#wingBar17{top:215px}#wingBar17 button{padding:0 4px;min-width:27px}body.walking.wing17 #mini{width:66px;height:66px;right:8px}}
  @media(max-height:510px){#wingBar17{top:128px}body.wing17 #floor{display:none}}
 #card #porticoViews17{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0 0}#card #porticoViews17 .yardTop17{grid-column:span 2;background:#e8f1f6;letter-spacing:.04em}#card #detail15 #porticoViews17 button{height:28px;flex:1;font-size:12px;padding:0 2px;color:#244d71;background:#eef3f7}#card #detail15 #porticoViews17 button:hover{background:#e2edf7}#card.comparing15 #porticoViews17{display:none}#card #detail15 nav button[data-place][aria-pressed="true"]{color:#134a75;background:#d7e7f6;border-radius:7px;font-weight:600}
+@media(orientation:landscape) and (max-height:420px){#card.front17{max-height:calc(100dvh - 223px)}#card.front17 #related17{display:none}}
+#timeRow17{gap:6px}
+#timeRow17 #sky177{align-items:center;justify-content:center;display:flex;height:29px;min-width:30px;width:30px;flex:0 0 30px;padding:0;background:#e9f0f8;border-radius:9px;color:#174d80;cursor:pointer}
+#timeRow17 #sky177[aria-pressed=true],#timeRow17 #sky177:hover{color:white;background:#185ba8}
+#timeRow17 #sky177:focus-visible{outline:2px solid #3f72c3;outline-offset:2px}
+#timeRow17 #sky177 svg{width:18px;height:18px;display:block}
+@media(max-width:760px){#timeRow17{gap:8px}}
+@media(max-width:680px) and (max-height:510px){#timeRow17{gap:4px}#timeRow17 #lookSun17{font-size:11px;padding:0 3px;min-width:39px}#sunScale17{min-width:55px}}
+
+
 #retryMaps{position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:50;padding:10px 16px;background:#153a63;color:#fff;border-radius:14px;max-width:94vw;font-size:14px}
