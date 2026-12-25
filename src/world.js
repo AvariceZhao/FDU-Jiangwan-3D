@@ -15197,22 +15197,65 @@ const mapPreviews=fetch(previewSource).then(async resp=>{
 function nextMap(){
  while(inflight<3&&pendingMaps.length){inflight++;pendingMaps.shift()()}
 }
+// Keep the preview visible until every row of a large map is in place.
+// Three r172 shares GPU storage between matching samplers on one Source.
+// dataReady=false allocates it without synchronously uploading the image.
+async function stageMap181(out,bitmap,complete,cancelled){
+ const {width,height}=bitmap
+ if(width*height<4194304){
+  complete(bitmap)
+  return
+ }
+ const image=new T.Texture(bitmap)
+ const stage=new T.Texture(bitmap,out.mapping,out.wrapS,out.wrapT,out.magFilter,out.minFilter,out.format,out.type,out.anisotropy,out.colorSpace)
+ const region=new T.Box2(),dest=new T.Vector2(),gl=renderer.getContext()
+ try{
+  stage.source.dataReady=false
+  stage.needsUpdate=true
+  renderer.initTexture(stage)
+  // Allocate the normal mip chain but generate it only after the last row.
+  stage.generateMipmaps=false
+  let y=0
+  while(y<height){
+   await new Promise(resolve=>requestAnimationFrame(resolve))
+   if(cancelled()){bitmap.close();return}
+   if(gl.isContextLost())throw Error('Texture upload interrupted')
+   const start=performance.now()
+   do{
+    const end=Math.min(y+256,height)
+    region.min.set(0,y)
+    region.max.set(width,end)
+    renderer.copyTextureToTexture(image,stage,region,dest.set(0,y))
+    y=end
+   }while(y<height&&performance.now()-start<2.5)
+  }
+  stage.generateMipmaps=true
+  complete(bitmap,stage.source)
+ }finally{
+  stage.dispose()
+ }
+}
 function runtimeMap(src){
  const out=new T.Texture()
  let settle,resolveFull,full=false
  out.userData.fullImage181=new Promise(ok=>{resolveFull=ok})
  out.userData.loaded=new Promise(ok=>{settle=ok})
- function publish(img,high){
+ function publish(img,high,staged){
   if(full)return
   full=high
   // WebGL allocates immutable storage for the preview. Renew it before
-  // uploading a larger map, keeping material references and UV settings.
+  // attaching a larger map, keeping material references and UV settings.
   const prev=out.image
-  if(prev&&(prev.width!==img.width||prev.height!==img.height)){
+  if(staged||prev&&(prev.width!==img.width||prev.height!==img.height)){
    out.dispose()
-   out.source=new T.Source(img)
+   out.source=staged||new T.Source(img)
   }else out.image=img
   out.needsUpdate=true
+  if(staged){
+   // Acquire the staged storage before releasing its temporary sampler.
+   // Retain the decoded image for automatic WebGL context restoration.
+   try{renderer.initTexture(out)}finally{staged.dataReady=true}
+  }
   dirty=true;renderer.shadowMap.needsUpdate=true
   settle()
   if(high)resolveFull()
@@ -15226,15 +15269,15 @@ function runtimeMap(src){
  })
  function request(attempt){
   pendingMaps.push(()=>{
-   const img=new Image()
-   let done=false
-   const timer=setTimeout(()=>{finish(false);img.removeAttribute('src')},135000+attempt*30000)
-   function finish(ok){
+   const img=new Image(),url=attempt?src+'?retry='+attempt:src
+   let done=false,abort
+   const timer=setTimeout(()=>{finish();abort?.abort();img.removeAttribute('src')},135000+attempt*30000)
+   function finish(image,staged){
     if(done)return
     done=true;clearTimeout(timer);inflight--
     img.onload=img.onerror=null
-    if(ok){
-     publish(img,true)
+    if(image){
+     publish(image,true,staged)
      missingMaps.delete(src)
     }else if(attempt<3){
      setTimeout(()=>request(attempt+1),900*(1<<attempt))
@@ -15250,8 +15293,27 @@ function runtimeMap(src){
     }
     nextMap()
    }
-   img.onload=()=>finish(true);img.onerror=()=>finish(false)
-   img.src=attempt?src+'?retry='+attempt:src
+   function direct(){
+    if(done)return
+    img.onload=()=>finish(img);img.onerror=()=>finish()
+    img.src=url
+   }
+   // Decode from bytes off the render path. ImageBitmap ignores WebGL's
+   // unpack flip and colour flags, so apply those settings during decode.
+   if(attempt||src.startsWith('data:')||typeof createImageBitmap!=='function'||typeof AbortController!=='function'||
+    matchMedia('(pointer:coarse)').matches||renderer.capabilities.maxTextureSize<4096){
+    direct()
+    return
+   }
+   abort=new AbortController()
+   fetch(url,{signal:abort.signal}).then(r=>{
+    if(!r.ok)throw Error('Texture unavailable')
+    return r.blob()
+   }).then(b=>createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}))
+   .then(bitmap=>{
+    if(done){bitmap.close();return}
+    return stageMap181(out,bitmap,finish,()=>done)
+   }).catch(direct)
   })
   nextMap()
  }
@@ -34589,6 +34651,7 @@ function sportsSurface17(layout,title,width,depth,ppu,paint){
  }
  paint({p,at,stroke,ring,rect,fill,chalk})
  const tex=new T.CanvasTexture(c);tex.anisotropy=8;tex.colorSpace=T.SRGBColorSpace
+ tex.userData.sportsSurface181=true
  const m=new T.MeshStandardMaterial({map:tex,alphaTest:.28,roughness:.951,metalness:0})
  m.customProgramCacheKey=()=> 'trackSurface17'
  m.onBeforeCompile=s=>{
@@ -38424,15 +38487,16 @@ function prepare181(){
     if(program.isReady?.())program.getUniforms?.()
    }
   }).catch(error=>console.warn('Shader warmup',error))
-  // Upload the small campus signs once, before their first appearance.
-  // Cap the total in case more buildings are added in a later edition.
+  // The first approach to the library also draws the four athletics
+  // surfaces in its glass. Upload those and the small signs once.
+  // Bound speculative uploads even if the campus grows.
   const loaded=new Set()
-  let remaining=14*1024*1024
+  let remaining=23*1024*1024
   world.traverse(o=>{
    const t=o.material?.map
    if(!t?.isCanvasTexture||loaded.has(t))return
    const pixels=t.image.width*t.image.height
-   if(pixels>=300000||pixels>remaining)return
+   if(pixels>remaining||(pixels>=300000&&!t.userData.sportsSurface181))return
    remaining-=pixels
    loaded.add(t)
    renderer.initTexture(t)

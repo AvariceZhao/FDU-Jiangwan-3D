@@ -12,6 +12,8 @@
 
 电脑端会提前准备常用场景、材质和部分室内空间，减少第一次按 F 漫游、按 E 进楼时的停顿。这会多用一些内存。触屏设备和浏览器报告内存较少的设备仍按需加载。网络较慢时，树冠会在高清贴图到达后自动更新。
 
+18.1.1 在电脑端分批上传大贴图，全部就绪后再切换到高清画面。提前准备田径场和球场的地面，减少从广场向图书馆走时的停顿。
+
 ## 18.0 四季江湾与二号交叉学科楼
 
 [从四楼看中庭](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-atrium)　·　[三楼乒乓球桌](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-pingpong)　·　[二楼学习平台](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-platform)　·　[一楼入口](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-hall)
