@@ -18476,6 +18476,7 @@ function southMoped17(q){
 
 
 function bikeLot17(title,x,z,a,rows,signage=0){
+ const northPad=title==='北区 · 转角的蓝色共享单车'
  const shopRack=title.startsWith('南食堂 · ')
  const east=title==='A 教学楼 · 东门非机动车'||shopRack
  const west=title.startsWith('二叉西院')||east
@@ -18577,7 +18578,7 @@ function bikeLot17(title,x,z,a,rows,signage=0){
   }
   // Basket frame and wire mesh.
   if((!scooter||n%2===1)&&!(shopRack&&n===32)){
-   const shared=west&&!scooter,edge=shared?tint:slate,wire=shared?tint:black
+   const shared=(west||northPad)&&!scooter,edge=shared?tint:slate,wire=shared?tint:black
    E(.572,.691,0,.277,.031,.327,edge)
    for(let h of [.69,.782,.864]){
     for(let t of [-1,1]){
@@ -21508,7 +21509,7 @@ function mealYard17(){
  }})
  road('alley',6.577,H,{stop:(x,z,s)=>{
   const [u,v]=uv(x,z)
-  if(v>16.219&&u<30.34)return v<26||abs(u)<7.463||u< -17
+  if(v>16.219&&u<30.34)return v<26||abs(u)<7.463||u< -17||u>10.14&&u<22.78
   if(v<21.181&&(v> -13.77||v< -36))return true
   return v< -20.73&&v> -29.1
  }})
@@ -21617,8 +21618,8 @@ function mealGarden17(){
  }
  for(let [x,z,h,i] of [[-12.713,29.259,9.96,3],[-6.968,34.361,9.932,4],[8.013,30.842,10.151,5],[15.997,32.433,8.544,6],[24.585,32.516,9.682,7],[7.865,36.705,10.459,8],[42.339,40.326,8.861,10],[68.425,40.904,8.464,11],[85.941,36.664,7.135,12]])trunk(x,z,h,.811,i)
  for(let [x,z,h,i] of [[39,-38.188,6.19,3],[86.316,21.747,7.946,6],[129.066,-22.66,9.53,2],[148.484,16.173,8.993,2],[158.137,13.891,9.611,5]])trunk(x,z,h,.731,i)
- for(let [x,z,h,c] of [[36.578,-11.913,5.138,'#9d6e37'],[38.911,3.231,5.514,'#a67436'],[87.496,26.618,5.774,'#9c6431'],[26.35,28.714,6.531,'#617439'],[18.735,28.11,5.076,'#647b43']])trunk(x,z,h,.623,Math.floor(h*35),c,false)
- for(let [x,z,l,b,h,rot] of [[16.497,28.344,13.256,1.223,.519,0],[11.229,33.495,6.12,1.891,.51,90],[-13.698,28.961,10.619,1.199,.614,0],[90.901,26.614,1.066,1.168,.73,0]])clippedHedge17(...xy(x,z),l,b,h,A/D+rot)
+ for(let [x,z,h,c] of [[36.578,-11.913,5.138,'#9d6e37'],[38.911,3.231,5.514,'#a67436'],[87.496,26.618,5.774,'#9c6431'],[26.35,28.714,6.531,'#617439'],[18.735,32.047,5.076,'#647b43']])trunk(x,z,h,.623,Math.floor(h*35),c,false)
+ for(let [x,z,l,b,h,rot] of [[16.497,30.647,13.256,1.223,.519,0],[11.229,33.941,5.228,1.891,.51,90],[-13.698,28.961,10.619,1.199,.614,0],[90.901,26.614,1.066,1.168,.73,0]])clippedHedge17(...xy(x,z),l,b,h,A/D+rot)
  for(let [x,z] of [[35.982,-9.184],[86.668,38.26],[-6.661,31.983],[25.442,29.561],[12.043,35.663]]){
   C(x,1.891,z,.064,3.683,'#676d70','s')
   C(x,.361,z,.098,.668,metal,'s')
@@ -21655,8 +21656,23 @@ function mealGarden17(){
  for(let i=0;i<11;i++)rows.push([36.407+.064*sin(i*3),1.156+i*.751,-5+11*sin(i*13),i+2,i%3>0,.053])
  bikeRow(0,0,0,rows,'公寓一侧的电动车')
  rows=[]
- for(let j=0;j<12;j++)rows.push([12.14+j*.736,28.123+.128*sin(17*j),83+9*sin(34*j),j%2===1?3:0,false,.056])
- apron17(16.065,28.158,10.774,2.514,.051,'#e4e5da',0,true)
+ // A recessed, level pad between the carriageway and the hedge.
+ // Wheels, parking paint and the open curb all share the same alignment.
+ const bay={x:16.46,z:28.536,w:10.388,d:2.257}
+ const bays=12,pitch=bay.w/bays
+ pavement17([[10.21,26.976],[22.744,26.976],[22.744,27.473],[22.134,29.469],[21.62,30.156],[11.288,30.156],[10.733,29.635],[10.21,27.473]],.061,'#e5e4df',0,true)
+ const paint='#d8d5c6'
+ for(const k of [-1,1]){
+  B(bay.x,.069,bay.z+k*bay.d/2,bay.w+.049,.008,.046,paint)
+  B(bay.x+k*bay.w/2,.069,bay.z,.046,.008,bay.d,paint)
+ }
+ for(let j=0;j<bays;j++){
+  const x=bay.x+(j+.5-bays/2)*pitch
+  if(j)B(x-pitch/2,.069,bay.z-.947,.043,.008,.355,paint, 'm',-6)
+  rows.push([x+.021*sin(j*71),bay.z+.072*sin(17*j),86+5*sin(34*j),j%2===1?3:0,false,.062])
+ }
+ solid(16.497,30.647,13.256,1.223)
+ solid(11.229,33.941,1.891,5.228)
  bikeRow(0,0,0,rows,'转角的蓝色共享单车')
  // Along the arterial road in the direction of gate 4. Keep the throat clear.
  for(let [x,z,a] of [[41.442,50.731,-87],[48.076,51.081,-88],[61.461,51.633,-89],[67.64,51.784,-89],[73.848,51.166,-96],[80.134,50.266,-101],[86.366,48.932,-102],[92.468,47.501,-109],[99.168,44.682,-118]]){
@@ -21924,7 +21940,7 @@ function westCourt17(paths){
  for(let [t,v] of [[41.168,5.317],[26.147,8.164],[3.135,-5.942],[19.13,3.549]])manhole17(-t,v,.067)
  westDetails17(kit)
  westCorner17(kit)
- path('SideEntry',[4.277,8.441],[3.987,8.913],[3.652,9.449],[3.206,9.794],...[[4.104,10.626],[4.125,12.042],[4.16,12.389],[4.301,12.781],[4.485,13.094],[4.766,13.38],[5.085,13.596],[5.489,13.703],[9.91,13.707]].map(([u,d])=>westPortal178.court(u,d)))
+ path('SideEntry',[4.277,8.441],[3.987,8.913],[3.652,9.449],[3.206,9.794],...[[4.104,10.626],[4.125,12.042],[4.16,12.389],[4.287,12.715],[4.543,12.95],[4.915,13.066],[5.417,13.208],[6.284,13.583],[9.91,13.707]].map(([u,d])=>westPortal178.court(u,d)))
  path('SideTree',[4.277,8.441],[6.954,8.219],[8.202,8.204],[8.872,8.246],[9.759,8.759])
  westPlants17(kit)
  westBikes17(kit)
@@ -21954,10 +21970,12 @@ function westCornerRule17(x,z){
   const [u,d]=westPortal178.entry(t,v)
   if(d>=11.077){
    if(d<12.407)return u<3.48||u>4.742
-   if(d>14.41||u>10.486||u<3.022)return true
-   if(d<12.824&&u<3.499)return true
+   if(d>14.41||u>10.486||u<3.48)return true
    if(hypot(max(0,4.963-u),d-12.407)<.228)return true
-   if(d>13.062&&u<3.81||hypot(max(0,u-3.796),max(0,12.855-d,d-13.086))<.211)return true
+   // Only the floor mat and the dishes protrude from the left wall.
+   // Keep the channel between them and the threshold open for the turn.
+   if(hypot(max(0,u-4.872),max(0,13.732-d))<.215)return true
+   if(hypot(max(0,u-3.517),max(0,13.506-d))<.215)return true
    return false
   }
   if(v>11.264||d>10.99&&u<3.03)return true
@@ -22056,22 +22074,21 @@ function westEntry17({q,B,L,C,O,ao,R}){
    float sky=1.-smoothstep(11.7,13.2,p.z);
    float ceiling=exp(-1.24*abs(p.x-4.15))+.86*exp(-.782*abs(p.x-8.2));
    float bounce=.715+.186*ceiling+.058*p.y;
-   float wallD=min(min(p.x-2.812,14.661-p.z),p.y-.229);
-   float alcove=1.-.15*exp(-7.*abs(wallD))-.075*exp(-8.*abs(12.809-p.z));
+   float wallD=min(min(p.x-3.235,14.661-p.z),p.y-.229);
+   float alcove=1.-.15*exp(-7.*abs(wallD));
    float ao=mix(alcove,.97,sky);
    outgoingLight=mix(diffuseColor.rgb*mix(vec3(.839,.853,.884),vec3(.647,.718,.97),nightEntry*.693)*bounce, outgoingLight, .132+.25*sky)*ao;
-   // Block the side light at the return of the doorway. The patch widens
-   // along the floor and softens away from the jamb.
-   float cornerA=1.-smoothstep(3.531,4.972,p.x);
-   float insideA=cornerA*smoothstep(12.064,12.699,p.z)*(1.-smoothstep(14.502,14.9,p.z));
-   float cutA=smoothstep(13.781,13.864,p.z+.066*p.y-.026*(p.x-2.81)+.012*sin(p.y*25.)+.005*cos(p.y*53.));
-   float heelA=min(abs(p.x-2.813),abs(p.z-12.808));
-   float rollA=1.-.57*exp(-2.68*heelA)*exp(-2.46*abs(p.y-.342));
-   float matA=1.-smoothstep(.006,.074,length(max(vec2(0.),abs(p.xz-vec2(3.264,13.682))-vec2(.422,.779))));
-   float footA=1.-smoothstep(.006,.082,length(max(vec2(0.),abs(p.xz-vec2(3.67,12.991))-vec2(.191,.105))));
+   // The mat is against the rear wall, in the daylight through the open door.
+   float cornerA=1.-smoothstep(4.415,5.196,p.x);
+   float insideA=cornerA*smoothstep(12.064,12.699,p.z)*(1.-smoothstep(14.69,14.9,p.z));
+   float cutA=smoothstep(4.112,4.37,p.x+.083*p.y+.058*(p.z-14.2)+.006*sin(p.y*25.));
+   float heelA=min(abs(p.x-3.235),abs(p.z-14.652));
+   float rollA=1.-.45*exp(-2.68*heelA)*exp(-2.46*abs(p.y-.342));
+   float matA=1.-smoothstep(.006,.074,length(max(vec2(0.),abs(p.xz-vec2(4.083,14.146))-vec2(.789,.414))));
+   float footA=1.-smoothstep(.006,.082,length(max(vec2(0.),abs(p.xz-vec2(3.406,13.71))-vec2(.111,.204))));
    float underA=1.-(.53*matA+.32*footA)*(1.-smoothstep(.212,.308,p.y));
    vec3 warmthA=vec3(1.025,.972,.838);
-   float ambientA=(.559+.873*cutA)*(.879+.153*smoothstep(.236,1.2,p.y))*rollA*underA;
+   float ambientA=(.761+.397*cutA)*(.879+.153*smoothstep(.236,1.2,p.y))*rollA*underA;
    float dirtA=fract(sin(dot(floor((p.xz+.362*p.y)*973.),vec2(17.25,39.72)))*1283.37);
    outgoingLight*=mix(vec3(1.),warmthA*ambientA*(.954+.092*dirtA),insideA);
 
@@ -22105,24 +22122,20 @@ function westEntry17({q,B,L,C,O,ao,R}){
   B(t,1.486,12.283,.036,2.556,.164,'#5e5c5e','s')
  }
  B(4.111,2.667,12.271,1.855,.108,.129,bronze,'s')
- // A shallow alcove on the left. The dark trim leads to the passage
- // on the right without closing off the actual route through the frame.
+ // The left inside finish runs flush from the jamb to the back wall.
+ // There is no return projecting across the entrance.
  B(6.971,.163,13.48,8.616,.103,2.713,'#666767','fill')
  for(let i=0;i<14;i++)for(let j=0;j<4;j++){
   let t=3.008+i*.62,v=12.527+j*.62
   B(t,.209,v,.617,.04,.616,['#dedbcd','#e0dbd2','#e6e2d6','#e3ded4'][(i*13+j*7)%4],'fill')
  }
- for(let [l,r,z] of [[2.677,3.248,12.71],[4.963,11.247,12.314],[2.682,11.263,14.749]]){
+ for(let [l,r,z] of [[4.963,11.247,12.314],[3.052,11.263,14.749]]){
   line(l,r,1.646,3.1,z,.194,bone,'fill')
   line(l,r,.29,.143,z+(z<14?.107:-.107),.033,'#716961','fill')
-  if(z>12.55&&z<14)line(l,r,1.514,2.992,12.462,.383,bone,'fill')
  }
- line(3.212,3.795,1.644,3.096,12.716,.176,bone,'fill')
- line(2.808,3.795,1.626,2.867,12.842,.022,bone,'fill')
- line(2.811,3.795,.252,.053,12.857,.018,'#959288','fill')
- for(let [t,s] of [[2.72,1],[10.872,-1]]){
-  B(t,1.633,13.678,.186,3.161,2.183,bone,'fill')
-  B(t+s*.102,.298,13.688,.037,.154,2.113,'#756c66','fill')
+ for(let [t,s] of [[3.142,1],[10.872,-1]]){
+  B(t,1.633,13.503,.186,3.161,2.529,bone,'fill')
+  B(t+s*.102,.298,13.507,.037,.154,2.365,'#756c66','fill')
  }
  B(7.018,3.089,13.573,8.784,.208,2.88,'#e9e7dc','fill')
  B(4.104,2.859,12.505,1.931,.369,.664,bone,'fill')
@@ -22130,7 +22143,7 @@ function westEntry17({q,B,L,C,O,ao,R}){
   B(t,2.975,13.598,1.061,.061,.266,'#b9bfbe','fill')
   B(t,2.934,13.598,1.005,.021,.217,'#fffefa','l')
  }
- for(let t of [5.127,8.675]){
+ for(let t of [5.965,8.675]){
   B(t,1.386,14.623,1.903,2.341,.071,'#2f313f','fill')
   for(let x of [-.424,.424]){
    B(t+x,1.385,14.58,.809,2.179,.035,'#9fafcc','fill')
@@ -22145,7 +22158,7 @@ function westEntry17({q,B,L,C,O,ao,R}){
  B(10.665,1.381,13.714,.043,2.268,1.361,'#928376','fill')
  B(10.634,1.861,13.714,.032,.758,1.08,pale,'fill')
  B(10.574,1.143,13.301,.064,.037,.246,'#d3ccc0','s')
- ao(3.25,13.551,2.015,2.22,.232)
+ ao(4.083,14.17,2.21,1.73,.232)
 }
 
 function westShade17({q,B,C,L,O,ao,R}){
@@ -22615,7 +22628,7 @@ function westCats17({q,loc}){
  let distant
  const low=station(9.62,10.16,58,scene=>{distant=scene;house(scene,true)})
  const high=station(9.62,10.16,9,scene=>house(scene,false))
- const inside=station(...westPortal178.court(3.25,13.68),7.6,scene=>{
+ const inside=station(...westPortal178.court(4.083,14.169),7.6,scene=>{
   const [t,v]=westPortal178.court(0,0)
   scene.position.set(-t,0,v)
   scene.rotation.y=westPortal178.turn*D
@@ -22750,9 +22763,9 @@ function westSew17(parent,t0,y0,v0,yaw,inside=false,distant=false){
       outgoingLight=mix(outgoingLight,fur,.641);
     }
     if(nestP.z>12.51){
-       vec3 localA=vec3(nestP.z-13.682,nestP.y-.24,-nestP.x-3.254);
+       vec3 localA=vec3(-nestP.x-4.083,nestP.y-.232,14.169-nestP.z);
        float recessA=smoothstep(-.17,.083,localA.x+.15*localA.y);
-       float ambientA=(.572+.291*recessA)*(.433+.586*smoothstep(-.05,.183,localA.y));
+       float ambientA=(.814+.152*recessA)*(.433+.586*smoothstep(-.05,.183,localA.y));
        float cradleA=length((localA.xz-vec2(.333,.016))*vec2(3.33,3.46));
        float cushionA=(1.-smoothstep(.066,.154,localA.y))*(1.-smoothstep(.68,.947,cradleA));
        float darkA=1.-smoothstep(.08,.19,localA.y);
@@ -22969,7 +22982,7 @@ function westPlate17(h,x,y,z,r,ink,grains=0){
 }
 
 function westBeds17(station){
- const h=westSew17(station,3.254,.24,13.682,90,true)
+ const h=westSew17(station,4.083,.232,14.169,0,true)
  const {grid,stroke,ball,rnd,mix}=h
  const plum='#482f3c',apricot='#c28e66',milk='#efe0bc'
  // The second, unoccupied bed is squarer with quilted sides. A charcoal

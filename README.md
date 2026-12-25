@@ -6,6 +6,11 @@
 
 从中心广场出发，沿日湖散步，或把时间条拖到傍晚，看校园亮起灯光。支持电脑和手机浏览器，需要 WebGL 2。
 
+## 17.9 场景更新
+
+- [从二号交叉学科楼侧门看猫](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=14:10#13-yard-threshold)　门内左边的两个软窝朝向门口，三花猫蜷在深色窝里。按 F 进入步行模式，可以在垫子前向右转进走道。
+- [北食堂单车停放区](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=14:10#22-bikes)　12 辆共享单车停在路边的白线内。切换到[车排正面](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=14:10#22-row)能看到车位与花池的间距。
+
 ## 17.8 新增视角
 
 - [二号交叉学科楼转角门口](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=14:10#13-yard-corner)　侧门开在窄窗那面墙上，进门左边是[猫窝](https://avaricezhao.github.io/FDU-Jiangwan-3D/#13-yard-beds)，右边通往走道。切换到[停车区](https://avaricezhao.github.io/FDU-Jiangwan-3D/?time=14:10#13-yard-apron)，可从树池旁沿沥青路走到车排。
